@@ -6,6 +6,7 @@
   "description": "Araknet — pay-per-thought AI backend. Per-answer settlement over Fiber payment channels on CKB testnet.",
   "scripts": {
     "start": "node src/server.js",
+    "test": "node --test",
     "open-channels": "node ../scripts/open-channels.mjs",
     "smoke-test": "node ../scripts/smoke-test.mjs burst '{\"n\":20}'",
     "failure-lab": "node ../scripts/failure-lab.mjs kill-restart '{}'",
