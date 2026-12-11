@@ -48,7 +48,13 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
   return (
     <aside className={cn("sidebar", open && "open")} ref={asideRef}>
       {threadTo > 70 && (
-        <span className="sidethread" style={{ height: threadTo - 62 }} aria-hidden="true" />
+        <span className="sidethread" style={{ height: threadTo - 62 }} aria-hidden="true">
+          {/* a soft S-curve, bowed toward the content — silk, not a rule */}
+          <svg viewBox="0 0 14 100" preserveAspectRatio="none">
+            <path d="M7 0 C 1.5 26, 12.5 62, 7 100" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <i className="junction" />
+        </span>
       )}
       <div className="sidehead">
         <Link className="brand" href="/">

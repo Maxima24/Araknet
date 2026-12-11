@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Send } from "lucide-react";
 import { SpiderMark } from "@/components/ui/spider-mark";
 import { WebArt } from "@/components/ui/web-art";
-import { Cobweb, WebBg } from "@/components/ui/web-bg";
+import { Cobweb, SilkDivider, WebBg } from "@/components/ui/web-bg";
 import { cn } from "@/utils/cn";
 import { Toast } from "@/components/ui/toast";
 import { useHeroMotion, useReveals, useSectionCounter, useSilk } from "@/components/ui/motion";
@@ -35,6 +35,12 @@ export function LandingScreen() {
         <Brand />
         {/* the links hang from a silk strand; the dew node marks where you are */}
         <div className="navlinks">
+          <svg className="navthread" viewBox="0 0 600 24" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 5 C 140 15, 330 9, 600 3.5" vectorEffect="non-scaling-stroke" />
+            <line x1="100" y1="9.6" x2="100" y2="18" vectorEffect="non-scaling-stroke" />
+            <line x1="300" y1="10.6" x2="300" y2="20" vectorEffect="non-scaling-stroke" />
+            <line x1="500" y1="6.4" x2="500" y2="17" vectorEffect="non-scaling-stroke" />
+          </svg>
           <a href="#experience" className={cn(sec === 3 && "on")}>
             EXPERIENCE
           </a>
@@ -152,6 +158,7 @@ function Hero({ heroRef }: { heroRef: React.RefObject<HTMLElement | null> }) {
 function WhySection() {
   return (
     <section className="section" id="why" data-sec="2">
+      <SilkDivider seed={2} />
       <Cobweb corner="tl" variant={0} />
       <div className="manifesto">
         <div>
@@ -203,6 +210,7 @@ function DemoBalance() {
 function ExperienceSection() {
   return (
     <section className="section split" id="experience" data-sec="3">
+      <SilkDivider seed={3} />
       <div>
         <div className="tiny rev">03 / The experience</div>
         <h2 className="rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
@@ -253,6 +261,7 @@ function HowSection() {
   useSilk(threadRef);
   return (
     <section className="section" id="how" data-sec="4">
+      <SilkDivider seed={4} />
       <Cobweb corner="tr" variant={1} />
       <div className="tiny rev">04 / Made simple</div>
       <h2 className="rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
@@ -278,6 +287,7 @@ function HowSection() {
 function PacksSection() {
   return (
     <section className="section" id="packs" data-sec="5">
+      <SilkDivider seed={5} />
       <div className="tiny rev">05 / Your pace</div>
       <h2 className="rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
         Your curiosity.
@@ -300,6 +310,7 @@ function PacksSection() {
 function BehindSection() {
   return (
     <section className="section behindscene" id="behind" data-sec="6">
+      <SilkDivider seed={6} />
       <div className="webwrap" aria-hidden="true">
         <WebArt />
       </div>
@@ -339,6 +350,7 @@ function BehindSection() {
 function ClosingSection() {
   return (
     <section className="section closingscene" id="closing" data-sec="7">
+      <SilkDivider seed={7} />
       <Cobweb corner="tl" variant={2} />
       <div className="spider rev" aria-hidden="true" />
       <div className="tiny rev" style={{ "--rd": "90ms" } as React.CSSProperties}>

@@ -61,31 +61,50 @@ export function WebBg() {
   );
 }
 
-/* Faint cobweb filaments for a corner — 3-6% presence, composition varies
-   by variant so the motif never tiles. */
-const COBWEB_SETS = [
-  [
-    "M0 10 Q 120 60, 300 30 T 560 70",
-    "M0 90 Q 140 150, 330 110 T 580 160",
-    "M20 0 Q 90 140, 60 300",
-    "M120 0 Q 190 150, 160 320",
-    "M240 0 Q 300 130, 290 300",
-  ],
-  [
-    "M0 40 Q 180 10, 380 60 T 600 30",
-    "M0 150 Q 200 110, 420 170",
-    "M60 0 Q 140 180, 100 340",
-    "M210 0 Q 260 160, 240 330",
-    "M0 250 Q 160 220, 340 270",
-  ],
-  [
-    "M0 20 Q 160 90, 340 50",
-    "M0 120 Q 180 190, 400 140",
-    "M0 220 Q 170 290, 380 240",
-    "M90 0 Q 160 170, 120 340",
-    "M260 0 Q 330 150, 300 330",
-  ],
+/* Faint cobweb filaments for a corner — true orb-web geometry: straight
+   radial spokes from the corner, concentric threads that SAG inward between
+   them, and a dew bead or two at junctions. Deterministic per variant, so
+   the server and client always agree and no two corners are twins. */
+const WEB_GEOMETRY = [
+  { angles: [11, 33, 56, 79], rings: [120, 215, 320, 445] },
+  { angles: [7, 26, 47, 66, 84], rings: [95, 175, 270, 385, 500] },
+  { angles: [16, 41, 63, 81], rings: [140, 245, 360, 480] },
 ] as const;
+
+function webPaths(variant: number) {
+  const { angles, rings } = WEB_GEOMETRY[variant % 3];
+  const pt = (a: number, r: number): [number, number] => [
+    Math.cos((a * Math.PI) / 180) * r,
+    Math.sin((a * Math.PI) / 180) * r,
+  ];
+  const f = (n: number) => n.toFixed(1);
+  const spokes = angles.map((a) => {
+    const [x, y] = pt(a, 640);
+    return `M0 0 L${f(x)} ${f(y)}`;
+  });
+  const arcs = rings.map((r, ri) => {
+    let d = "";
+    angles.forEach((a, i) => {
+      const [x, y] = pt(a, r);
+      if (i === 0) {
+        d = `M${f(x)} ${f(y)}`;
+        return;
+      }
+      // control point pulled toward the hub: the thread sags inward
+      const mid = (angles[i - 1] + a) / 2;
+      const sag = r * (0.93 - (ri % 2) * 0.015) - 4;
+      const [cx, cy] = pt(mid, sag);
+      d += ` Q ${f(cx)} ${f(cy)}, ${f(x)} ${f(y)}`;
+    });
+    return d;
+  });
+  // dew beads at two junctions, varied per variant
+  const beads: Array<[number, number]> = [
+    pt(angles[1], rings[1]),
+    pt(angles[angles.length - 2], rings[rings.length - 2]),
+  ];
+  return { spokes, arcs, beads };
+}
 
 export function Cobweb({
   corner = "bl",
@@ -94,13 +113,60 @@ export function Cobweb({
   corner?: "tl" | "tr" | "bl" | "br";
   variant?: 0 | 1 | 2;
 }) {
+  const { spokes, arcs, beads } = webPaths(variant);
   return (
     <svg className={`cobweb cobweb-${corner}`} viewBox="0 0 600 340" aria-hidden="true">
-      <g fill="none" stroke="#df8c99" strokeWidth="0.7">
-        {COBWEB_SETS[variant % 3].map((d) => (
+      <g fill="none" stroke="#df8c99" strokeWidth="0.7" opacity="0.68">
+        {spokes.map((d) => (
           <path key={d} d={d} />
         ))}
       </g>
+      <g fill="none" stroke="#df8c99" strokeWidth="0.7">
+        {arcs.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+      {beads.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={2.2 + i} fill="#e5485f" />
+      ))}
+    </svg>
+  );
+}
+
+/* A silk divider: a catenary sag with an off-center low point, a second
+   hair-thin thread below it for depth, and a dew node that travels the
+   curve itself (resting at the low point under reduced motion). */
+export function SilkDivider({ seed = 0 }: { seed?: number }) {
+  const lowX = 320 + ((seed * 173) % 560);
+  const dip = 8 + ((seed * 37) % 7);
+  const d = `M0 3 Q ${lowX} ${3 + dip}, 1200 4`;
+  const d2 = `M0 6.5 Q ${lowX + 110} ${6 + dip * 0.8}, 1200 8.5`;
+  return (
+    <svg className="silkline" viewBox="0 0 1200 22" preserveAspectRatio="none" aria-hidden="true">
+      <path className="s1" d={d} vectorEffect="non-scaling-stroke" />
+      <path className="s2" d={d2} vectorEffect="non-scaling-stroke" />
+      <circle className="dew" r="3">
+        <animateMotion
+          dur="36s"
+          repeatCount="indefinite"
+          keyPoints="0;1;0"
+          keyTimes="0;0.5;1"
+          calcMode="linear"
+          path={d}
+        />
+      </circle>
+      <circle className="dewstatic" r="3" cx={lowX / 2 + 300} cy={3 + dip / 2} />
+    </svg>
+  );
+}
+
+/* The composer's tether: a hanging thread that sags in from above,
+   carrying one small dew bead. */
+export function CocoonThread() {
+  return (
+    <svg className="cocoonthread" viewBox="0 0 40 60" aria-hidden="true">
+      <path d="M31 0 C 26 17, 17 31, 21.5 60" fill="none" vectorEffect="non-scaling-stroke" />
+      <circle cx="23" cy="27" r="1.7" />
     </svg>
   );
 }

@@ -415,7 +415,13 @@ function TurnView({
             /* one text line tall: the swap to the answer never moves the layout.
                Shown only while we genuinely wait; reduced motion gets the dots. */
             <span className="weave" role="img" aria-label="Weaving your answer">
-              <span className="weaveline" />
+              {/* silk undulates — it is never a flat rule */}
+              <svg className="weaveline" viewBox="0 0 128 10" preserveAspectRatio="none" aria-hidden="true">
+                <path
+                  d="M0 5.4 Q 11 2.6, 23 5 T 47 4.6 T 70 5.6 T 95 4.4 T 128 5.2"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
               <span className="dots">
                 <i />
                 <i />

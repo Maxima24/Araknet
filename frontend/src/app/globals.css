@@ -2080,13 +2080,23 @@ h2,
   text-wrap: balance;
   hanging-punctuation: first;
 }
+/* list hairlines are sagging silk too — two alternating curves, no twins */
 .mnote,
 .ledgerline,
 .stmtrow,
 .chatrow,
 .quietrow {
-  border-bottom: 1px solid;
-  border-image: linear-gradient(90deg, transparent, #36262b 9%, #36262b 91%, transparent) 1;
+  border-bottom: 0;
+  padding-bottom: 18px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 10' preserveAspectRatio='none'><path d='M0 3 Q 430 9.5, 1200 3.5' fill='none' stroke='%2336262b' stroke-width='1'/></svg>")
+    no-repeat bottom / 100% 10px;
+}
+.mnote:nth-child(even),
+.ledgerline:nth-child(even),
+.stmtrow:nth-child(even),
+.chatrow:nth-child(even),
+.quietrow:nth-child(even) {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 10' preserveAspectRatio='none'><path d='M0 3.5 Q 790 9, 1200 3' fill='none' stroke='%2336262b' stroke-width='1'/></svg>");
 }
 
 /* staggered reveal: --rd set inline per element */
@@ -2375,7 +2385,7 @@ body {
   position: absolute;
   width: min(560px, 60%);
   height: auto;
-  opacity: 0.055;
+  opacity: 0.08;
   pointer-events: none;
   z-index: 0;
 }
@@ -2399,6 +2409,13 @@ body {
   transform: scale(-1, -1);
 }
 
+/* inside the app shell, the ambience rides the viewport, not the page */
+.main > .cobweb,
+.main > .spiderghost {
+  position: fixed;
+  z-index: 2;
+}
+
 /* ghosted spider watermark, asymmetric */
 .spiderghost {
   position: absolute;
@@ -2412,35 +2429,45 @@ body {
   z-index: 0;
 }
 
-/* silk section dividers: gradient hairline + a slow-drifting dew node */
+/* silk section dividers: a sagging strand (never a straight rule), a second
+   hair below for depth, and a dew node that rides the curve itself */
 .section {
   border-top: 0;
 }
-.section:before {
-  content: "";
+.silkline {
   position: absolute;
-  top: 0;
+  top: -4px;
   left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #36262b 8%, #4d2832 50%, #36262b 92%, transparent);
+  width: 100%;
+  height: 22px;
+  pointer-events: none;
+  overflow: visible;
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
 }
-.section:after {
-  content: "";
-  position: absolute;
-  top: -3px;
-  left: 12%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #e5485f;
-  box-shadow: 0 0 12px #e5485f99;
-  opacity: 0.55;
-  animation: nodedrift 38s ease-in-out infinite alternate;
+.silkline .s1 {
+  stroke: #4d2832;
+  fill: none;
 }
-@keyframes nodedrift {
-  to {
-    transform: translateX(62vw);
+.silkline .s2 {
+  stroke: #4d2832;
+  fill: none;
+  opacity: 0.4;
+}
+.silkline .dew {
+  fill: #e5485f;
+  opacity: 0.6;
+}
+.silkline .dewstatic {
+  display: none;
+  fill: #e5485f;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .silkline .dew {
+    display: none;
+  }
+  .silkline .dewstatic {
+    display: block;
   }
 }
 
@@ -2499,19 +2526,35 @@ body {
 }
 .navlinks {
   position: relative;
-  padding-top: 14px;
+  padding-top: 16px;
 }
-.navlinks:before {
-  content: "";
+.navthread {
   position: absolute;
   top: 0;
-  left: -8%;
-  right: -8%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #b7304666 14%, #b7304666 86%, transparent);
+  left: -9%;
+  width: 118%;
+  height: 24px;
+  pointer-events: none;
+  overflow: visible;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+}
+.navthread path,
+.navthread line {
+  stroke: #b7304680;
+  fill: none;
 }
 .navlinks a {
   position: relative;
+}
+/* links hang lower where the thread sags */
+.navlinks a:nth-child(1) {
+  transform: translateY(2px);
+}
+.navlinks a:nth-child(2) {
+  transform: translateY(3.5px);
+}
+.navlinks a:nth-child(3) {
+  transform: translateY(1.5px);
 }
 .navlinks a:before {
   content: "";
@@ -2525,10 +2568,20 @@ body {
   background: #e5485f;
   box-shadow: 0 0 12px #e5485fcc;
   opacity: 0;
-  transform: translateX(-26px);
+  /* glides in along the thread's slope, not a straight slide */
+  transform: translate(-28px, -4px);
   transition:
     opacity 0.3s ease,
     transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.navlinks a:nth-child(1):before {
+  top: -16px;
+}
+.navlinks a:nth-child(2):before {
+  top: -14px;
+}
+.navlinks a:nth-child(3):before {
+  top: -16.5px;
 }
 .navlinks a:after {
   content: "";
@@ -2548,7 +2601,7 @@ body {
 .navlinks a:hover:before,
 .navlinks a.on:before {
   opacity: 1;
-  transform: translateX(0);
+  transform: translate(0, 0);
 }
 .navlinks a:hover:after,
 .navlinks a.on:after {
@@ -2579,27 +2632,55 @@ body {
   }
 }
 
-/* app sidebar: a silk thread runs from the brand mark to the active item */
+/* app sidebar: a silk S-curve runs from the brand mark to the active item,
+   ending in a glowing junction node with micro radial hairs */
 .sidethread {
   position: absolute;
   top: 62px;
-  left: 41px;
-  width: 1px;
-  background: linear-gradient(#b7304622, #e5485f);
+  left: 34px;
+  width: 14px;
   transition: height 0.35s ease;
   pointer-events: none;
   z-index: 1;
 }
-.sidethread:after {
-  content: "";
+.sidethread svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  mask-image: linear-gradient(#0003, #000 30%);
+}
+.sidethread path {
+  stroke: #c23b52;
+  fill: none;
+  opacity: 0.8;
+}
+.sidethread .junction {
   position: absolute;
   bottom: -3px;
-  left: -3px;
+  left: 50%;
+  margin-left: -3.5px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #e5485f;
   box-shadow: 0 0 10px #e5485fbb;
+}
+.sidethread .junction:before,
+.sidethread .junction:after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 8px;
+  height: 1px;
+  background: #e5485f88;
+  transform-origin: left center;
+}
+.sidethread .junction:before {
+  transform: rotate(26deg);
+}
+.sidethread .junction:after {
+  transform: rotate(148deg) scaleX(0.75);
 }
 .app.collapsed .sidethread {
   display: none;
@@ -2643,10 +2724,15 @@ body {
 }
 .weaveline {
   width: 128px;
-  height: 1px;
-  background: linear-gradient(90deg, #e5485f, #7e2838);
+  height: 10px;
   transform-origin: left;
   animation: weavedraw 1.5s ease-in-out infinite;
+  overflow: visible;
+}
+.weaveline path {
+  stroke: #e5485f;
+  fill: none;
+  opacity: 0.9;
 }
 @keyframes weavedraw {
   0% {
@@ -2687,15 +2773,22 @@ body {
     border-color 0.35s ease,
     box-shadow 0.35s ease;
 }
-.composer:before {
-  content: "";
+.cocoonthread {
   position: absolute;
   bottom: 100%;
-  right: 44px;
-  width: 1px;
+  right: 28px;
+  width: 40px;
   height: 58px;
-  background: linear-gradient(#b7304600, #b73046aa);
   pointer-events: none;
+  overflow: visible;
+  mask-image: linear-gradient(#b7304600, #000 55%);
+}
+.cocoonthread path {
+  stroke: #b73046aa;
+}
+.cocoonthread circle {
+  fill: #e5485f;
+  opacity: 0.8;
 }
 .composer:focus-within {
   border-color: #e5485f8c;

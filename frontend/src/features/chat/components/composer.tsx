@@ -2,6 +2,7 @@
 
 import { forwardRef, useImperativeHandle, useRef } from "react";
 import { Paperclip, Plus, Send, Zap } from "lucide-react";
+import { CocoonThread } from "@/components/ui/web-bg";
 import { useAppStore } from "@/stores/app-store";
 
 export interface ComposerHandle {
@@ -83,6 +84,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         submit();
       }}
     >
+      <CocoonThread />
       <textarea
         ref={taRef}
         rows={1}
