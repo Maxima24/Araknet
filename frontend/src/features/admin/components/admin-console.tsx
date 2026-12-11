@@ -1,22 +1,28 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
+import { SpiderMark } from "@/components/ui/spider-mark";
 import {
   activateProvider,
   deleteProvider,
   rosterKey,
   saveProvider,
   testProvider,
+  useHealth,
   useRoster,
 } from "@/features/admin/hooks";
+import { useProofData } from "@/features/proof/hooks";
+import { getUserId } from "@/features/chat/session";
 import type { AdminProvider } from "@/lib/data/types";
 import { errorMessage } from "@/lib/data/araknet/client";
 import { cn } from "@/utils/cn";
 
-/* Operator console: registers any number of LLM providers; users get
-   whichever the operator enables. Keys live server-side only — the API
-   returns a keyHint, never the key, and this page never renders one. */
+/* Screen 12, kept real: the roster manager wired to the admin API, node
+   health from GET /api/health, reconciliation from GET /api/reconcile.
+   Keys live server-side only — the API returns a keyHint, never the key,
+   and this page never renders one. */
 
 interface Status {
   text: string;
@@ -26,20 +32,29 @@ interface Status {
 const noStatus: Status = { text: "", kind: "" };
 const emptyForm = { name: "", label: "", provider: "anthropic", model: "", baseUrl: "", apiKey: "" };
 
-const inputCls =
-  "w-full rounded-lg border border-line bg-field px-3 py-[9px] text-sm text-text focus:border-accent focus:outline-none";
-const labelCls = "mb-1 mt-3 block text-xs uppercase tracking-[.8px] text-dim";
-const primaryBtn =
-  "mt-4 rounded-lg border-0 bg-accent px-4 py-[9px] text-[13px] font-semibold text-white hover:bg-accent-deep";
-const ghostBtn =
-  "mt-4 rounded-lg border border-line bg-transparent px-4 py-[9px] text-[13px] font-semibold text-text hover:border-dim";
-const miniBase = "ml-[6px] mt-0 rounded-lg px-[10px] py-1 text-xs font-semibold pointer-coarse:py-2";
+function StatusLine({ status }: { status: Status }) {
+  return (
+    <div
+      className={cn(
+        "mt-3 whitespace-pre-wrap text-[13px]",
+        status.kind === "ok" && "status",
+        status.kind === "bad" && "statusbad",
+      )}
+    >
+      {status.text}
+    </div>
+  );
+}
 
 export function AdminConsole() {
   const qc = useQueryClient();
   const tokenRef = useRef<HTMLInputElement>(null);
   const [unlocked, setUnlocked] = useState(false);
   const roster = useRoster(unlocked);
+  const health = useHealth();
+  const [userId, setUserId] = useState("");
+  useEffect(() => setUserId(getUserId()), []);
+  const proof = useProofData(userId);
   const [authStatus, setAuthStatus] = useState<Status>(noStatus);
   const [rosterStatus, setRosterStatus] = useState<Status>(noStatus);
   const [formStatus, setFormStatus] = useState<Status>(noStatus);
@@ -131,224 +146,209 @@ export function AdminConsole() {
     }
   }
 
+  const recon = proof.data?.recon;
+  const nodes = health.data?.nodes;
+  const nodeState = (up: boolean | undefined) =>
+    health.isLoading ? "…" : up ? "Connected" : up === false ? "Offline" : "Unreachable";
+
   return (
-    <div className="grid min-h-dvh items-start justify-items-center px-4 py-12">
-      <main className="w-[min(680px,100%)]">
-        <h1 className="m-0 mb-1 text-xl font-bold">
-          Arak<span className="text-accent">net</span> · operator console
+    <>
+      <header className="adminhead">
+        <Link className="brand" href="/">
+          <SpiderMark />
+          <span>Araknet</span>
+        </Link>
+        <span className="tiny">OPERATOR CONSOLE</span>
+        <Link href="/">Exit ↗</Link>
+      </header>
+      <main className="admin">
+        <div className="tiny">Restricted access</div>
+        <h1>
+          Control <em>room.</em>
         </h1>
-        <p className="m-0 mb-6 text-[13px] text-dim">
-          Register any number of LLM providers — users get whichever you enable. Keys live server-side
-          only, never in the repo.
+        <p className="muted">
+          Token-locked operator console. Node health and reconciliation are live; provider changes need
+          the admin token.
         </p>
 
-        <section className="mb-4 rounded-[14px] border border-line bg-panel p-5">
-          <label htmlFor="token" className={labelCls}>
+        <div className="stats">
+          {(["paymaster", "service", "reseller"] as const).map((n) => (
+            <div className="stat" key={n}>
+              <span className="muted capitalize">{n} node</span>
+              <strong className={cn("text-[25px]", nodes?.[n] ? "status" : "statusbad")}>
+                {nodeState(nodes?.[n])}
+              </strong>
+            </div>
+          ))}
+        </div>
+
+        <div className="panel">
+          <h3>Operator access</h3>
+          <label>
             Admin token
+            <input
+              ref={tokenRef}
+              type="password"
+              placeholder="x-admin-token"
+              autoComplete="off"
+              onKeyDown={(ev) => ev.key === "Enter" && unlock()}
+            />
           </label>
-          <input
-            ref={tokenRef}
-            id="token"
-            type="password"
-            placeholder="x-admin-token"
-            autoComplete="off"
-            className={inputCls}
-            onKeyDown={(ev) => ev.key === "Enter" && unlock()}
-          />
-          <button type="button" className={primaryBtn} onClick={unlock}>
+          <button type="button" className="btn" onClick={unlock}>
             Unlock
           </button>
           <StatusLine status={authStatus} />
-        </section>
+        </div>
 
         {roster.data && (
-          <>
-            <section className="mb-4 rounded-[14px] border border-line bg-panel p-5">
-              <table className="w-full border-collapse text-[13px]">
-                <thead>
-                  <tr>
-                    <Th>Provider</Th>
-                    <Th>Model</Th>
-                    <Th>Key</Th>
-                    <Th> </Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {roster.data.providers.length === 0 && (
+          <div className="split">
+            <div className="panel">
+              <h3>LLM providers</h3>
+              <p className="muted">Users get whichever providers you enable.</p>
+              <div className="tablewrap">
+                <table>
+                  <thead>
                     <tr>
-                      <td colSpan={4} className="border-b border-line p-[6px] py-2 text-dim">
-                        No providers yet — add one below.
-                      </td>
+                      <th>Provider</th>
+                      <th>Model</th>
+                      <th>Key</th>
+                      <th>Status</th>
+                      <th> </th>
                     </tr>
-                  )}
-                  {roster.data.providers.map((p) => (
-                    <tr key={p.name}>
-                      <Td>
-                        <strong>{p.name}</strong>
-                        <br />
-                        <span
-                          className={cn(
-                            "rounded-full border px-2 py-[1px] text-[11px]",
-                            p.active ? "border-accent text-accent" : "border-line text-dim",
-                          )}
-                        >
-                          {p.active ? "default" : p.enabled ? "enabled" : "off"}
-                        </span>
-                      </Td>
-                      <Td>
-                        {p.label}
-                        <br />
-                        <span className="text-dim">
-                          {p.model} · {p.provider}
-                        </span>
-                      </Td>
-                      <Td>{p.keySet ? p.keyHint : <span className="text-bad">no key</span>}</Td>
-                      <Td className="whitespace-nowrap">
-                        {!p.active && (
-                          <button
-                            type="button"
-                            className={cn(miniBase, "border-0 bg-accent text-white hover:bg-accent-deep")}
-                            onClick={() => activate(p.name)}
-                          >
-                            Make default
+                  </thead>
+                  <tbody>
+                    {roster.data.providers.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="muted">
+                          No providers yet — add one in the form.
+                        </td>
+                      </tr>
+                    )}
+                    {roster.data.providers.map((p) => (
+                      <tr key={p.name}>
+                        <td>
+                          <strong>{p.name}</strong>
+                          <br />
+                          <span className="muted">{p.label}</span>
+                        </td>
+                        <td>
+                          {p.model}
+                          <br />
+                          <span className="muted">{p.provider}</span>
+                        </td>
+                        <td>{p.keySet ? p.keyHint : <span className="statusbad">no key</span>}</td>
+                        <td>{p.active ? "default" : p.enabled ? "enabled" : "off"}</td>
+                        <td className="whitespace-nowrap">
+                          {!p.active && (
+                            <button type="button" className="smallbtn" onClick={() => activate(p.name)}>
+                              Make default
+                            </button>
+                          )}{" "}
+                          <button type="button" className="smallbtn" onClick={() => test(p.name)}>
+                            Test
+                          </button>{" "}
+                          <button type="button" className="smallbtn" onClick={() => edit(p)}>
+                            Edit
+                          </button>{" "}
+                          <button type="button" className="smallbtn" onClick={() => remove(p.name)}>
+                            Delete
                           </button>
-                        )}
-                        <MiniGhost onClick={() => test(p.name)}>Test</MiniGhost>
-                        <MiniGhost onClick={() => edit(p)}>Edit</MiniGhost>
-                        <MiniGhost onClick={() => remove(p.name)}>Delete</MiniGhost>
-                      </Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <StatusLine status={rosterStatus} />
-            </section>
-
-            <section className="mb-4 rounded-[14px] border border-line bg-panel p-5">
-              <strong className="text-sm">{formTitle}</strong>
-              <div className="grid grid-cols-2 gap-x-[14px] max-[460px]:grid-cols-1">
-                <div>
-                  <label htmlFor="name" className={labelCls}>
-                    Name (slug)
-                  </label>
-                  <input
-                    id="name"
-                    placeholder="deepseek-main"
-                    autoComplete="off"
-                    className={inputCls}
-                    value={form.name}
-                    onChange={set("name")}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="label" className={labelCls}>
-                    Display label (what users see)
-                  </label>
-                  <input
-                    id="label"
-                    placeholder="DeepSeek"
-                    autoComplete="off"
-                    className={inputCls}
-                    value={form.label}
-                    onChange={set("label")}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="driver" className={labelCls}>
-                    Driver
-                  </label>
-                  <select id="driver" className={inputCls} value={form.provider} onChange={set("provider")}>
-                    <option value="anthropic">Anthropic (Messages API)</option>
-                    <option value="openai">OpenAI-compatible (DeepSeek, Groq, OpenRouter, …)</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="model" className={labelCls}>
-                    Model id
-                  </label>
-                  <input
-                    id="model"
-                    placeholder="claude-haiku-5-5 / deepseek-chat"
-                    autoComplete="off"
-                    className={inputCls}
-                    value={form.model}
-                    onChange={set("model")}
-                  />
-                </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <label htmlFor="baseUrl" className={labelCls}>
+              <StatusLine status={rosterStatus} />
+            </div>
+
+            <div className="panel">
+              <h3>{formTitle}</h3>
+              <label>
+                Name (slug)
+                <input placeholder="deepseek-main" autoComplete="off" value={form.name} onChange={set("name")} />
+              </label>
+              <label>
+                Display label (what users see)
+                <input placeholder="DeepSeek" autoComplete="off" value={form.label} onChange={set("label")} />
+              </label>
+              <label>
+                Driver
+                <select value={form.provider} onChange={set("provider")}>
+                  <option value="anthropic">Anthropic (Messages API)</option>
+                  <option value="openai">OpenAI-compatible (DeepSeek, Groq, OpenRouter, …)</option>
+                </select>
+              </label>
+              <label>
+                Model id
+                <input
+                  placeholder="claude-haiku-5-5 / deepseek-chat"
+                  autoComplete="off"
+                  value={form.model}
+                  onChange={set("model")}
+                />
+              </label>
+              <label>
                 Base URL (blank for Anthropic default; e.g. https://api.deepseek.com)
+                <input autoComplete="off" value={form.baseUrl} onChange={set("baseUrl")} />
               </label>
-              <input
-                id="baseUrl"
-                autoComplete="off"
-                className={inputCls}
-                value={form.baseUrl}
-                onChange={set("baseUrl")}
-              />
-              <label htmlFor="apiKey" className={labelCls}>
+              <label>
                 API key (blank keeps the stored one)
+                <input
+                  type="password"
+                  placeholder="sk-…"
+                  autoComplete="off"
+                  value={form.apiKey}
+                  onChange={set("apiKey")}
+                />
               </label>
-              <input
-                id="apiKey"
-                type="password"
-                placeholder="sk-…"
-                autoComplete="off"
-                className={inputCls}
-                value={form.apiKey}
-                onChange={set("apiKey")}
-              />
-              <button type="button" className={primaryBtn} onClick={saveOnly}>
+              <button type="button" className="btn" onClick={saveOnly}>
                 Save provider
-              </button>
-              <button type="button" className={cn(ghostBtn, "ml-2")} disabled={testing} onClick={saveAndTest}>
+              </button>{" "}
+              <button type="button" className="btn outline" disabled={testing} onClick={saveAndTest}>
                 Save &amp; test answer
               </button>
               <StatusLine status={formStatus} />
-            </section>
-          </>
+            </div>
+          </div>
         )}
+
+        <div className="panel tablewrap">
+          <h3>Reconciliation &amp; commissions</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Ledger vs. measured channel balance</td>
+                <td className={recon ? (recon.balanced ? "status" : "statusbad") : undefined}>
+                  {recon ? (recon.balanced ? "BALANCED ✔" : "NOT BALANCED ✘") : "…"}
+                </td>
+              </tr>
+              <tr>
+                <td>Channel deltas (paymaster / service / reseller)</td>
+                <td>
+                  {recon?.channelDeltas
+                    ? `${recon.channelDeltas.paymaster} / ${recon.channelDeltas.service} / ${recon.channelDeltas.reseller}`
+                    : "unavailable"}
+                </td>
+              </tr>
+              <tr>
+                <td>Reseller commission</td>
+                <td>10% per answer (specified)</td>
+              </tr>
+              <tr>
+                <td>Refund settlements</td>
+                <td>{recon ? `${recon.refunds} shannons` : "…"}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </main>
-    </div>
-  );
-}
-
-function StatusLine({ status }: { status: Status }) {
-  return (
-    <div
-      className={cn(
-        "mt-3 whitespace-pre-wrap text-[13px]",
-        status.kind === "ok" && "text-ok",
-        status.kind === "bad" && "text-bad",
-      )}
-    >
-      {status.text}
-    </div>
-  );
-}
-
-function Th({ children }: { children: React.ReactNode }) {
-  return (
-    <th className="border-b border-line p-[6px] py-2 text-left text-[11.5px] font-semibold uppercase tracking-[.6px] text-dim">
-      {children}
-    </th>
-  );
-}
-
-function Td({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <td className={cn("border-b border-line p-[6px] py-2 text-left align-top", className)}>{children}</td>
-  );
-}
-
-function MiniGhost({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(miniBase, "border border-line bg-transparent text-text hover:border-dim")}
-    >
-      {children}
-    </button>
+    </>
   );
 }

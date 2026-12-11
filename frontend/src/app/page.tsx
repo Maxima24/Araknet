@@ -1,5 +1,5 @@
-import { ChatScreen } from "@/features/chat/components/chat-screen";
+import { LandingScreen } from "@/features/landing/components/landing-screen";
 
 export default function Home() {
-  return <ChatScreen />;
+  return <LandingScreen />;
 }

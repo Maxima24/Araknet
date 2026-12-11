@@ -1,6 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { araknet } from "@/lib/data/araknet/client";
-import type { AdminProvider, AdminRoster, AdminTestResponse } from "@/lib/data/types";
+import type { AdminProvider, AdminRoster, AdminTestResponse, HealthResponse } from "@/lib/data/types";
+
+/* Live node health — read from the backend, which asks the Fiber nodes. */
+export const healthKey = ["health"] as const;
+
+export function useHealth() {
+  return useQuery({
+    queryKey: healthKey,
+    queryFn: () => araknet<HealthResponse>("/api/health"),
+    staleTime: 0,
+  });
+}
 
 /* Every operator request carries the admin token from sessionStorage. */
 const tokenHeader = () => ({ "x-admin-token": sessionStorage.getItem("adminToken") || "" });

@@ -2,63 +2,39 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { AppShell } from "@/components/layout/app-shell";
+import { SpiderMark } from "@/components/ui/spider-mark";
 import { ask, modelsKey, useModels } from "@/features/chat/hooks";
-import {
-  SAVE_KEY,
-  type SavedTurn,
-  getUserId,
-  loadChat,
-  newSessionId,
-  reducedMotion,
-  saveChat,
-} from "@/features/chat/session";
-import { ChatLog, type ChatItem } from "@/features/chat/components/chat-log";
+import { getUserId, takeDraft } from "@/features/chat/session";
+import { useChatsStore, nextTid, type ChatTurn } from "@/features/chat/store";
 import { Composer, type ComposerHandle } from "@/features/chat/components/composer";
-import { ModelPicker } from "@/features/chat/components/model-picker";
-import { BalancePill } from "@/features/account/components/balance-pill";
-import { TopUpSheet } from "@/features/account/components/top-up-sheet";
-import { CashOutDialog, type CashOutHandle } from "@/features/account/components/cash-out-dialog";
+import { ModelPopover } from "@/features/chat/components/model-popover";
+import { OutOfAnswersModal } from "@/features/chat/components/out-of-answers-modal";
+import { ReceiptPanel } from "@/features/proof/components/receipt-panel";
 import { setAnswersLeft } from "@/features/account/hooks";
-import { ProofPanel, type ProofHandle } from "@/features/proof/components/proof-panel";
-import { Header } from "@/components/layout/header";
-import { Toast } from "@/components/ui/toast";
 import { errorClass, errorMessage } from "@/lib/data/araknet/client";
 import { useAppStore } from "@/stores/app-store";
+import { cn } from "@/utils/cn";
+
+const SUGGESTIONS = ["Write code", "Break down a topic", "Explore an idea", "Solve a problem"];
 
 export function ChatScreen() {
   const qc = useQueryClient();
-  const [items, setItems] = useState<ChatItem[]>([]);
-  const [userId, setUserId] = useState("");
-  const [selectedModel, setSelectedModel] = useState("");
-
-  /* Mutable session bookkeeping lives in refs: async handlers must always see
-     the current values, never a stale render's. */
-  const userIdRef = useRef("");
-  const sessionIdRef = useRef("");
-  const nextNRef = useRef(1);
-  const completedRef = useRef<SavedTurn[]>([]); // completed turns this session
-  const selectedModelRef = useRef("");
-  const idSeq = useRef(0);
-  const nextId = () => ++idSeq.current;
-
-  const chatRef = useRef<HTMLDivElement>(null);
-  const scrollTarget = useRef<{ id: number; auto?: boolean } | null>(null);
-  const composerRef = useRef<ComposerHandle>(null);
-  const topupRef = useRef<HTMLDialogElement>(null);
-  const cashoutRef = useRef<CashOutHandle>(null);
-  const proofRef = useRef<ProofHandle>(null);
+  const chats = useChatsStore((s) => s.chats);
+  const activeId = useChatsStore((s) => s.activeId);
+  const active = chats.find((c) => c.id === activeId) ?? null;
 
   const setBusy = useAppStore((s) => s.setBusy);
+  const showToast = useAppStore((s) => s.showToast);
+  const [outOfAnswers, setOutOfAnswers] = useState(false);
+  const [panelTid, setPanelTid] = useState<number | null>(null);
 
-  const setLeft = (n: number) => setAnswersLeft(qc, userIdRef.current, n);
-
-  const save = (guardN?: number) =>
-    saveChat(sessionIdRef.current, nextNRef.current, completedRef.current, guardN);
-
-  function pickModel(name: string) {
-    selectedModelRef.current = name;
-    setSelectedModel(name);
-  }
+  const composerRef = useRef<ComposerHandle>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
+  const userIdRef = useRef("");
+  const [userId, setUserId] = useState("");
+  const selectedModelRef = useRef("");
+  const [selectedModel, setSelectedModel] = useState("");
 
   /* ---------- the roster of models users may pick from ---------- */
   const { data: modelsData } = useModels();
@@ -66,6 +42,11 @@ export function ChatScreen() {
     () => (modelsData && Array.isArray(modelsData.models) ? modelsData.models : []),
     [modelsData],
   );
+
+  function pickModel(name: string) {
+    selectedModelRef.current = name;
+    setSelectedModel(name);
+  }
 
   /* Keep the selection valid: prefer what the user picked, fall back to the
      operator's default, then the first entry, then none. */
@@ -79,197 +60,238 @@ export function ChatScreen() {
   useEffect(() => {
     const uid = getUserId();
     userIdRef.current = uid;
-    setUserId(uid); // the pill's balance query starts right away
-    sessionIdRef.current = newSessionId(uid);
-
-    /* Restore this tab's conversation after an accidental reload. */
-    const saved = loadChat(uid);
-    if (saved) {
-      sessionIdRef.current = saved.sessionId;
-      nextNRef.current = saved.nextN;
-      completedRef.current = saved.messages;
-      const restored = saved.messages.map<ChatItem>((m) =>
-        m.role === "user"
-          ? { id: nextId(), kind: "user", text: m.text }
-          : { id: nextId(), kind: "bot", text: m.text, refHash: m.ref, reveal: false },
-      );
-      if (restored.length) {
-        setItems(restored);
-        scrollTarget.current = { id: restored[restored.length - 1].id, auto: true };
-      }
-    }
-    composerRef.current?.focus();
+    setUserId(uid);
+    const draft = takeDraft(); // a question typed on the landing page; never auto-sent
+    if (draft) composerRef.current?.fill(draft);
+    else composerRef.current?.focus();
   }, []);
 
-  /* Scroll whichever row just changed into view, once it exists in the DOM. */
+  /* Keep the newest message in view. */
   useEffect(() => {
-    const t = scrollTarget.current;
-    if (!t) return;
-    scrollTarget.current = null;
-    const el = chatRef.current?.querySelector(`[data-id="${t.id}"]`);
-    el?.scrollIntoView({ block: "end", behavior: t.auto || reducedMotion() ? "auto" : "smooth" });
-  }, [items]);
+    const m = messagesRef.current;
+    if (m) m.scrollTop = m.scrollHeight;
+  }, [activeId, active?.turns]);
 
   /* ---------- ask flow ---------- */
-  async function sendQuestion(question: string, n: number, holderId: number) {
+  async function sendQuestion(chatId: string, question: string, n: number, tid: number) {
+    const store = useChatsStore.getState;
+    const getChat = () => store().chats.find((c) => c.id === chatId);
     try {
       const r = await ask({
         userId: userIdRef.current,
-        sessionId: sessionIdRef.current,
+        sessionId: getChat()?.sessionId ?? "",
         messageN: n,
         question,
         ...(selectedModelRef.current ? { model: selectedModelRef.current } : {}),
       });
-      if (n >= nextNRef.current) nextNRef.current = n + 1;
-      completedRef.current.push(
-        { role: "user", text: question },
-        { role: "bot", text: r.answer, ref: r.receipt?.paymentHash },
-      );
-      save();
-      scrollTarget.current = { id: holderId };
-      setItems((prev) =>
-        prev.map((it) =>
-          it.id === holderId
-            ? { id: holderId, kind: "bot", text: r.answer, refHash: r.receipt?.paymentHash, reveal: true }
-            : it,
+      store().mutateChat(chatId, (c) => ({
+        ...c,
+        nextN: n >= c.nextN ? n + 1 : c.nextN,
+        turns: c.turns.map((t) =>
+          t.tid === tid ? { ...t, state: "done" as const, a: r.answer, receipt: r.receipt, reveal: true } : t,
         ),
-      );
-      setLeft(r.answersLeft);
+      }));
+      store().persist();
+      setAnswersLeft(qc, userIdRef.current, r.answersLeft);
     } catch (e) {
       const cls = errorClass(e);
       console.debug("ask", cls || "transport", errorMessage(e));
       if (cls === "refusal") {
         // 402: the slot was not consumed, reuse n. A refusal that names a
-        // model means it became unavailable: same fixed copy, but refresh
-        // the roster so the picker re-offers what is still there.
+        // model means it became unavailable: same fixed treatment, but
+        // refresh the roster so the picker re-offers what is still there.
         if (/model/i.test(errorMessage(e))) qc.invalidateQueries({ queryKey: modelsKey });
-        const nudgeId = nextId();
-        scrollTarget.current = { id: nudgeId };
-        setItems((prev) => prev.filter((it) => it.id !== holderId).concat({ id: nudgeId, kind: "nudge" }));
-        setLeft(0);
+        store().mutateChat(chatId, (c) => ({ ...c, turns: c.turns.filter((t) => t.tid !== tid) }));
+        const c = getChat();
+        if (c && c.turns.length === 0) store().removeChat(chatId);
+        setAnswersLeft(qc, userIdRef.current, 0);
         composerRef.current?.restoreDraft(question);
-        topupRef.current?.showModal();
+        setOutOfAnswers(true);
       } else if (cls === "settlement") {
-        // 502: not charged; retry reuses the same n
-        if (n === nextNRef.current) nextNRef.current = n + 1; // new questions take a fresh slot meanwhile
-        scrollTarget.current = { id: holderId };
-        setItems((prev) =>
-          prev.map((it) => (it.id === holderId ? { id: holderId, kind: "retry", question, n } : it)),
-        );
+        // 502: not charged; retry reuses the same n while new questions
+        // take a fresh slot meanwhile
+        store().mutateChat(chatId, (c) => ({
+          ...c,
+          nextN: n === c.nextN ? n + 1 : c.nextN,
+          turns: c.turns.map((t) => (t.tid === tid ? { ...t, state: "retry" as const } : t)),
+        }));
       } else {
-        // transport / network: nothing consumed
-        const errId = nextId();
-        scrollTarget.current = { id: errId };
-        setItems((prev) =>
-          prev
-            .filter((it) => it.id !== holderId)
-            .concat({
-              id: errId,
-              kind: "syserr",
-              text: "Can't reach Araknet right now — give it a moment and try again.",
-            }),
-        );
+        // transport / network: nothing consumed; hand the question back
+        store().mutateChat(chatId, (c) => ({
+          ...c,
+          turns: c.turns.map((t) =>
+            t.tid === tid
+              ? {
+                  ...t,
+                  state: "failed" as const,
+                  errorText: "Can't reach Araknet right now — give it a moment and try again.",
+                }
+              : t,
+          ),
+        }));
         composerRef.current?.restoreDraft(question);
       }
     }
   }
 
-  async function handleSend(question: string) {
+  function handleSend(question: string) {
     if (!question || useAppStore.getState().busy) return;
-    const n = nextNRef.current;
-    /* Optimistic: the user bubble and the thinking dots land in the same
+    const store = useChatsStore.getState();
+    let chat = store.chats.find((c) => c.id === store.activeId);
+    if (!chat) chat = store.createChat(question);
+    const chatId = chat.id;
+    const n = chat.nextN;
+    const tid = nextTid();
+    /* Optimistic: the question and the thinking dots land in the same
        render, before any request leaves. */
-    const userRowId = nextId();
-    const holderId = nextId();
-    scrollTarget.current = { id: holderId };
-    setItems((prev) => [
-      ...prev,
-      { id: userRowId, kind: "user", text: question },
-      { id: holderId, kind: "thinking" },
-    ]);
+    useChatsStore.getState().mutateChat(chatId, (c) => ({
+      ...c,
+      turns: [...c.turns, { tid, n, q: question, state: "thinking" as const }],
+    }));
     setBusy(true);
-    save(n); // reserve the slot before the request leaves
-    try {
-      await sendQuestion(question, n, holderId);
-    } finally {
-      setBusy(false);
-      composerRef.current?.focus();
-    }
+    useChatsStore.getState().persist({ chatId, n }); // reserve the slot before the request leaves
+    void (async () => {
+      try {
+        await sendQuestion(chatId, question, n, tid);
+      } finally {
+        setBusy(false);
+        composerRef.current?.focus();
+      }
+    })();
   }
 
-  async function handleRetry(holderId: number, question: string, n: number) {
+  function handleRetry(tid: number) {
     if (useAppStore.getState().busy) return;
+    const store = useChatsStore.getState();
+    const chatId = store.activeId;
+    const turn = store.chats.find((c) => c.id === chatId)?.turns.find((t) => t.tid === tid);
+    if (!chatId || !turn) return;
     setBusy(true);
-    setItems((prev) => prev.map((it) => (it.id === holderId ? { id: holderId, kind: "thinking" } : it)));
+    store.mutateChat(chatId, (c) => ({
+      ...c,
+      turns: c.turns.map((t) => (t.tid === tid ? { ...t, state: "thinking" as const } : t)),
+    }));
+    void (async () => {
+      try {
+        await sendQuestion(chatId, turn.q, turn.n, tid);
+      } finally {
+        setBusy(false);
+      }
+    })();
+  }
+
+  async function copyAnswer(text: string) {
     try {
-      await sendQuestion(question, n, holderId);
-    } finally {
-      setBusy(false);
+      await navigator.clipboard.writeText(text);
+      showToast("Copied.");
+    } catch {
+      showToast("Clipboard unavailable — select the response text to copy it.");
     }
   }
 
-  function newConversation() {
-    sessionIdRef.current = newSessionId(userIdRef.current);
-    nextNRef.current = 1;
-    completedRef.current = [];
-    sessionStorage.removeItem(SAVE_KEY);
-    setItems([]);
-    composerRef.current?.focus();
-  }
+  const panelTurn = active?.turns.find((t) => t.tid === panelTid);
+  const tune =
+    models.length > 0 ? <ModelPopover models={models} value={selectedModel} onChange={pickModel} /> : undefined;
 
-  const focusComposer = () => composerRef.current?.focus();
+  return (
+    <AppShell title={active?.title ?? ""}>
+      {active ? (
+        <div className="chatlayout">
+          <div className="conversation">
+            <div className="messages" ref={messagesRef}>
+              {active.turns.map((t) => (
+                <TurnView
+                  key={t.tid}
+                  turn={t}
+                  onCopy={() => copyAnswer(t.a ?? "")}
+                  onHelpful={() => showToast("Feedback noted.")}
+                  onReceipt={() => setPanelTid(panelTid === t.tid ? null : t.tid)}
+                  onRetry={() => handleRetry(t.tid)}
+                />
+              ))}
+            </div>
+            <div className="bottomcomposer">
+              <Composer ref={composerRef} onSend={handleSend} tune={tune} />
+            </div>
+          </div>
+          {panelTurn?.receipt && (
+            <ReceiptPanel userId={userId} receipt={panelTurn.receipt} onClose={() => setPanelTid(null)} />
+          )}
+        </div>
+      ) : (
+        <section className="newchat">
+          <div className="spider" aria-hidden="true" />
+          <h1>
+            What&rsquo;s on your <em>mind?</em>
+          </h1>
+          <div className="tiny">ASK ANYTHING&ensp;·&ensp;EXPLORE FREELY</div>
+          <Composer ref={composerRef} onSend={handleSend} tune={tune} />
+          <div className="suggestions">
+            {SUGGESTIONS.map((s) => (
+              <button key={s} type="button" className="chip" onClick={() => composerRef.current?.fill(s + ": ")}>
+                {s} ↗
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {outOfAnswers && <OutOfAnswersModal onClose={() => setOutOfAnswers(false)} />}
+    </AppShell>
+  );
+}
 
-  /* ---------- render ---------- */
+function TurnView({
+  turn,
+  onCopy,
+  onHelpful,
+  onReceipt,
+  onRetry,
+}: {
+  turn: ChatTurn;
+  onCopy: () => void;
+  onHelpful: () => void;
+  onReceipt: () => void;
+  onRetry: () => void;
+}) {
   return (
     <>
-      <Header
-        pill={<BalancePill userId={userId} />}
-        onTopUp={() => topupRef.current?.showModal()}
-        onNewConversation={newConversation}
-        onProof={() => proofRef.current?.open()}
-        onCashOut={() => cashoutRef.current?.open()}
-      />
-
-      <main className="mx-auto max-w-[760px] px-4 pb-[140px] pt-[18px]">
-        {items.length === 0 && (
-          <div className="px-[10px] pb-5 pt-[11vh] text-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/araknet-logo.jpeg"
-              alt=""
-              className="inline-block h-[84px] w-[84px] rounded-[22px] object-cover shadow-[0_0_0_1px_var(--color-line),0_14px_40px_rgba(0,0,0,.55)]"
-            />
-            <h2 className="mb-[6px] mt-[18px] text-[22px] font-bold tracking-[.4px]">Araknet</h2>
-            <p className="m-0 text-[15px] text-dim">Ask anything. No subscription.</p>
-          </div>
-        )}
-        <ChatLog
-          items={items}
-          logRef={chatRef}
-          onRetry={handleRetry}
-          onProof={(hash) => proofRef.current?.open(hash)}
-          onTopUp={() => topupRef.current?.showModal()}
-        />
-      </main>
-
-      <Composer
-        ref={composerRef}
-        onSend={handleSend}
-        picker={
-          models.length > 0 ? (
-            <ModelPicker models={models} value={selectedModel} onChange={pickModel} />
-          ) : undefined
-        }
-      />
-
-      <TopUpSheet ref={topupRef} userId={() => userIdRef.current} onClose={focusComposer} />
-      <CashOutDialog
-        ref={cashoutRef}
-        userId={() => userIdRef.current}
-        onClose={focusComposer}
-      />
-      <ProofPanel ref={proofRef} userId={() => userIdRef.current} onClose={focusComposer} />
-      <Toast />
+      <div className="msg userq">{turn.q}</div>
+      <div className="answer">
+        <div className="avatar">
+          <SpiderMark />
+        </div>
+        <div className="answer-body">
+          {turn.state === "thinking" && (
+            /* one text line tall: the swap to the answer never moves the layout */
+            <span className="dots" role="img" aria-label="Thinking">
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+          {turn.state === "done" && (
+            <>
+              <div className={cn("response", turn.reveal && "reveal")}>{turn.a}</div>
+              <div className="answer-actions">
+                <button type="button" onClick={onCopy}>{"▢"} Copy</button>
+                <button type="button" onClick={onHelpful}>{"♡"} Helpful</button>
+                {turn.receipt && (
+                  <button type="button" onClick={onReceipt}>{"◇"} Receipt</button>
+                )}
+              </div>
+            </>
+          )}
+          {turn.state === "retry" && (
+            <div className="notice">
+              That one&rsquo;s on us — you weren&rsquo;t charged. Try again.{" "}
+              <button type="button" className="smallbtn" onClick={onRetry}>
+                Retry
+              </button>
+            </div>
+          )}
+          {turn.state === "failed" && <div className="notice">{turn.errorText}</div>}
+        </div>
+      </div>
     </>
   );
 }

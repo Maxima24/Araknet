@@ -1,22 +1,27 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useBalance } from "@/features/account/hooks";
-import { cn } from "@/utils/cn";
+import { getUserId } from "@/features/chat/session";
 
-export function BalancePill({ userId }: { userId: string }) {
+/* The answers-left pill from the prototype top bar — real balance only. */
+export function BalancePill() {
+  const router = useRouter();
+  const [userId, setUserId] = useState("");
+  useEffect(() => setUserId(getUserId()), []);
   const { data, isError } = useBalance(userId);
   const n = data?.answersLeft ?? null;
   const shown = n ?? (isError ? "—" : "…");
   return (
-    <span
-      title="Answers left"
-      className={cn(
-        "whitespace-nowrap rounded-full border bg-panel px-[13px] py-[5px] text-[13px] text-dim",
-        n === 0 ? "border-accent" : "border-line",
-      )}
-    >
-      <b className="text-sm text-accent">{shown}</b>
-      <span className="max-[460px]:hidden"> answers</span> left
-    </span>
+    <div className="balance">
+      <span className="glyph">{"▱"}</span>
+      <span>
+        <b>{shown}</b> answers left
+      </span>
+      <button type="button" className="add" aria-label="Add answers" onClick={() => router.push("/packs")}>
+        +
+      </button>
+    </div>
   );
 }

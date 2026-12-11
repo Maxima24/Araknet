@@ -72,6 +72,11 @@ export interface ReconcileResponse {
   balanced: boolean;
 }
 
+export interface HealthResponse {
+  nodes: { service: boolean; reseller: boolean; paymaster: boolean };
+  reconcilerClean: boolean;
+}
+
 /* ---------- operator console ---------- */
 
 export interface AdminProvider {
