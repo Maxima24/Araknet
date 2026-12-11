@@ -1,10 +1,12 @@
 // HTTP edge. Routes translate HTTP ↔ domain calls and nothing else — no `if` about money.
 // Error taxonomy (SPEC §5): refusal → 402, settlement → 502, anything else → 500 transport.
+import { timingSafeEqual } from "node:crypto";
 import express from "express";
 import { config } from "./config.js";
 import * as fiber from "./fiber.js";
 import * as ledger from "./ledger.js";
 import * as billing from "./billing.js";
+import * as llm from "./llm.js";
 
 const app = express();
 app.use(express.json());
@@ -37,6 +39,32 @@ app.post("/api/cashout", wrap(({ body }) => billing.cashOut(body?.userId)));
 app.get("/api/receipts", wrap(({ query }) => ({ receipts: ledger.receipts(query.userId || undefined) })));
 
 app.get("/api/reconcile", wrap(() => billing.reconcile()));
+
+// --- Operator-only: LLM keys are set from the admin dashboard, never committed. ---
+function adminOnly(req) {
+  const token = process.env.ADMIN_TOKEN ?? "";
+  const given = req.get("x-admin-token") ?? "";
+  const ok =
+    token.length > 0 &&
+    given.length === token.length &&
+    timingSafeEqual(Buffer.from(given), Buffer.from(token));
+  if (!ok)
+    throw Object.assign(new Error("admin token required (set ADMIN_TOKEN in backend/.env)"), {
+      httpStatus: 401,
+      httpClass: "refusal",
+    });
+}
+app.get("/api/admin/llm", wrap((req) => (adminOnly(req), llm.describeConfig())));
+app.post("/api/admin/llm", wrap((req) => (adminOnly(req), llm.configure(req.body))));
+app.post(
+  "/api/admin/llm/test",
+  wrap(async (req) => {
+    adminOnly(req);
+    const t0 = Date.now();
+    const sample = await llm.answer("Reply with the single word: ready");
+    return { ok: true, sample: sample.slice(0, 80), ms: Date.now() - t0, ...llm.describeConfig() };
+  }),
+);
 
 app.get("/api/health", async (_req, res) => {
   const names = ["paymaster", "service", "reseller"];

@@ -34,7 +34,12 @@ and money moves in exactly one place.**
 | `ledger.js` | SQLite schema, transactions, queries | config | make an RPC or HTTP call |
 | `llm.js` | produce an answer via a configurable provider: one `answer(question)` interface, two drivers — OpenAI-compatible (`/chat/completions`: covers OpenAI, DeepSeek, Groq, Mistral, OpenRouter, Gemini-compat) and Anthropic (Messages API). Selected by `LLM_PROVIDER` + `LLM_BASE_URL` + `LLM_API_KEY` + `LLM_MODEL`; switching vendors is an env change | config | know payments exist |
 | `billing.js` | the domain core; the only module touching ≥2 of the above | fiber, ledger, llm, config | — |
-| `server.js` | HTTP ↔ domain translation | billing, config | contain an `if` about money |
+| `server.js` | HTTP ↔ domain translation | billing, llm (operator config only), config | contain an `if` about money |
+
+LLM credentials are runtime state, not repo state: the operator sets them from
+`frontend/admin.html` (ADMIN_TOKEN-guarded, timing-safe compare), `llm.js` persists them to
+gitignored `backend/llm.local.json` (mode 600), and the key is never echoed back — only
+`{keySet, keyHint}`.
 
 `scripts/` (open-channels, smoke-test, failure-lab, verify) import these same modules.
 Duplicated RPC code anywhere = structural failure. Every file ≤ ~150 lines (the judges score
@@ -145,6 +150,9 @@ The frontend never parses error strings — status codes carry the class.
 | `GET /api/receipts?userId=` | — | `{receipts: [...payments rows]}` |
 | `GET /api/reconcile` | — | `{userSpend, serviceReceipts, resellerReceipts, channelDeltas, balanced: bool}` |
 | `GET /api/health` | — | `{nodes: {...ChannelReady bool}, reconcilerClean: bool}` |
+| `GET /api/admin/llm` | header `x-admin-token` | `{provider, baseUrl, model, maxAnswerTokens, keySet, keyHint}` |
+| `POST /api/admin/llm` | token + `{provider?, baseUrl?, model?, apiKey?}` | same as GET (key never echoed) |
+| `POST /api/admin/llm/test` | token | `{ok, sample, ms}` — one live answer through the configured provider |
 
 Errors: `{error: {class: "transport"|"settlement"|"refusal", message}}` with the status codes
 of §5.

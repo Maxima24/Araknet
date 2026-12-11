@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Araknet — Operator</title>
+<style>
+  :root { --bg:#0b0d12; --panel:#141824; --line:#232a3d; --text:#e8ebf4; --dim:#8b93a8; --accent:#7c5cff; --ok:#3ddc84; --bad:#ff5c7a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 ui-sans-serif,system-ui,-apple-system,sans-serif; display:grid; place-items:start center; min-height:100vh; padding:48px 16px; }
+  main { width:min(560px,100%); }
+  h1 { font-size:20px; margin:0 0 4px; letter-spacing:.3px; }
+  h1 span { color:var(--accent); }
+  p.sub { color:var(--dim); margin:0 0 24px; font-size:13px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:16px; }
+  label { display:block; font-size:12px; color:var(--dim); margin:14px 0 4px; text-transform:uppercase; letter-spacing:.8px; }
+  input, select { width:100%; background:#0e1119; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:14px; }
+  input:focus, select:focus { outline:none; border-color:var(--accent); }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 18px; font-size:14px; font-weight:600; cursor:pointer; margin-top:18px; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); margin-left:8px; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .status { margin-top:14px; font-size:13px; white-space:pre-wrap; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .pill { display:inline-block; font-size:12px; border:1px solid var(--line); border-radius:999px; padding:2px 10px; color:var(--dim); margin-left:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Arak<span>net</span> · operator console</h1>
+  <p class="sub">LLM provider &amp; key live here — never in the repo. Guarded by your admin token.</p>
+
+  <section>
+    <label for="token">Admin token</label>
+    <input id="token" type="password" placeholder="x-admin-token" autocomplete="off" />
+    <button id="load">Unlock</button>
+    <div class="status" id="authStatus"></div>
+  </section>
+
+  <section id="cfg" style="display:none">
+    <div>Current: <span class="pill" id="current">—</span></div>
+    <label for="provider">Provider</label>
+    <select id="provider">
+      <option value="anthropic">Anthropic (Messages API)</option>
+      <option value="openai">OpenAI-compatible (DeepSeek, Groq, OpenRouter, …)</option>
+    </select>
+    <label for="baseUrl">Base URL <span style="text-transform:none">(blank = provider default; e.g. https://api.deepseek.com)</span></label>
+    <input id="baseUrl" placeholder="" autocomplete="off" />
+    <label for="model">Model</label>
+    <input id="model" placeholder="claude-haiku-5-5 / deepseek-chat" autocomplete="off" />
+    <label for="apiKey">API key <span style="text-transform:none">(leave blank to keep the stored one)</span></label>
+    <input id="apiKey" type="password" placeholder="sk-…" autocomplete="off" />
+    <button id="save">Save</button>
+    <button id="test" class="ghost">Save &amp; test answer</button>
+    <div class="status" id="status"></div>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const headers = () => ({ "content-type": "application/json", "x-admin-token": sessionStorage.adminToken || "" });
+  async function call(path, opts = {}) {
+    const res = await fetch(path, { headers: headers(), ...opts });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error?.message || `HTTP ${res.status}`);
+    return body;
+  }
+  function show(cfg) {
+    $("cfg").style.display = "block";
+    $("current").textContent = `${cfg.provider} · ${cfg.model} · key ${cfg.keySet ? "set (" + cfg.keyHint + ")" : "NOT SET"}`;
+    $("provider").value = cfg.provider; $("baseUrl").value = cfg.baseUrl || ""; $("model").value = cfg.model;
+  }
+  $("load").onclick = async () => {
+    sessionStorage.adminToken = $("token").value.trim();
+    try { show(await call("/api/admin/llm")); $("authStatus").textContent = ""; }
+    catch (e) { $("authStatus").textContent = e.message; $("authStatus").className = "status bad"; }
+  };
+  async function save() {
+    return call("/api/admin/llm", { method: "POST", body: JSON.stringify({
+      provider: $("provider").value, baseUrl: $("baseUrl").value, model: $("model").value, apiKey: $("apiKey").value,
+    }) });
+  }
+  $("save").onclick = async () => {
+    try { const cfg = await save(); show(cfg); $("apiKey").value = ""; $("status").textContent = "Saved."; $("status").className = "status ok"; }
+    catch (e) { $("status").textContent = e.message; $("status").className = "status bad"; }
+  };
+  $("test").onclick = async () => {
+    $("test").disabled = true; $("status").textContent = "Saving, then asking the model…"; $("status").className = "status";
+    try { const cfg = await save(); show(cfg); $("apiKey").value = "";
+      const t = await call("/api/admin/llm/test", { method: "POST", body: "{}" });
+      $("status").textContent = `Live answer in ${t.ms} ms: “${t.sample}”`; $("status").className = "status ok"; }
+    catch (e) { $("status").textContent = e.message; $("status").className = "status bad"; }
+    finally { $("test").disabled = false; }
+  };
+</script>
+</body>
+</html>
