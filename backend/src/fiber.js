@@ -1,0 +1,111 @@
+// Minimal JSON-RPC client for fnn v0.10.1.
+// Runbook rules implemented here:
+//  - single keep-alive connection per node (Agent),
+//  - exponential backoff on HTTP 429 (issue #1742) — retryable, never fatal,
+//  - poll get_payment at 50–100ms; settlement truth is Success/Paid only.
+
+import http from "node:http";
+import { config, toHexShannons } from "./config.js";
+
+const agents = new Map(); // one keep-alive agent per node URL
+
+function agentFor(url) {
+  if (!agents.has(url)) agents.set(url, new http.Agent({ keepAlive: true, maxSockets: 8 }));
+  return agents.get(url);
+}
+
+let rpcId = 0;
+
+export async function rpc(nodeUrl, method, params = [{}]) {
+  const body = JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params });
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const res = await new Promise((resolve, reject) => {
+      const req = http.request(
+        nodeUrl,
+        {
+          method: "POST",
+          agent: agentFor(nodeUrl),
+          headers: { "content-type": "application/json", "content-length": Buffer.byteLength(body) },
+        },
+        (r) => {
+          let data = "";
+          r.on("data", (c) => (data += c));
+          r.on("end", () => resolve({ status: r.statusCode, data }));
+        },
+      );
+      req.on("error", reject);
+      req.end(body);
+    });
+
+    if (res.status === 429) {
+      // #1742: RPC layer saturated. Back off and retry — the payment may still settle.
+      await sleep(100 * 2 ** attempt);
+      continue;
+    }
+    const parsed = JSON.parse(res.data);
+    if (parsed.error) {
+      const err = new Error(`${method}: ${parsed.error.message || JSON.stringify(parsed.error)}`);
+      err.rpcError = parsed.error;
+      throw err;
+    }
+    return parsed.result;
+  }
+  throw new Error(`${method}: still HTTP 429 after retries`);
+}
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// --- Typed helpers (exact method/field names from the v0.10.1 RPC README) ---
+
+export const nodeInfo = (node) => rpc(node, "node_info");
+
+export const connectPeer = (node, address) => rpc(node, "connect_peer", [{ address }]);
+
+export const openChannel = (node, peerPubkey, fundingShannons) =>
+  rpc(node, "open_channel", [
+    { peer_id: undefined, pubkey: peerPubkey, funding_amount: toHexShannons(fundingShannons), public: false },
+  ]);
+
+export const listChannels = (node) => rpc(node, "list_channels", [{}]);
+
+export async function waitChannelReady(node, { timeoutMs = 5 * 60_000 } = {}) {
+  // Poll the PLAIN list and filter client-side (#1777/#1762).
+  // Exact PascalCase "ChannelReady" — the all-caps flag string is a known stale-demo bug.
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const { channels = [] } = await listChannels(node);
+    const ready = channels.filter((c) => c.state?.state_name === "ChannelReady");
+    if (ready.length > 0) return ready;
+    await sleep(2000);
+  }
+  throw new Error("channel not ChannelReady within timeout (funding needs ~4 confirmations, 1–3 min)");
+}
+
+export const newInvoice = (node, { amountShannons, description, expirySecs = 300 }) =>
+  rpc(node, "new_invoice", [
+    {
+      amount: toHexShannons(amountShannons),
+      currency: "Fibt",
+      description,
+      expiry: toHexShannons(expirySecs),
+      // final_expiry_delta deliberately omitted (runbook §3.8: defaults are valid).
+    },
+  ]);
+
+export const sendPayment = (node, invoiceAddress) =>
+  rpc(node, "send_payment", [{ invoice: invoiceAddress, timeout: config.paymentTimeoutSecs }]);
+
+export const getPayment = (node, paymentHash) => rpc(node, "get_payment", [{ payment_hash: paymentHash }]);
+
+export const getInvoice = (node, paymentHash) => rpc(node, "get_invoice", [{ payment_hash: paymentHash }]);
+
+// Poll payer-side until terminal. Settlement truth: "Success" | "Failed" only.
+export async function awaitPaymentSettled(payerNode, paymentHash) {
+  const deadline = Date.now() + config.pollDeadlineMs;
+  while (Date.now() < deadline) {
+    const p = await getPayment(payerNode, paymentHash);
+    if (p.status === "Success" || p.status === "Failed") return p;
+    await sleep(config.pollIntervalMs);
+  }
+  return { status: "TimedOut", payment_hash: paymentHash };
+}

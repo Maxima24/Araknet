@@ -1,0 +1,14 @@
+{
+  "name": "show-me-the-use-case-fiber-network-product-hackathon",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "check": "node .harness/lib/run.mjs",
+    "check:fast": "node .harness/lib/run.mjs --fast",
+    "check:submit": "node .harness/lib/run.mjs --submit",
+    "check:fresh": "node .harness/lib/fresh-clone.mjs",
+    "checks:lock": "node .harness/lib/lock.mjs",
+    "hooks:install": "git config core.hooksPath .githooks && echo 'pre-commit hook enabled'"
+  }
+}

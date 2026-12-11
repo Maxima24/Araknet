@@ -1,0 +1,152 @@
+# Araknet — Technical Specification
+
+Role: spec writer. Derives from `harness/BRIEF.md` (acceptance criteria 1–8) and
+`research_notes/Pay per thought AI execution/fiber_operational_pitfalls.md` (the fnn v0.10.1
+runbook). The architecture rule: **strict layering — each module knows only the layer below it,
+and money moves in exactly one place.**
+
+## 1. Module architecture
+
+```
+            ┌───────────────────────────────┐
+            │  server.js  (HTTP edge)       │  routes → domain calls → JSON. ZERO logic.
+            └──────────────┬────────────────┘
+                           │
+            ┌──────────────▼────────────────┐
+            │  billing.js  (domain core)    │  THE ONLY PLACE MONEY MOVES.
+            │  chargeForAnswer() topUp()    │  orchestrates everything below.
+            │  refund()  reconcile()        │
+            └───┬──────────┬──────────┬─────┘
+                │          │          │
+     ┌──────────▼──┐  ┌────▼─────┐  ┌─▼──────────┐
+     │  fiber.js   │  │ledger.js │  │  llm.js    │
+     │  RPC client │  │ SQLite   │  │ Claude API │
+     │  (transport)│  │ (storage)│  │ (answers)  │
+     └─────────────┘  └──────────┘  └────────────┘
+                           ▲
+            config.js — knobs only, imported by all, imports nothing
+```
+
+| Module | Responsibility | May import | Must never |
+|---|---|---|---|
+| `config.js` | env knobs, constants | nothing | contain logic |
+| `fiber.js` | JSON-RPC to fnn nodes; keep-alive; 429 backoff; typed wrappers (`newInvoice`, `sendPayment`, `getPayment`, `getInvoice`, `listChannels`, `waitChannelReady`, `connectPeer`, `openChannel`, `nodeInfo`) | config | know what an "answer" is; touch the DB |
+| `ledger.js` | SQLite schema, transactions, queries | config | make an RPC or HTTP call |
+| `llm.js` | produce an answer via a configurable provider: one `answer(question)` interface, two drivers — OpenAI-compatible (`/chat/completions`: covers OpenAI, DeepSeek, Groq, Mistral, OpenRouter, Gemini-compat) and Anthropic (Messages API). Selected by `LLM_PROVIDER` + `LLM_BASE_URL` + `LLM_API_KEY` + `LLM_MODEL`; switching vendors is an env change | config | know payments exist |
+| `billing.js` | the domain core; the only module touching ≥2 of the above | fiber, ledger, llm, config | — |
+| `server.js` | HTTP ↔ domain translation | billing, config | contain an `if` about money |
+
+`scripts/` (open-channels, smoke-test, failure-lab, verify) import these same modules.
+Duplicated RPC code anywhere = structural failure. Every file ≤ ~150 lines (the judges score
+explainability). No mocks or test doubles in product dirs (harness rule 1); tests inject fakes
+through the module seams.
+
+## 2. Node topology (fixed, from the runbook)
+
+- Three fnn **v0.10.1** nodes (checksum-pinned; v0.11-rc is forbidden — issue #1796), CKB Pudge
+  testnet: **paymaster** (RPC 127.0.0.1:8227, P2P 8228), **AI-service** (8237/8229),
+  **reseller** (8247/8230). RPC localhost-only.
+- Channels: paymaster→service, paymaster→reseller. `public: false`, two-way, direct — own
+  channels route locally without gossip. Funding sized so spendable balance ≥ 3× demo spend
+  (100 CKB reserve per side).
+- All sends gated on `state_name == "ChannelReady"` (exact PascalCase). Poll plain
+  `list_channels`, filter client-side (#1777/#1762).
+- `send_payment` always sets `timeout` (10s). Poll `get_payment` at 100ms; settlement truth is
+  `Success` (payer) / `Paid` (payee) only. Back off exponentially on HTTP 429 (#1742); never
+  fail answer delivery on a 429 from `get_payment` — re-poll.
+- Planned restarts: quiesce (no pending TLCs) first — a 14–30s gap with a TLC in flight
+  force-closes the channel (#1791). Backups: cold-copy only (#1729).
+
+## 3. Data model (ledger.js)
+
+```sql
+CREATE TABLE payments (
+  session_id   TEXT NOT NULL,
+  message_n    INTEGER NOT NULL,
+  role         TEXT NOT NULL CHECK (role IN ('answer','commission','topup','refund')),
+  payment_hash TEXT UNIQUE,           -- from new_invoice
+  invoice      TEXT,
+  amount_shannons TEXT NOT NULL,       -- decimal string
+  qa_sha256    TEXT,                   -- sha256(question + answer), also in invoice description
+  status       TEXT NOT NULL CHECK (status IN ('PENDING','SETTLED','FAILED')),
+  result_json  TEXT,                   -- full get_payment result at terminal state
+  created_at   INTEGER NOT NULL,
+  settled_at   INTEGER,
+  PRIMARY KEY (session_id, message_n, role)
+);
+CREATE TABLE balances (
+  user_id      TEXT PRIMARY KEY,
+  answers_left INTEGER NOT NULL CHECK (answers_left >= 0)
+);
+```
+
+**Idempotency is a property of the schema**: the `(session_id, message_n, role)` primary key
+makes a duplicate charge a constraint violation, not a code path. The row is written in a
+transaction **before** `send_payment`. One payment = one state machine:
+`PENDING → SETTLED | FAILED`, nothing else.
+
+## 4. The billing flows (billing.js)
+
+**chargeForAnswer(userId, sessionId, messageN, question)** — the hold-and-release rule lives
+here and nowhere else:
+1. Refuse (`DomainRefusal`) if `answers_left == 0` — before the LLM is called.
+2. Produce the answer (llm.js). Hold it.
+3. `new_invoice` on the AI-service node: amount = price, `description =
+   "{sessionId}:{messageN}:{sha256(question+answer)}"`, `expiry: 300`.
+4. INSERT the PENDING row (transaction). A conflict here means this (session, message) was
+   already charged → return the stored answer/receipt, send nothing.
+5. `send_payment` from paymaster; poll to terminal.
+6. `Success` → mark SETTLED, decrement `answers_left`, release the answer; fire the reseller
+   commission payment (role `commission`, same mechanics, non-blocking for answer release but
+   recorded and reconciled).
+7. `Failed` → mark FAILED, mint ONE new invoice and retry once (runbook §3.2: never re-send a
+   Failed hash); second failure surfaces as 502.
+8. Crash anywhere after step 4 → the startup **reconciler** drives the row to terminal via
+   `get_payment(payment_hash)` before the server accepts traffic.
+
+**topUp / refund**: adjust `answers_left`, recorded as `topup`/`refund` rows. Top-up uses real
+testnet funds behind a labeled simulated-fiat button (the only simulated element in the product).
+Refund pays the unused balance back over the channel (reverse direction).
+
+**reconcile()**: returns `{userSpend, serviceReceipts, resellerReceipts, channelDeltas}` where
+channel deltas come from `list_channels` on each node — an independent source, per harness
+rule 2. Equality of the four is acceptance criterion 5.
+
+## 5. Error taxonomy (never mixed)
+
+| Class | Examples | Handling | HTTP |
+|---|---|---|---|
+| Transport | 429, socket timeout | retry internally with backoff | n/a (invisible) |
+| Settlement failure | `get_payment == Failed`, poll deadline | new invoice, one retry, then surface | 502 |
+| Domain refusal | insufficient balance, unknown session | refuse before any cost is incurred | 402 / 404 |
+
+The frontend never parses error strings — status codes carry the class.
+
+## 6. API contract (frozen; frontend builds against this)
+
+| Endpoint | Request | Response (200) |
+|---|---|---|
+| `POST /api/ask` | `{userId, sessionId, messageN, question}` | `{answer, answersLeft, receipt: {paymentHash, amountShannons, latencyMs, qaSha256}}` |
+| `GET /api/balance/:userId` | — | `{answersLeft}` |
+| `POST /api/topup` | `{userId, answers}` | `{answersLeft, receipt}` |
+| `POST /api/cashout` | `{userId}` | `{refundedShannons, receipt}` |
+| `GET /api/receipts?userId=` | — | `{receipts: [...payments rows]}` |
+| `GET /api/reconcile` | — | `{userSpend, serviceReceipts, resellerReceipts, channelDeltas, balanced: bool}` |
+| `GET /api/health` | — | `{nodes: {...ChannelReady bool}, reconcilerClean: bool}` |
+
+Errors: `{error: {class: "transport"|"settlement"|"refusal", message}}` with the status codes
+of §5.
+
+## 7. Acceptance-criteria → module map
+
+| Brief criterion | Enforced at |
+|---|---|
+| 1. ask → real answer + Success + hash in description | billing.chargeForAnswer |
+| 2. median settlement < 500ms over 20-burst | scripts/smoke-test.mjs → evidence/latency.md |
+| 3. kill/restart, zero duplicates (independent source) | schema PK + reconciler; scripts/failure-lab.mjs |
+| 4. exhaustion refuses before LLM/invoice | billing step 1 |
+| 5. reseller split + four-way reconciliation | billing step 6 + reconcile() |
+| 6. verify.mjs recomputes preimages, tamper → non-zero exit | scripts/verify.mjs |
+| 7. cash-out refund reconciles | billing.refund + reconcile() |
+| 8. fresh-clone passes | README + `npm run check:fresh` |
+```

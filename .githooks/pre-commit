@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs the harness checks without network before every commit. FAIL blocks the commit.
+node .harness/lib/run.mjs --fast || { echo "pre-commit: checks failed. Fix them; don't bypass with --no-verify." >&2; exit 1; }

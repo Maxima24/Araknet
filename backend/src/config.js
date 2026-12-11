@@ -1,0 +1,47 @@
+// Araknet backend configuration.
+// Node roles follow the PRD: A = paymaster (holds prepaid user balances),
+// B = AI-service node (paid per answer), C = reseller node (commission split).
+// RPC ports follow the fnn v0.10.1 runbook port table.
+
+export const config = {
+  // fnn JSON-RPC endpoints (localhost only — never bind these publicly)
+  nodes: {
+    paymaster: process.env.FIBER_PAYMASTER_RPC || "http://127.0.0.1:8227",
+    service: process.env.FIBER_SERVICE_RPC || "http://127.0.0.1:8237",
+    reseller: process.env.FIBER_RESELLER_RPC || "http://127.0.0.1:8247",
+  },
+
+  // Per-answer price in shannons (1 CKB = 100_000_000 shannons).
+  // Default 0.1 CKB per answer.
+  priceShannons: BigInt(process.env.PRICE_SHANNONS || 10_000_000),
+
+  // Reseller commission as a fraction of the answer price (0.10 = 10%).
+  resellerCommission: Number(process.env.RESELLER_COMMISSION || 0.10),
+  resellerEnabled: process.env.RESELLER_ENABLED !== "0",
+
+  // LLM: provider-agnostic (SPEC §1). "anthropic" or "openai" (any /chat/completions-
+  // compatible endpoint: OpenAI, DeepSeek, Groq, OpenRouter, ...). Real API only — no mock.
+  llm: {
+    provider: process.env.LLM_PROVIDER || "anthropic",
+    baseUrl: process.env.LLM_BASE_URL || "",
+    apiKey: process.env.LLM_API_KEY || process.env.ANTHROPIC_API_KEY || "",
+    model: process.env.LLM_MODEL || "claude-haiku-5-5",
+    maxAnswerTokens: Number(process.env.MAX_ANSWER_TOKENS || 1024),
+  },
+
+  // send_payment timeout (seconds). Runbook: always set explicitly.
+  paymentTimeoutSecs: 10,
+  // get_payment polling interval (ms). Runbook: 50–100ms.
+  pollIntervalMs: 100,
+  // Give up polling after this long (payment itself times out server-side).
+  pollDeadlineMs: 15_000,
+
+  dbPath: process.env.ARAKNET_DB || new URL("../araknet.db", import.meta.url).pathname,
+  port: Number(process.env.PORT || 3001),
+};
+
+export const SHANNONS_PER_CKB = 100_000_000n;
+
+export function toHexShannons(amount) {
+  return "0x" + BigInt(amount).toString(16);
+}

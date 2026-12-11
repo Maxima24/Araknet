@@ -1,0 +1,38 @@
+{
+  "harness_version": "e3dbfde",
+  "event": {
+    "key": "show-me-the-use-case-fiber-network-product-hackathon",
+    "name": "Show Me the Use Case: Fiber Network Product Hackathon",
+    "platform": "CKBoost",
+    "url": "https://talk.nervos.org/t/show-me-the-use-case-fiber-network-product-hackathon-announcement/11371",
+    "start": "2026-12-04",
+    "deadline_utc": "2026-12-18T23:59:00.000Z"
+  },
+  "product_dirs": [
+    "backend",
+    "frontend",
+    "infra",
+    "scripts"
+  ],
+  "new_work_dirs": [
+    "backend",
+    "frontend",
+    "infra",
+    "scripts"
+  ],
+  "requirements": [
+    {
+      "id": "demo",
+      "type": "url",
+      "key": "demo_url",
+      "label": "live demo link"
+    },
+    {
+      "id": "repo",
+      "type": "url",
+      "key": "repo_url",
+      "label": "public repo"
+    }
+  ],
+  "verifiers": {}
+}

@@ -1,0 +1,18 @@
+{
+  "name": "araknet-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Araknet — pay-per-thought AI backend. Per-answer settlement over Fiber payment channels on CKB testnet.",
+  "scripts": {
+    "start": "node src/server.js",
+    "open-channels": "node scripts/open-channels.mjs",
+    "smoke-test": "node scripts/smoke-test.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "better-sqlite3": "^11.7.0",
+    "express": "^4.21.2"
+  }
+}

@@ -1,0 +1,54 @@
+# Araknet — Action Plan (Dec 11 → Dec 18, 2026)
+
+Deadline: **Thu 18 Dec 23:59 UTC** (Sat 19 Dec 00:59 Lagos). No extensions. Submit hours early.
+Gates are sequential; a gate that fails stops the line until fixed. Progress notes get appended
+under each day by the builder.
+
+## Gate 0 — unblock (HUMAN, today Dec 11)
+- [ ] Approve `harness/BRIEF.md` (flip Status line, commit)
+- [ ] Register on CKBoost; open the project-details quest (required scored fields — late = points lost)
+- [ ] Decide: nodes on this Mac vs VPS · Anthropic API key available?
+- [ ] Decide: teammate for Best Team prize / post-event VC support
+
+## Gate 1 — spec lock (spec writer, Dec 11)
+- [ ] `checks/product/` written from the brief's 8 acceptance criteria; `npm run checks:lock`
+- [ ] Phase 0 environment check: fnn v0.10.1 binary for this platform, ckb-cli, Node, API key
+
+## Gate 2 — payment core proven (builder, Dec 11–12)
+- [ ] Faucet claims ×3 (first external act). infra/: node dirs, configs, keys (chmod 600)
+- [ ] Boot 3 nodes; private direct channels paymaster→service, paymaster→reseller; ChannelReady
+- [ ] `scripts/smoke-test.mjs`: invoice→pay→poll Success; 20-burst; double-pay attempt; measured
+      latency → evidence/latency.md. **GO/NO-GO: median < 500ms, 0 failures**
+
+## Gate 3 — billing engine proven (builder, Dec 12–13)
+- [ ] ledger.js (schema = SPEC §3), billing.js (flows = SPEC §4), llm.js; config.js mock flags stripped
+- [ ] Startup reconciler; reseller split; refund
+- [ ] `scripts/failure-lab.mjs` passes: kill/restart zero duplicates (proven from node, not ledger),
+      exhaustion refusal, reconciler recovery, quiesced restart drill
+
+## Gate 4 — product complete (builder, Dec 13–15)
+- [ ] server.js: 7 routes per SPEC §6; locked checks 1–7 pass
+- [ ] frontend/: chat + answers-left + top-up + receipts + reconciliation panel (API contract is frozen)
+- [ ] **FEATURE FREEZE end of Dec 14.** Cut lines in order: refund → reseller node → streaming.
+      Never cut: failure lab, verify script, video, early submission.
+- Parallel (human, ~1h/day): 72h validation — Telegram bot real-money test (target ≥5 payers),
+  two-button pricing page, survey. Playbook: research_notes/Pay per thought AI execution/
+
+## Gate 5 — evidence & package (packager + breaker, Dec 15–16)
+- [ ] evidence/: funding-tx links, receipts export, latency, reconciliation proof
+- [ ] `scripts/verify.mjs` + tamper test (check 6)
+- [ ] README: fresh-clone steps, REAL vs SIMULATED table, differentiation table, pinned versions
+- [ ] Breaker session: attacks under tests/attacks/, findings filed
+- [ ] CKBoost fields completed from knowledge/business-case.md + validation results
+- [ ] Hosted deploy judges can click
+
+## Gate 6 — submit (human + packager, Dec 17–18)
+- [ ] Dec 17: fresh-clone test on a clean machine; record 2–3 min video (script in BRIEF);
+      `npm run check:submit` all PASS; breaker has no open blocking findings
+- [ ] Dec 18 morning: smoke-test hosted demo; HUMAN submits on CKBoost by ~18:00 UTC;
+      freeze repo; fork for anything further; sign evidence/attestations.json
+
+## Standing rules
+- fnn v0.10.1 only, checksum-pinned; quiesce before restarts; cold-copy backups
+- No mocks in product dirs; truth from outside the app; every README claim cites evidence
+- Each gate ends with proof shown to the human, not claims

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.wif
+*.key
+*.pem
+.DS_Store
+
+# raw research stays local (judge repo carries docs/ and knowledge/ instead)
+research_notes/
+reports/
+*.db
