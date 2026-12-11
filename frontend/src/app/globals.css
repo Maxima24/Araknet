@@ -184,7 +184,9 @@ em {
   width: 57%;
   height: 85%;
   background: url("/araknet-hero.jpg") center/contain no-repeat;
-  mask-image: radial-gradient(ellipse at center, #000 52%, transparent 78%);
+  /* lighten: the artwork's dark ground resolves to the page wash, killing the box seam */
+  mix-blend-mode: lighten;
+  mask-image: radial-gradient(ellipse 72% 68% at center, #000 38%, transparent 70%);
   transform: translateY(var(--par1, 0px));
   will-change: transform;
 }
