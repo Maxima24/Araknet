@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+/* Black & red brand: red is the signature, not the wallpaper. */
+@theme {
+  --color-bg: #0a0a0b;
+  --color-panel: #121214;
+  --color-line: #26262a;
+  --color-text: #ededf0;
+  --color-dim: #8e8e96;
+  --color-accent: #e0243a;
+  --color-accent-deep: #b3182b;
+  --color-ok: #3fcf80;
+  --color-bad: #ff7384; /* error red: lighter tone than brand red */
+  --color-me: #1a1a1e;
+  --color-field: #0d0d0f;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: 15px/1.55 var(--font-sans);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button:focus-visible,
+textarea:focus-visible,
+input:focus-visible,
+select:focus-visible,
+td.copyable:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgba(5, 6, 10, 0.65);
+}
+
+/* Thinking indicator: one text line tall, so the swap to an answer never jumps. */
+.dots {
+  display: inline-flex;
+  gap: 5px;
+  padding: 0 1px;
+  height: 1.55em;
+  align-items: center;
+  vertical-align: bottom;
+}
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-dim);
+  animation: pulse 1.1s ease-in-out infinite;
+}
+.dots i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.dots i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+/* Indicator → answer: a quiet settle, nothing mechanical. */
+.reveal {
+  animation: reveal 0.28s ease-out;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .dots i {
+    opacity: 0.7;
+  }
+}
