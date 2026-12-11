@@ -10,7 +10,7 @@ import * as llm from "./llm.js";
 
 const app = express();
 app.use(express.json());
-app.use(express.static(new URL("../../frontend", import.meta.url).pathname));
+app.use(express.static(new URL("../../public", import.meta.url).pathname));
 
 const wrap = (handler) => async (req, res) => {
   try {

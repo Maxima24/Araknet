@@ -37,7 +37,7 @@ and money moves in exactly one place.**
 | `server.js` | HTTP ↔ domain translation | billing, llm (operator config only), config | contain an `if` about money |
 
 LLM credentials are runtime state, not repo state: the operator sets them from
-`frontend/admin.html` (ADMIN_TOKEN-guarded, timing-safe compare), `llm.js` persists them to
+`public/admin.html` (ADMIN_TOKEN-guarded, timing-safe compare), `llm.js` persists them to
 gitignored `backend/llm.local.json` (mode 600), and the key is never echoed back — only
 `{keySet, keyHint}`.
 

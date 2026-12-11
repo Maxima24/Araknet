@@ -11,7 +11,7 @@ const SYSTEM =
   "You are Araknet, a pay-per-answer assistant. Give the direct, correct answer to the " +
   "question first, concisely. No preamble, no follow-up questions.";
 
-// Runtime-configurable from the operator dashboard (frontend/admin.html, ADMIN_TOKEN-guarded).
+// Runtime-configurable from the operator dashboard (public/admin.html, ADMIN_TOKEN-guarded).
 // Persisted to backend/llm.local.json (gitignored, mode 600) so restarts keep it; env is the fallback.
 const LOCAL = new URL("../llm.local.json", import.meta.url);
 try {
