@@ -98,10 +98,16 @@ function webPaths(variant: number) {
     });
     return d;
   });
-  // dew beads at two junctions, varied per variant
+  // dew beads at two junctions, varied per variant. Rounded to one decimal:
+  // raw trig output can differ by an ulp between server and browser engines,
+  // which React reports as a hydration mismatch.
+  const round = ([x, y]: [number, number]): [number, number] => [
+    Number(x.toFixed(1)),
+    Number(y.toFixed(1)),
+  ];
   const beads: Array<[number, number]> = [
-    pt(angles[1], rings[1]),
-    pt(angles[angles.length - 2], rings[rings.length - 2]),
+    round(pt(angles[1], rings[1])),
+    round(pt(angles[angles.length - 2], rings[rings.length - 2])),
   ];
   return { spokes, arcs, beads };
 }

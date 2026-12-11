@@ -28,6 +28,7 @@ export interface ChatTurn {
   settledAt?: number; // when the answer arrived (real clock)
   reveal?: boolean; // animate only freshly arrived answers
   errorText?: string; // fixed humanized copy, in-memory only
+  attempts?: number; // how many real tries this failed turn stands for
 }
 
 export interface Chat {

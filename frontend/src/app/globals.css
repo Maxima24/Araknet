@@ -609,6 +609,9 @@ em {
   font-size: 12.5px;
   color: #a08a90;
   line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .topright {
   display: flex;
@@ -907,19 +910,34 @@ em {
   overflow: auto;
   flex: 1;
   padding: 16px max(24px, 4%) 10px;
+  display: flex;
+  flex-direction: column;
+}
+/* the whole exchange reads down one centered measure; when it is short it
+   settles against the composer instead of floating at the top of the void */
+.thread {
+  width: 100%;
+  max-width: 820px;
+  margin: auto auto 0;
+}
+.turn {
+  margin: 0 0 24px;
+}
+.turn:last-child {
+  margin-bottom: 4px;
 }
 .userrow {
   display: flex;
   justify-content: flex-end;
   align-items: flex-start;
   gap: 12px;
-  margin: 10px 0 6px;
+  margin: 0;
 }
 .userbubble {
   background: linear-gradient(135deg, #48141c, #2b0e13);
   border: 1px solid #5c1e29;
   border-radius: 18px;
-  padding: 16px 22px;
+  padding: 12px 18px;
   max-width: 62%;
   font-size: 15.5px;
   white-space: pre-wrap;
@@ -936,11 +954,23 @@ em {
   color: #fff;
   flex-shrink: 0;
 }
+/* only the last message in a run wears its clock; older ones tell on hover */
 .usertime {
   text-align: right;
-  color: #9d858b;
-  font-size: 12px;
-  margin: 2px 50px 20px 0;
+  color: #8b7279;
+  font-size: 11px;
+  margin: 8px 50px 0 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.turn:hover .usertime,
+.turn.last .usertime {
+  opacity: 1;
+}
+@media (hover: none) {
+  .usertime {
+    opacity: 1;
+  }
 }
 .usertime .ticks {
   color: #e5485f;
@@ -950,7 +980,7 @@ em {
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  margin: 0 0 28px;
+  margin: 14px 0 0;
 }
 .avatar {
   width: 38px;
@@ -966,17 +996,26 @@ em {
   width: 24px;
   height: 24px;
 }
+/* the card hugs what it holds: a one-liner is a small thing, an essay earns
+   the full measure — never a panel of dead space */
 .answercard {
   background: #170d10cc;
   border: 1px solid #2f1c21;
   border-radius: 18px;
-  padding: 24px 28px;
-  flex: 1;
+  padding: 15px 20px;
+  flex: 0 1 auto;
+  width: fit-content;
   min-width: 0;
-  max-width: 1000px;
+  max-width: 100%;
   line-height: 1.75;
   color: #eadfe1;
   font-size: 15.5px;
+}
+.answercard .md > .mdblk:first-child {
+  margin-top: 0;
+}
+.answercard .md > .mdblk:last-child {
+  margin-bottom: 0;
 }
 .answercard .md p {
   margin: 10px 0;
@@ -1058,9 +1097,9 @@ em {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 24px;
   flex-wrap: wrap;
-  margin-top: 20px;
+  margin-top: 14px;
 }
 .afoot {
   display: flex;
@@ -1101,13 +1140,51 @@ em {
   max-width: 1020px;
   margin: auto;
 }
-.notice {
-  border-left: 2px solid #b52b43;
-  padding: 12px 15px;
-  color: #e0bec8;
-  background: #241217;
-  margin: 10px 0;
-  border-radius: 0 8px 8px 0;
+/* a failure is not an answer: a quieter, smaller card under a broken thread,
+   no spider, no breathing — just the way back */
+.errorrow {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 14px 0 0;
+}
+.brokenthread {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  margin: 7px 0 0 8px;
+  color: #7d5660;
+  opacity: 0.85;
+}
+.errorcard {
+  width: fit-content;
+  max-width: 100%;
+  background: #15090cb0;
+  border: 1px solid #281a1e;
+  border-radius: 14px;
+  padding: 11px 15px 10px;
+  color: #b29aa0;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.errorcard p {
+  margin: 0 0 8px;
+}
+.errorfoot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.errorfoot .smallbtn {
+  font-size: 12.5px;
+  padding: 5px 11px;
+}
+.errorfoot .smallbtn:disabled {
+  opacity: 0.45;
+}
+.errtime {
+  font-size: 11px;
+  color: #786168;
 }
 
 /* thinking indicator: one text line tall, so the swap to an answer never jumps */
@@ -2815,6 +2892,7 @@ body {
 /* answer card wears a web etch in its top-left corner */
 .answercard {
   position: relative;
+  overflow: hidden; /* the etch never bleeds past a small, content-hugged card */
 }
 .answercard:before {
   content: "";
@@ -3031,6 +3109,12 @@ body {
   .topleft h3 {
     font-size: 15px;
   }
+  .sharebtn {
+    display: none; /* the "…" menu still reaches everything on a phone */
+  }
+  .chatmeta {
+    display: none;
+  }
   .balance {
     font-size: 12px;
     gap: 8px;
@@ -3070,7 +3154,13 @@ body {
     height: 30px;
   }
   .answercard {
-    padding: 16px;
+    padding: 12px 15px;
+  }
+  .errorrow {
+    gap: 9px;
+  }
+  .brokenthread {
+    margin-left: 4px;
   }
   .messages,
   .bottomcomposer {

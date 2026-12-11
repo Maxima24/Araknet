@@ -132,11 +132,14 @@ export function ChatScreen() {
       store().mutateChat(chatId, (c) => ({
         ...c,
         nextN: n >= c.nextN ? n + 1 : c.nextN,
-        turns: c.turns.map((t) =>
-          t.tid === tid
-            ? { ...t, state: "done" as const, a: r.answer, receipt: r.receipt, settledAt: Date.now(), reveal: true }
-            : t,
-        ),
+        turns: c.turns
+          /* earlier failed attempts at this same question are answered now */
+          .filter((t) => !(t.state === "failed" && t.q === question && t.tid !== tid))
+          .map((t) =>
+            t.tid === tid
+              ? { ...t, state: "done" as const, a: r.answer, receipt: r.receipt, settledAt: Date.now(), reveal: true }
+              : t,
+          ),
       }));
       store().persist();
       setAnswersLeft(qc, userIdRef.current, r.answersLeft);
@@ -172,6 +175,8 @@ export function ChatScreen() {
               ? {
                   ...t,
                   state: "failed" as const,
+                  /* a retried turn carries its earlier tries forward */
+                  attempts: t.attempts !== undefined ? t.attempts + 1 : 1,
                   errorText: "I couldn't reach my web just now — give me a moment and try again.",
                 }
               : t,
@@ -215,10 +220,21 @@ export function ChatScreen() {
     const turn = store.chats.find((c) => c.id === chatId)?.turns.find((t) => t.tid === tid);
     if (!chatId || !turn) return;
     setBusy(true);
-    store.mutateChat(chatId, (c) => ({
-      ...c,
-      turns: c.turns.map((t) => (t.tid === tid ? { ...t, state: "thinking" as const } : t)),
-    }));
+    store.mutateChat(chatId, (c) => {
+      /* a collapsed run of identical failures is carried by this one retry;
+         the tries so far ride along so the count stays honest if it fails again */
+      const prior = c.turns
+        .filter((t) => t.state === "failed" && t.q === turn.q)
+        .reduce((sum, t) => sum + (t.attempts ?? 1), 0);
+      return {
+        ...c,
+        turns: c.turns
+          .filter((t) => !(t.state === "failed" && t.q === turn.q && t.tid !== tid))
+          .map((t) =>
+            t.tid === tid ? { ...t, state: "thinking" as const, ...(prior ? { attempts: prior } : {}) } : t,
+          ),
+      };
+    });
     void (async () => {
       try {
         await sendQuestion(chatId, turn.q, turn.n, tid);
@@ -249,17 +265,21 @@ export function ChatScreen() {
         <div className="chatlayout">
           <div className="conversation">
             <div className="messages" ref={messagesRef}>
-              {active.turns.map((t) => (
-                <TurnView
-                  key={t.tid}
-                  turn={t}
-                  onCopy={() => copyText(t.a ?? "", "Copied.")}
-                  onFeedback={() => showToast("Feedback noted.")}
-                  onRegenerate={() => handleSend(t.q)}
-                  onDetails={() => setPanelTid(panelTid === t.tid ? null : t.tid)}
-                  onRetry={() => handleRetry(t.tid)}
-                />
-              ))}
+              <div className="thread">
+                {groupTurns(active.turns).map(({ turn: t, tries }, i, arr) => (
+                  <TurnView
+                    key={t.tid}
+                    turn={t}
+                    tries={tries}
+                    isLast={i === arr.length - 1}
+                    onCopy={() => copyText(t.a ?? "", "Copied.")}
+                    onFeedback={() => showToast("Feedback noted.")}
+                    onRegenerate={() => handleSend(t.q)}
+                    onDetails={() => setPanelTid(panelTid === t.tid ? null : t.tid)}
+                    onRetry={() => handleRetry(t.tid)}
+                  />
+                ))}
+              </div>
             </div>
             <div className="bottomcomposer">
               <Composer ref={composerRef} onSend={handleSend} tune={tune} />
@@ -350,7 +370,7 @@ function ConversationHeader({
         </div>
       </div>
       <div className="topactions">
-        <button type="button" className="roundbtn" aria-label="Copy conversation" title="Copy conversation" onClick={onShare}>
+        <button type="button" className="roundbtn sharebtn" aria-label="Copy conversation" title="Copy conversation" onClick={onShare}>
           <Share />
         </button>
         <div className="tunewrap">
@@ -382,6 +402,8 @@ function ConversationHeader({
 
 function TurnView({
   turn,
+  tries,
+  isLast,
   onCopy,
   onFeedback,
   onRegenerate,
@@ -389,14 +411,24 @@ function TurnView({
   onRetry,
 }: {
   turn: ChatTurn;
+  tries: number;
+  isLast: boolean;
   onCopy: () => void;
   onFeedback: () => void;
   onRegenerate: () => void;
   onDetails: () => void;
   onRetry: () => void;
 }) {
+  const busy = useAppStore((s) => s.busy);
+  const isError = turn.state === "retry" || turn.state === "failed";
+  const errorCopy =
+    turn.state === "retry"
+      ? "That one's on us — you weren't charged."
+      : tries > 1
+        ? `Still can't reach my web — ${tries} tries. I'll be here.`
+        : (turn.errorText ?? "");
   return (
-    <>
+    <div className={cn("turn", isLast && "last")}>
       <div className="userrow">
         <div className="userbubble">{turn.q}</div>
         <div className="userav">A</div>
@@ -406,78 +438,115 @@ function TurnView({
           {fmtClock(turn.at)} <span className="ticks">{turn.state === "done" ? "✓✓" : "✓"}</span>
         </div>
       )}
-      <div className="answerrow">
-        <div className={cn("avatar", turn.reveal && "breathe")}>
-          <SpiderMark />
-        </div>
-        <div className="answercard">
-          {turn.state === "thinking" && (
-            /* one text line tall: the swap to the answer never moves the layout.
-               Shown only while we genuinely wait; reduced motion gets the dots. */
-            <span className="weave" role="img" aria-label="Weaving your answer">
-              {/* silk undulates — it is never a flat rule */}
-              <svg className="weaveline" viewBox="0 0 128 10" preserveAspectRatio="none" aria-hidden="true">
-                <path
-                  d="M0 5.4 Q 11 2.6, 23 5 T 47 4.6 T 70 5.6 T 95 4.4 T 128 5.2"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-              <span className="dots">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span className="weavetxt">weaving your answer…</span>
-            </span>
-          )}
-          {turn.state === "done" && (
-            <>
-              <div className={cn(turn.reveal && "reveal")}>
-                <AnswerMarkdown text={turn.a ?? ""} />
-              </div>
-              <div className="answerfoot">
-                <div className="afoot">
-                  <button type="button" className="iconbtn" aria-label="Copy answer" onClick={onCopy}>
-                    <Copy />
-                  </button>
-                  <button type="button" className="iconbtn" aria-label="Helpful" onClick={onFeedback}>
-                    <ThumbsUp />
-                  </button>
-                  <button type="button" className="iconbtn" aria-label="Not helpful" onClick={onFeedback}>
-                    <ThumbsDown />
-                  </button>
-                  <button type="button" className="iconbtn" aria-label="Ask again" onClick={onRegenerate}>
-                    <RefreshCw />
-                  </button>
-                </div>
-                {turn.receipt && (
-                  <button
-                    type="button"
-                    className={cn("verifiedtag", turn.reveal && "fresh")}
-                    onClick={onDetails}
-                  >
-                    <VNode /> Verified response
-                    {turn.settledAt && (
-                      <>
-                        <span className="sep">|</span> {fmtClock(turn.settledAt)}
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-          {turn.state === "retry" && (
-            <div className="notice">
-              That one&rsquo;s on us — you weren&rsquo;t charged. Try again.{" "}
-              <button type="button" className="smallbtn" onClick={onRetry}>
-                Retry
+      {isError ? (
+        /* a failure is not an answer: quieter card, broken thread, no spider */
+        <div className="errorrow">
+          <BrokenThread />
+          <div className="errorcard">
+            <p>{errorCopy}</p>
+            <div className="errorfoot">
+              <button type="button" className="smallbtn" disabled={busy} onClick={onRetry}>
+                Try again
               </button>
+              {turn.at && <span className="errtime">{fmtClock(turn.at)}</span>}
             </div>
-          )}
-          {turn.state === "failed" && <div className="notice">{turn.errorText}</div>}
+          </div>
         </div>
-      </div>
-    </>
+      ) : (
+        <div className="answerrow">
+          <div className={cn("avatar", turn.reveal && "breathe")}>
+            <SpiderMark />
+          </div>
+          <div className="answercard">
+            {turn.state === "thinking" && (
+              /* one text line tall: the swap to the answer never moves the layout.
+                 Shown only while we genuinely wait; reduced motion gets the dots. */
+              <span className="weave" role="img" aria-label="Weaving your answer">
+                {/* silk undulates — it is never a flat rule */}
+                <svg className="weaveline" viewBox="0 0 128 10" preserveAspectRatio="none" aria-hidden="true">
+                  <path
+                    d="M0 5.4 Q 11 2.6, 23 5 T 47 4.6 T 70 5.6 T 95 4.4 T 128 5.2"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+                <span className="dots">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span className="weavetxt">weaving your answer…</span>
+              </span>
+            )}
+            {turn.state === "done" && (
+              <>
+                <div className={cn(turn.reveal && "reveal")}>
+                  <AnswerMarkdown text={turn.a ?? ""} />
+                </div>
+                <div className="answerfoot">
+                  <div className="afoot">
+                    <button type="button" className="iconbtn" aria-label="Copy answer" onClick={onCopy}>
+                      <Copy />
+                    </button>
+                    <button type="button" className="iconbtn" aria-label="Helpful" onClick={onFeedback}>
+                      <ThumbsUp />
+                    </button>
+                    <button type="button" className="iconbtn" aria-label="Not helpful" onClick={onFeedback}>
+                      <ThumbsDown />
+                    </button>
+                    <button type="button" className="iconbtn" aria-label="Ask again" onClick={onRegenerate}>
+                      <RefreshCw />
+                    </button>
+                  </div>
+                  {turn.receipt && (
+                    <button
+                      type="button"
+                      className={cn("verifiedtag", turn.reveal && "fresh")}
+                      onClick={onDetails}
+                    >
+                      <VNode /> Verified response
+                      {turn.settledAt && (
+                        <>
+                          <span className="sep">|</span> {fmtClock(turn.settledAt)}
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Consecutive identical failures fold into one card with an attempt count;
+   a new, different question always starts fresh. */
+function groupTurns(turns: ChatTurn[]): Array<{ turn: ChatTurn; tries: number }> {
+  const out: Array<{ turn: ChatTurn; tries: number }> = [];
+  for (const t of turns) {
+    const prev = out[out.length - 1];
+    if (t.state === "failed" && prev && prev.turn.state === "failed" && prev.turn.q === t.q) {
+      prev.turn = t; // the latest attempt speaks (and carries the latest time)
+      prev.tries += t.attempts ?? 1;
+    } else {
+      out.push({ turn: t, tries: t.attempts ?? 1 });
+    }
+  }
+  return out;
+}
+
+/* A broken thread — the glyph for a failure that is nobody's answer. */
+function BrokenThread() {
+  return (
+    <svg className="brokenthread" viewBox="0 0 26 26" aria-hidden="true">
+      <g stroke="currentColor" fill="none" strokeWidth="1.3" strokeLinecap="round">
+        <path d="M3 4 C 8 7.5, 10 11, 11 14.5" />
+        <path d="M15.5 18.5 C 18.5 20.8, 21 22, 23 22.8" />
+        <path d="M11 14.5 q -2.4 1.4 -3.2 3.2" />
+        <path d="M15.5 18.5 q 1.2 -2.6 3 -3.4" />
+      </g>
+    </svg>
   );
 }
