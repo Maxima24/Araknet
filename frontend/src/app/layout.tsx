@@ -3,9 +3,9 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Araknet",
+  title: "Araknet — Intelligence without commitment.",
   description: "Ask anything. No subscription.",
-  icons: { icon: "/araknet-logo.jpeg" },
+  icons: { icon: "/favicon.svg" },
 };
 
 export default function RootLayout({

@@ -13,7 +13,6 @@ import {
   MoreHorizontal,
   RefreshCw,
   Share,
-  ShieldCheck,
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
@@ -92,10 +91,16 @@ export function ChatScreen() {
   }, [models, modelsData]);
 
   /* ---------- boot ---------- */
+  const [greeting, setGreeting] = useState("");
   useEffect(() => {
     const uid = getUserId();
     userIdRef.current = uid;
     setUserId(uid);
+    /* the greeting follows the visitor's real clock, set client-side only */
+    const h = new Date().getHours();
+    setGreeting(
+      h < 5 ? "Late night thought?" : h < 12 ? "Good morning." : h < 18 ? "Good afternoon." : "Good evening.",
+    );
     const draft = takeDraft(); // a question typed on the landing page; never auto-sent
     if (draft) composerRef.current?.fill(draft);
     else composerRef.current?.focus();
@@ -167,7 +172,7 @@ export function ChatScreen() {
               ? {
                   ...t,
                   state: "failed" as const,
-                  errorText: "Can't reach Araknet right now — give it a moment and try again.",
+                  errorText: "I couldn't reach my web just now — give me a moment and try again.",
                 }
               : t,
           ),
@@ -268,6 +273,7 @@ export function ChatScreen() {
         <section className="newchat">
           <WebBg />
           <div className="spider" aria-hidden="true" />
+          {greeting && <div className="greet serif">{greeting}</div>}
           <h1>
             What&rsquo;s on your <em>mind?</em>
           </h1>
@@ -291,6 +297,23 @@ export function ChatScreen() {
       )}
       {outOfAnswers && <OutOfAnswersModal onClose={() => setOutOfAnswers(false)} />}
     </AppShell>
+  );
+}
+
+/* The verified chip's mark: a web node whose radial threads draw themselves
+   the moment the answer actually settles. */
+function VNode() {
+  return (
+    <svg className="vnode" viewBox="0 0 20 20" aria-hidden="true">
+      <line x1="10" y1="10" x2="10" y2="1" />
+      <line x1="10" y1="10" x2="17.8" y2="5.5" />
+      <line x1="10" y1="10" x2="17.8" y2="14.5" />
+      <line x1="10" y1="10" x2="10" y2="19" />
+      <line x1="10" y1="10" x2="2.2" y2="14.5" />
+      <line x1="10" y1="10" x2="2.2" y2="5.5" />
+      <circle className="ring" cx="10" cy="10" r="6.2" opacity="0.55" />
+      <circle className="core" cx="10" cy="10" r="2.1" />
+    </svg>
   );
 }
 
@@ -384,16 +407,21 @@ function TurnView({
         </div>
       )}
       <div className="answerrow">
-        <div className="avatar">
+        <div className={cn("avatar", turn.reveal && "breathe")}>
           <SpiderMark />
         </div>
         <div className="answercard">
           {turn.state === "thinking" && (
-            /* one text line tall: the swap to the answer never moves the layout */
-            <span className="dots" role="img" aria-label="Thinking">
-              <i />
-              <i />
-              <i />
+            /* one text line tall: the swap to the answer never moves the layout.
+               Shown only while we genuinely wait; reduced motion gets the dots. */
+            <span className="weave" role="img" aria-label="Weaving your answer">
+              <span className="weaveline" />
+              <span className="dots">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="weavetxt">weaving your answer…</span>
             </span>
           )}
           {turn.state === "done" && (
@@ -422,7 +450,7 @@ function TurnView({
                     className={cn("verifiedtag", turn.reveal && "fresh")}
                     onClick={onDetails}
                   >
-                    <ShieldCheck /> Verified response
+                    <VNode /> Verified response
                     {turn.settledAt && (
                       <>
                         <span className="sep">|</span> {fmtClock(turn.settledAt)}

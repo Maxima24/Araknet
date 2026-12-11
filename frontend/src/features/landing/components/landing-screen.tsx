@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { Send } from "lucide-react";
 import { SpiderMark } from "@/components/ui/spider-mark";
 import { WebArt } from "@/components/ui/web-art";
-import { WebBg } from "@/components/ui/web-bg";
+import { Cobweb, WebBg } from "@/components/ui/web-bg";
+import { cn } from "@/utils/cn";
 import { Toast } from "@/components/ui/toast";
 import { useHeroMotion, useReveals, useSectionCounter, useSilk } from "@/components/ui/motion";
 import { PackCards } from "@/features/account/components/pack-cards";
@@ -32,10 +33,17 @@ export function LandingScreen() {
     <main className="landing" ref={rootRef}>
       <nav className="nav" ref={navRef}>
         <Brand />
+        {/* the links hang from a silk strand; the dew node marks where you are */}
         <div className="navlinks">
-          <a href="#experience">EXPERIENCE</a>
-          <a href="#how">HOW IT WORKS</a>
-          <a href="#packs">ANSWER PACKS</a>
+          <a href="#experience" className={cn(sec === 3 && "on")}>
+            EXPERIENCE
+          </a>
+          <a href="#how" className={cn(sec === 4 && "on")}>
+            HOW IT WORKS
+          </a>
+          <a href="#packs" className={cn(sec === 5 && "on")}>
+            ANSWER PACKS
+          </a>
         </div>
         <Link className="btn navcta" href="/chat">
           Start asking ↗
@@ -144,9 +152,10 @@ function Hero({ heroRef }: { heroRef: React.RefObject<HTMLElement | null> }) {
 function WhySection() {
   return (
     <section className="section" id="why" data-sec="2">
+      <Cobweb corner="tl" variant={0} />
       <div className="manifesto">
         <div>
-          <div className="tiny rev">02 / A different way</div>
+          <div className="tiny rev">02 / No subscription · no account gymnastics</div>
           <h2 className="rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
             Why pay for what
             <br />
@@ -154,7 +163,7 @@ function WhySection() {
           </h2>
           <p className="rev" style={{ "--rd": "180ms" } as React.CSSProperties}>
             Curiosity doesn&rsquo;t follow a billing cycle. Araknet gives you prepaid answers to use
-            whenever inspiration strikes.
+            whenever inspiration strikes. Pay only when you ask. Walk away whenever.
           </p>
         </div>
         <div className="mnotes">
@@ -177,6 +186,7 @@ function WhySection() {
           </div>
         </div>
       </div>
+      <div className="microtag">Araknet · 2026</div>
       <div className="secnum">02 / 07</div>
     </section>
   );
@@ -225,6 +235,7 @@ function ExperienceSection() {
           <LandingComposer />
         </div>
       </div>
+      <div className="microtag">Pay per thought</div>
       <div className="secnum">03 / 07</div>
     </section>
   );
@@ -242,6 +253,7 @@ function HowSection() {
   useSilk(threadRef);
   return (
     <section className="section" id="how" data-sec="4">
+      <Cobweb corner="tr" variant={1} />
       <div className="tiny rev">04 / Made simple</div>
       <h2 className="rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
         Ask. Answer. <em>Repeat.</em>
@@ -256,6 +268,7 @@ function HowSection() {
           </div>
         ))}
       </div>
+      <div className="microtag">Araknet · 2026</div>
       <div className="secnum">04 / 07</div>
     </section>
   );
@@ -272,10 +285,12 @@ function PacksSection() {
         <em>Your budget.</em>
       </h2>
       <p className="rev" style={{ "--rd": "180ms" } as React.CSSProperties}>
-        One experience. Different pack sizes. No recurring payment.
+        A coffee&rsquo;s worth of answers, whenever you want them. One experience, different pack
+        sizes, no recurring payment.
       </p>
       <PackCards />
       <p className="mt-[18px] text-[12px]">demo: fiat payment simulated</p>
+      <div className="microtag">No subscription</div>
       <div className="secnum">05 / 07</div>
     </section>
   );
@@ -314,6 +329,7 @@ function BehindSection() {
       <span className="caption rev" style={{ bottom: "14%", left: "13%", "--rd": "590ms" } as React.CSSProperties}>
         <i>⟡</i> Ledger ⇌ node reconciliation
       </span>
+      <div className="microtag">Araknet · 2026</div>
       <div className="secnum">06 / 07</div>
     </section>
   );
@@ -323,6 +339,7 @@ function BehindSection() {
 function ClosingSection() {
   return (
     <section className="section closingscene" id="closing" data-sec="7">
+      <Cobweb corner="tl" variant={2} />
       <div className="spider rev" aria-hidden="true" />
       <div className="tiny rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
         07 / Your next thought
@@ -336,6 +353,7 @@ function ClosingSection() {
       <div className="rev w-full flex justify-center" style={{ "--rd": "330ms" } as React.CSSProperties}>
         <LandingComposer />
       </div>
+      <div className="microtag">Ask anything</div>
       <div className="secnum">07 / 07</div>
     </section>
   );

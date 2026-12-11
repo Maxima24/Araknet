@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
-import { HistoryScreen } from "@/features/chat/components/history-screen";
 
-export const metadata: Metadata = { title: "Araknet — Chats" };
+export const metadata: Metadata = {
+  title: "Araknet — Every thought.",
+  description: "Your conversations, kept close.",
+};
+
+import { HistoryScreen } from "@/features/chat/components/history-screen";
 
 export default function ChatsPage() {
   return <HistoryScreen />;

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Bell, Menu } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
+import { Cobweb, SpiderGhost } from "@/components/ui/web-bg";
 import { Toast } from "@/components/ui/toast";
 import { BalancePill } from "@/features/account/components/balance-pill";
 import { useChatsStore } from "@/features/chat/store";
@@ -43,10 +44,16 @@ export function AppShell({ title, headerLeft, children }: AppShellProps) {
     return () => document.removeEventListener("keydown", onKey);
   }, [openChat, router]);
 
+  /* brand ambience varies per page, so the web never looks tiled */
+  const pathname = usePathname();
+  const seed = pathname.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
+
   return (
     <div className={cn("app", collapsed && "collapsed")}>
       <Sidebar open={sideOpen} onNavigate={() => setSideOpen(false)} />
       <main className="main">
+        <SpiderGhost />
+        <Cobweb corner={seed % 2 ? "bl" : "br"} variant={(seed % 3) as 0 | 1 | 2} />
         <header className="top">
           <div className="topleft">
             <button

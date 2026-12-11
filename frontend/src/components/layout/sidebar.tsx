@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -30,6 +31,14 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
     router.push(path);
   };
 
+  /* A silk thread runs from the brand spider down to the active item. */
+  const asideRef = useRef<HTMLElement>(null);
+  const [threadTo, setThreadTo] = useState(0);
+  useEffect(() => {
+    const el = asideRef.current?.querySelector<HTMLElement>(".sidebtn.active");
+    setThreadTo(el ? el.offsetTop + el.offsetHeight / 2 : 0);
+  }, [pathname, activeId, chats.length]);
+
   const navActive = (path: string): boolean => {
     if (path === "/chat") return pathname === "/chat" && !activeId;
     if (path === "/chats") return pathname === "/chats" || (pathname === "/chat" && Boolean(activeId));
@@ -37,7 +46,10 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
   };
 
   return (
-    <aside className={cn("sidebar", open && "open")}>
+    <aside className={cn("sidebar", open && "open")} ref={asideRef}>
+      {threadTo > 70 && (
+        <span className="sidethread" style={{ height: threadTo - 62 }} aria-hidden="true" />
+      )}
       <div className="sidehead">
         <Link className="brand" href="/">
           <SpiderMark />
