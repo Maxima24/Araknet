@@ -1,0 +1,225 @@
+{
+  "exported_at": "2026-12-11T11:02:50.578Z",
+  "receipts": [
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 1,
+      "role": "smoke",
+      "payment_hash": "0x2132a4ec3faa4d5da30db6e052c9cf47a5a85b003d8103ce49751078dcb2fcb8",
+      "preimage": "0x8f9fa79edb44138060f17b58c63440a539a6c17f7ac8d30eb56c3a40f04dac53",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986947762
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 2,
+      "role": "smoke",
+      "payment_hash": "0x20879c241255e03a1a848589ad3473dd1f7d231ab3e18e43f3c3661f012a53e9",
+      "preimage": "0xc8a7e685f160e97f9fbe4731600d4ad257a9fcfa882f73ebd71956b2f3754634",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986947874
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 3,
+      "role": "smoke",
+      "payment_hash": "0x5ef9c42756c7252395025f20bd4ba467c8b4ce5af8c90fc42de9f0db5e6075a7",
+      "preimage": "0xcb3eb1914524239a3620dd3e3c6c5b0394b8654c37baf54441a18d7c55b4e349",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986947984
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 4,
+      "role": "smoke",
+      "payment_hash": "0x6081743f7d32e5fcaa0d468511722815f5a8c0b9a91dd8757b60d6a3266a1e54",
+      "preimage": "0xda919f05211d9cd6993126816fdd19b692920c39ddaafa3f9b19e291f37f8ea4",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986948097
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 5,
+      "role": "smoke",
+      "payment_hash": "0x82ec009aa486a1f3bfdab0e274012f569636c9ff74195f07c4ef314978ce51ae",
+      "preimage": "0x9d75556ba886a24bf939f97f731f58d4b9755e1a99b9abae1f77fd975d7f12a1",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986948216
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 6,
+      "role": "smoke",
+      "payment_hash": "0x72d887aea9f4303547637aa3f121f0be5dc30ad3d3d48e03bd95f57f365612bf",
+      "preimage": "0x1fb2a3c174c4604f9ede4f1a509de8b1727e5bad4445f9da36bfa786064a4728",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986948332
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 7,
+      "role": "smoke",
+      "payment_hash": "0x8f268999af22f12dc9ad6cdb5b14a396af75babe82437e0cef0546cd43c2dae9",
+      "preimage": "0x7890d35f79c1cf92c551e4f53b880f90d594b032d544acc314823c950431a0bd",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986948449
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 8,
+      "role": "smoke",
+      "payment_hash": "0x98d025c2e1837f750cc29f6eb57b0397d0e09037a6c2e05d8bad7fbe230970d8",
+      "preimage": "0xff42ee3804eabaf4d6e1c7ace7c59102ddb4fb14d50a374f4bdf362c58b2354f",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986948571
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 9,
+      "role": "smoke",
+      "payment_hash": "0x55e891a45ef8161953c525b6870746ad001ff9d68edb9eeed1344be8a59bd1ee",
+      "preimage": "0xa5c41e3daaa4ed4f51a0d87cc81e3fcae44dbe404b4f2c12208e8106e8b12a8f",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986948688
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 10,
+      "role": "smoke",
+      "payment_hash": "0x7941603760df46103204f422d2260b50d1202a7a1a923551966bf26b7c414b2b",
+      "preimage": "0x5318b5ee9a8b20284afdc1b28bdfe76afcbcf36a4d48380083b1bf892397fbaf",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986948805
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 11,
+      "role": "smoke",
+      "payment_hash": "0xf821b3c6d9993e9da7967b8145fd5d7c7b987aeae72cc7a24f37387fe3cbdcbe",
+      "preimage": "0x3c64311623fa700e545302ed20320951c1ff395289acf38d2572447819170037",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986948916
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 12,
+      "role": "smoke",
+      "payment_hash": "0xee46556e2289fea5f9d81548903278fca0fd0bd76b39770f32cac5845f338fa4",
+      "preimage": "0x8244bd6d516d4b313d0e6d08f0d538d79690a5545a2288983a86d37cc519533b",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986949033
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 13,
+      "role": "smoke",
+      "payment_hash": "0xcd9d27340069ee44cacc07f9fd61e7db0825ef22a276de8fd280f50b7b96f8a1",
+      "preimage": "0xf6ad78a89b803c85a9f4f24fd5e328f2c09bfd12909e84d668c57d7b325ff493",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986949148
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 14,
+      "role": "smoke",
+      "payment_hash": "0xeedb8ec2b7eaaedc1d92299973616547501ff5dec1f64287843d9d948a2ea85c",
+      "preimage": "0xe362e24a8a5a88d53bc550f53bf736ebf2e4f4fecbd4a68d8972f357d92e90a7",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986949263
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 15,
+      "role": "smoke",
+      "payment_hash": "0xc7763ab9458e6195afaaa28b95201be6010bb42f3295ab48cb19ec2f0d15b5b2",
+      "preimage": "0xc73eca39ff91019f831475a1e6d2ac772a77b12f85a39cb9929979a8741e96f3",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986949380
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 16,
+      "role": "smoke",
+      "payment_hash": "0xccac3f5298f35d2c2ff9ba63c09ce0b11352fea396f7aef05e9b86a953823594",
+      "preimage": "0xb9bca18475cc89aba752e0633b5e24b58df4fbcadbbd21365159edc912c6c136",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986949499
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 17,
+      "role": "smoke",
+      "payment_hash": "0xbc92967cccb4412e081662791d06d5ae0520ecf87d8780e323369325750b913f",
+      "preimage": "0xd318e3efafc8bc046e2ba0742920e8917d7308066e0c7adc67169847d39f7d41",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986949622
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 18,
+      "role": "smoke",
+      "payment_hash": "0x5423b4e6e866eadacd96ac5282a3fb12a147819010e343d2d71be6b360dd0ab6",
+      "preimage": "0x4a89e0c476160d7291aa6557da0dbc89d5a614d8537c159439ed0c87e93eec1d",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986949748
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 19,
+      "role": "smoke",
+      "payment_hash": "0xe8c60cd394c0df36230a3c6f6c77895898f6a20000df73fd5fd4fa47a7b22cef",
+      "preimage": "0x74a6dd0e36019d5838576766b9db113c21f7cff6d944f6f0c7ed864587368d20",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986949869
+    },
+    {
+      "user_id": "smoke",
+      "session_id": "smoke_mxivmqsa",
+      "message_n": 20,
+      "role": "smoke",
+      "payment_hash": "0x247b9dc9a2713210b02da9bfc9cb7104f2e34bcb7ca944bad37cab4346d901fc",
+      "preimage": "0x4cdf30b3a08b1f1a5ed04bb37a15acff30cb1e4cfe0d43af793049d08a934396",
+      "amount_shannons": "10000000",
+      "qa_sha256": null,
+      "settled_at": 1796986949988
+    }
+  ]
+}

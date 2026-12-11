@@ -97,7 +97,8 @@ export const newInvoice = (node, { amountShannons, description, preimage, expiry
   ]);
 
 export const sendPayment = (node, invoiceAddress) =>
-  rpc(node, "send_payment", [{ invoice: invoiceAddress, timeout: config.paymentTimeoutSecs }]);
+  // u64 params are hex strings in this RPC (a bare JSON number is "Invalid params")
+  rpc(node, "send_payment", [{ invoice: invoiceAddress, timeout: toHexShannons(config.paymentTimeoutSecs) }]);
 
 export const getPayment = (node, paymentHash) => rpc(node, "get_payment", [{ payment_hash: paymentHash }]);
 
