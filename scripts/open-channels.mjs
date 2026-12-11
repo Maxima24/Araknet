@@ -5,9 +5,14 @@
 //   service   → paymaster (refund liquidity)       — FUND_REFUNDS CKB
 // Private direct channels route locally without gossip. Funding needs ~4 confirmations
 // (1–3 min). Re-running against a used ledger resets the baseline: start with a fresh DB.
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { config, SHANNONS_PER_CKB } from "../backend/src/config.js";
 import * as fiber from "../backend/src/fiber.js";
+
+// infra/peers.json: listen multiaddrs recorded by the node setup scripts (node_info hides
+// them when announce_listening_addr is false, and pubkey-only connects fail on fresh nodes).
+let peers = {};
+try { peers = JSON.parse(readFileSync(new URL("../infra/peers.json", import.meta.url), "utf8")); } catch {}
 
 const CKB = (n) => BigInt(n) * SHANNONS_PER_CKB;
 const FUND = {
@@ -51,6 +56,7 @@ for (const name of ["paymaster", "service", "reseller"]) {
 // node_info.addresses carries full multiaddrs (…/p2p/<peer_id>); rewrite wildcard binds
 // to the configured host:port so localhost/VPS nodes can dial each other.
 function addr(name) {
+  if (peers[name]) return peers[name];
   const a = info[name].addresses?.find((x) => x.includes("/p2p/"));
   if (!a) return null;
   const peerId = a.slice(a.indexOf("/p2p/"));

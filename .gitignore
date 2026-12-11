@@ -16,3 +16,4 @@ reports/
 *.db-wal
 infra/channel-baseline.json
 backend/llm.local.json
+infra/peers.json

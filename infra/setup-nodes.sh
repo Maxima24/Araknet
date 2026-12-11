@@ -19,10 +19,16 @@ esac
 mkdir -p "$BASE/bin"
 id -u araknet >/dev/null 2>&1 || useradd --system --home "$BASE" --shell /usr/sbin/nologin araknet
 
+# fnn encrypts ckb/key at rest with this password (required since v0.10.x). Generated once.
+if [ ! -f "$BASE/key-password" ]; then
+  (umask 077; echo "FIBER_SECRET_KEY_PASSWORD=$(openssl rand -hex 16)" > "$BASE/key-password")
+fi
+chown araknet:araknet "$BASE/key-password"
+
 fetch() { # fetch <url> <tar> <binary-name> <dest>
   local url=$1 tar=$2 bin=$3 dest=$4 t
   [ -x "$dest" ] && return 0
-  echo "downloading $tar…"
+  echo "downloading ${tar}..."
   curl -fsSL -o "/tmp/$tar" "$url/$tar"
   sha256sum "/tmp/$tar" | tee -a "$BASE/bin/CHECKSUMS"
   t=$(mktemp -d); tar -xzf "/tmp/$tar" -C "$t"
@@ -53,6 +59,9 @@ Wants=network-online.target
 User=araknet
 ExecStart=$BASE/bin/fnn -c $BASE/$n/config.yml -d $BASE/$n
 Environment=RUST_LOG=info
+EnvironmentFile=$BASE/key-password
+StandardOutput=append:$BASE/$n/fnn.log
+StandardError=inherit
 KillSignal=SIGINT
 TimeoutStopSec=45
 Restart=on-failure
@@ -65,8 +74,21 @@ done
 
 systemctl daemon-reload
 for n in paymaster service reseller; do systemctl enable --now "fnn-$n"; done
-sleep 3
+sleep 5
 systemctl --no-pager --legend=false list-units 'fnn-*' || true
+
+# Record each node's listen multiaddr (peer id) for scripts/open-channels.mjs.
+python3 - "$BASE" "$REPO_DIR/infra/peers.json" <<'PY'
+import json, re, sys, pathlib
+base, out = sys.argv[1], sys.argv[2]
+peers = {}
+for n in ["paymaster", "service", "reseller"]:
+    log = pathlib.Path(base, n, "fnn.log").read_text(errors="ignore")
+    m = re.findall(r"/ip4/127\.0\.0\.1/tcp/\d+/p2p/\w+", log)
+    if m: peers[n] = m[-1]
+pathlib.Path(out).write_text(json.dumps(peers, indent=2) + "\n")
+print("peers.json:", json.dumps(peers))
+PY
 
 echo
 echo "================  FUND THESE ADDRESSES (https://faucet.nervos.org, 10,000 CKB each)  ================"
