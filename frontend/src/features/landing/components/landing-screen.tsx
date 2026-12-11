@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Send } from "lucide-react";
 import { SpiderMark } from "@/components/ui/spider-mark";
 import { WebArt } from "@/components/ui/web-art";
 import { Toast } from "@/components/ui/toast";
@@ -67,7 +68,7 @@ function LandingComposer() {
       <div className="composerfoot">
         <span className="muted text-[12px]">Your curiosity, your pace.</span>
         <button className="send" type="submit" aria-label="Send question">
-          {"↗"}
+          <Send />
         </button>
       </div>
     </form>
@@ -85,7 +86,7 @@ function Hero() {
           <a href="#how">HOW IT WORKS</a>
           <a href="#packs">ANSWER PACKS</a>
         </div>
-        <Link className="btn outline" href="/chat">
+        <Link className="btn navcta" href="/chat">
           Start asking ↗
         </Link>
       </nav>

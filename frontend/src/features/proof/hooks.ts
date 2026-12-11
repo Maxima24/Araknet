@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { araknet } from "@/lib/data/araknet/client";
-import type { ReceiptRow, ReceiptsResponse, ReconcileResponse } from "@/lib/data/types";
+import type { ReceiptsResponse, ReceiptRow, ReconcileResponse } from "@/lib/data/types";
 
 export const proofKey = (userId: string) => ["proof", userId] as const;
 
@@ -29,17 +29,3 @@ export function useProofData(userId: string) {
   });
 }
 
-/* One answer's ledger row, looked up by its payment hash — the preimage and
-   settled status live here, not in the ask response. */
-export function useReceiptRow(userId: string, paymentHash: string | undefined) {
-  return useQuery({
-    queryKey: ["receiptRow", paymentHash],
-    queryFn: async () => {
-      const { receipts } = await araknet<ReceiptsResponse>(
-        "/api/receipts?userId=" + encodeURIComponent(userId),
-      );
-      return receipts.find((r) => r.payment_hash === paymentHash) ?? null;
-    },
-    enabled: Boolean(userId && paymentHash),
-  });
-}

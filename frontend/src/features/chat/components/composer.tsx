@@ -1,6 +1,7 @@
 "use client";
 
 import { forwardRef, useImperativeHandle, useRef } from "react";
+import { Paperclip, Plus, Send, Zap } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
 
 export interface ComposerHandle {
@@ -13,24 +14,26 @@ export interface ComposerHandle {
 
 interface ComposerProps {
   onSend: (question: string) => void;
-  /* Extra control (the model popover) rendered in the composer foot. */
+  /* The tune key (model choice) rendered in the icon cluster. */
   tune?: React.ReactNode;
 }
 
-/* The prototype composer: Enter sends, Shift+Enter makes a newline. The
-   textarea is uncontrolled so restoring a draft never fights the keyboard. */
+/* The glass composer from the references: Enter sends, Shift+Enter makes a
+   newline. The textarea is uncontrolled so restoring a draft never fights
+   the keyboard. The cost chip states the one true price: 1 answer. */
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
   { onSend, tune },
   ref,
 ) {
   const taRef = useRef<HTMLTextAreaElement>(null);
   const busy = useAppStore((s) => s.busy);
+  const showToast = useAppStore((s) => s.showToast);
 
   function autosize() {
     const ta = taRef.current;
     if (!ta) return;
     ta.style.height = "auto";
-    ta.style.height = Math.min(ta.scrollHeight, 180) + "px";
+    ta.style.height = Math.min(ta.scrollHeight, 190) + "px";
   }
 
   useImperativeHandle(ref, () => ({
@@ -49,6 +52,14 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       ta.focus();
     },
   }));
+
+  function clear() {
+    const ta = taRef.current;
+    if (!ta) return;
+    ta.value = "";
+    autosize();
+    ta.focus();
+  }
 
   function submit() {
     const ta = taRef.current;
@@ -70,7 +81,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     >
       <textarea
         ref={taRef}
-        rows={2}
+        rows={1}
         placeholder="Ask Araknet anything…"
         aria-label="Your question"
         autoComplete="off"
@@ -83,13 +94,29 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         }}
       />
       <div className="composerfoot">
-        <div className="flex items-center gap-[10px]">
-          <span className="muted text-[12px]">Your curiosity, your pace.</span>
+        <div className="cf-group">
+          <button type="button" className="iconbtn" aria-label="Start over" title="Start over" onClick={clear}>
+            <Plus />
+          </button>
+          <button
+            type="button"
+            className="iconbtn"
+            aria-label="Attach"
+            title="Attach"
+            onClick={() => showToast("Attachments aren't part of the demo yet.")}
+          >
+            <Paperclip />
+          </button>
           {tune}
         </div>
-        <button className="send" type="submit" disabled={busy} aria-label="Send question">
-          {"↗"}
-        </button>
+        <div className="cf-group">
+          <span className="costchip">
+            <Zap /> 1 answer
+          </span>
+          <button className="send" type="submit" disabled={busy} aria-label="Send question">
+            <Send />
+          </button>
+        </div>
       </div>
     </form>
   );

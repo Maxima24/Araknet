@@ -1,31 +1,66 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  ChartLine,
+  Code,
+  Copy,
+  FileText,
+  Lightbulb,
+  MoreHorizontal,
+  RefreshCw,
+  Share,
+  ShieldCheck,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { SpiderMark } from "@/components/ui/spider-mark";
+import { WebBg } from "@/components/ui/web-bg";
 import { ask, modelsKey, useModels } from "@/features/chat/hooks";
 import { getUserId, takeDraft } from "@/features/chat/session";
-import { useChatsStore, nextTid, type ChatTurn } from "@/features/chat/store";
+import { useChatsStore, nextTid, type Chat, type ChatTurn } from "@/features/chat/store";
+import { AnswerMarkdown } from "@/features/chat/components/answer-markdown";
 import { Composer, type ComposerHandle } from "@/features/chat/components/composer";
 import { ModelPopover } from "@/features/chat/components/model-popover";
 import { OutOfAnswersModal } from "@/features/chat/components/out-of-answers-modal";
-import { ReceiptPanel } from "@/features/proof/components/receipt-panel";
+import { AnswerDetails } from "@/features/proof/components/answer-details";
 import { setAnswersLeft } from "@/features/account/hooks";
 import { errorClass, errorMessage } from "@/lib/data/araknet/client";
 import { useAppStore } from "@/stores/app-store";
 import { cn } from "@/utils/cn";
 
-const SUGGESTIONS = ["Write code", "Break down a topic", "Explore an idea", "Solve a problem"];
+const SUGGESTIONS = [
+  { label: "Write code", Icon: Code },
+  { label: "Break down a topic", Icon: FileText },
+  { label: "Explore an idea", Icon: Lightbulb },
+  { label: "Solve a problem", Icon: ChartLine },
+] as const;
+
+const fmtClock = (ms: number) =>
+  new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+function fmtMeta(ms: number): string {
+  const d = new Date(ms);
+  const sameDay = d.toDateString() === new Date().toDateString();
+  const day = sameDay ? "Today" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `${day}, ${fmtClock(ms)}`;
+}
 
 export function ChatScreen() {
   const qc = useQueryClient();
+  const router = useRouter();
   const chats = useChatsStore((s) => s.chats);
   const activeId = useChatsStore((s) => s.activeId);
+  const openChat = useChatsStore((s) => s.openChat);
   const active = chats.find((c) => c.id === activeId) ?? null;
 
   const setBusy = useAppStore((s) => s.setBusy);
   const showToast = useAppStore((s) => s.showToast);
+  const addUnread = useAppStore((s) => s.addUnread);
   const [outOfAnswers, setOutOfAnswers] = useState(false);
   const [panelTid, setPanelTid] = useState<number | null>(null);
 
@@ -66,6 +101,11 @@ export function ChatScreen() {
     else composerRef.current?.focus();
   }, []);
 
+  /* Fresh chat (⌘K / sidebar): hand focus to the composer. */
+  useEffect(() => {
+    if (!activeId) composerRef.current?.focus();
+  }, [activeId]);
+
   /* Keep the newest message in view. */
   useEffect(() => {
     const m = messagesRef.current;
@@ -88,18 +128,21 @@ export function ChatScreen() {
         ...c,
         nextN: n >= c.nextN ? n + 1 : c.nextN,
         turns: c.turns.map((t) =>
-          t.tid === tid ? { ...t, state: "done" as const, a: r.answer, receipt: r.receipt, reveal: true } : t,
+          t.tid === tid
+            ? { ...t, state: "done" as const, a: r.answer, receipt: r.receipt, settledAt: Date.now(), reveal: true }
+            : t,
         ),
       }));
       store().persist();
       setAnswersLeft(qc, userIdRef.current, r.answersLeft);
+      addUnread(); // a real settled receipt the user hasn't viewed yet
     } catch (e) {
       const cls = errorClass(e);
       console.debug("ask", cls || "transport", errorMessage(e));
       if (cls === "refusal") {
         // 402: the slot was not consumed, reuse n. A refusal that names a
         // model means it became unavailable: same fixed treatment, but
-        // refresh the roster so the picker re-offers what is still there.
+        // refresh the roster so the tune key re-offers what is still there.
         if (/model/i.test(errorMessage(e))) qc.invalidateQueries({ queryKey: modelsKey });
         store().mutateChat(chatId, (c) => ({ ...c, turns: c.turns.filter((t) => t.tid !== tid) }));
         const c = getChat();
@@ -146,7 +189,7 @@ export function ChatScreen() {
        render, before any request leaves. */
     useChatsStore.getState().mutateChat(chatId, (c) => ({
       ...c,
-      turns: [...c.turns, { tid, n, q: question, state: "thinking" as const }],
+      turns: [...c.turns, { tid, n, q: question, state: "thinking" as const, at: Date.now() }],
     }));
     setBusy(true);
     useChatsStore.getState().persist({ chatId, n }); // reserve the slot before the request leaves
@@ -180,21 +223,23 @@ export function ChatScreen() {
     })();
   }
 
-  async function copyAnswer(text: string) {
+  async function copyText(text: string, done: string) {
     try {
       await navigator.clipboard.writeText(text);
-      showToast("Copied.");
+      showToast(done);
     } catch {
-      showToast("Clipboard unavailable — select the response text to copy it.");
+      showToast("Clipboard unavailable — select the text to copy it.");
     }
   }
 
   const panelTurn = active?.turns.find((t) => t.tid === panelTid);
-  const tune =
-    models.length > 0 ? <ModelPopover models={models} value={selectedModel} onChange={pickModel} /> : undefined;
+  const tune = <ModelPopover models={models} value={selectedModel} onChange={pickModel} />;
 
   return (
-    <AppShell title={active?.title ?? ""}>
+    <AppShell
+      title={active?.title ?? ""}
+      headerLeft={active ? <ConversationHeader chat={active} onBack={() => openChat(null)} onShare={() => copyText(conversationText(active), "Conversation copied.")} /> : undefined}
+    >
       {active ? (
         <div className="chatlayout">
           <div className="conversation">
@@ -203,9 +248,10 @@ export function ChatScreen() {
                 <TurnView
                   key={t.tid}
                   turn={t}
-                  onCopy={() => copyAnswer(t.a ?? "")}
-                  onHelpful={() => showToast("Feedback noted.")}
-                  onReceipt={() => setPanelTid(panelTid === t.tid ? null : t.tid)}
+                  onCopy={() => copyText(t.a ?? "", "Copied.")}
+                  onFeedback={() => showToast("Feedback noted.")}
+                  onRegenerate={() => handleSend(t.q)}
+                  onDetails={() => setPanelTid(panelTid === t.tid ? null : t.tid)}
                   onRetry={() => handleRetry(t.tid)}
                 />
               ))}
@@ -215,21 +261,29 @@ export function ChatScreen() {
             </div>
           </div>
           {panelTurn?.receipt && (
-            <ReceiptPanel userId={userId} receipt={panelTurn.receipt} onClose={() => setPanelTid(null)} />
+            <AnswerDetails userId={userId} receipt={panelTurn.receipt} onClose={() => setPanelTid(null)} />
           )}
         </div>
       ) : (
         <section className="newchat">
+          <WebBg />
           <div className="spider" aria-hidden="true" />
           <h1>
             What&rsquo;s on your <em>mind?</em>
           </h1>
-          <div className="tiny">ASK ANYTHING&ensp;·&ensp;EXPLORE FREELY</div>
+          <div className="tagline">
+            ASK ANYTHING <i /> GET ANSWERS <i /> PAY PER THOUGHT
+          </div>
           <Composer ref={composerRef} onSend={handleSend} tune={tune} />
           <div className="suggestions">
-            {SUGGESTIONS.map((s) => (
-              <button key={s} type="button" className="chip" onClick={() => composerRef.current?.fill(s + ": ")}>
-                {s} ↗
+            {SUGGESTIONS.map(({ label, Icon }) => (
+              <button
+                key={label}
+                type="button"
+                className="chip"
+                onClick={() => composerRef.current?.fill(label + ": ")}
+              >
+                <Icon /> {label}
               </button>
             ))}
           </div>
@@ -240,27 +294,100 @@ export function ChatScreen() {
   );
 }
 
+function conversationText(chat: Chat): string {
+  return chat.turns
+    .filter((t) => t.state === "done")
+    .map((t) => `Q: ${t.q}\n\nA: ${t.a}`)
+    .join("\n\n---\n\n");
+}
+
+function ConversationHeader({
+  chat,
+  onBack,
+  onShare,
+}: {
+  chat: Chat;
+  onBack: () => void;
+  onShare: () => void;
+}) {
+  const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const answered = chat.turns.filter((t) => t.state === "done").length;
+  const messages = chat.turns.length + answered;
+  const started = chat.turns[0]?.at ?? chat.createdAt;
+  return (
+    <>
+      <button type="button" className="roundbtn" aria-label="Back" onClick={onBack}>
+        <ArrowLeft />
+      </button>
+      <div className="min-w-0">
+        <h3>{chat.title}</h3>
+        <div className="chatmeta">
+          {messages} message{messages === 1 ? "" : "s"} · {fmtMeta(started)}
+        </div>
+      </div>
+      <div className="topactions">
+        <button type="button" className="roundbtn" aria-label="Copy conversation" title="Copy conversation" onClick={onShare}>
+          <Share />
+        </button>
+        <div className="tunewrap">
+        <button
+          type="button"
+          className="roundbtn"
+          aria-label="More"
+          aria-haspopup="true"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((o) => !o)}
+        >
+          <MoreHorizontal />
+        </button>
+          {menuOpen && (
+            <div className="tunepop top-[calc(100%+10px)] bottom-auto left-auto right-0" role="menu">
+              <button type="button" onClick={() => router.push("/chats")}>
+                View all chats
+              </button>
+              <button type="button" onClick={() => router.push("/receipts")}>
+                Proof &amp; receipts
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
 function TurnView({
   turn,
   onCopy,
-  onHelpful,
-  onReceipt,
+  onFeedback,
+  onRegenerate,
+  onDetails,
   onRetry,
 }: {
   turn: ChatTurn;
   onCopy: () => void;
-  onHelpful: () => void;
-  onReceipt: () => void;
+  onFeedback: () => void;
+  onRegenerate: () => void;
+  onDetails: () => void;
   onRetry: () => void;
 }) {
   return (
     <>
-      <div className="msg userq">{turn.q}</div>
-      <div className="answer">
+      <div className="userrow">
+        <div className="userbubble">{turn.q}</div>
+        <div className="userav">A</div>
+      </div>
+      {turn.at && (
+        <div className="usertime">
+          {fmtClock(turn.at)} <span className="ticks">{turn.state === "done" ? "✓✓" : "✓"}</span>
+        </div>
+      )}
+      <div className="answerrow">
         <div className="avatar">
           <SpiderMark />
         </div>
-        <div className="answer-body">
+        <div className="answercard">
           {turn.state === "thinking" && (
             /* one text line tall: the swap to the answer never moves the layout */
             <span className="dots" role="img" aria-label="Thinking">
@@ -271,12 +398,33 @@ function TurnView({
           )}
           {turn.state === "done" && (
             <>
-              <div className={cn("response", turn.reveal && "reveal")}>{turn.a}</div>
-              <div className="answer-actions">
-                <button type="button" onClick={onCopy}>{"▢"} Copy</button>
-                <button type="button" onClick={onHelpful}>{"♡"} Helpful</button>
+              <div className={cn(turn.reveal && "reveal")}>
+                <AnswerMarkdown text={turn.a ?? ""} />
+              </div>
+              <div className="answerfoot">
+                <div className="afoot">
+                  <button type="button" className="iconbtn" aria-label="Copy answer" onClick={onCopy}>
+                    <Copy />
+                  </button>
+                  <button type="button" className="iconbtn" aria-label="Helpful" onClick={onFeedback}>
+                    <ThumbsUp />
+                  </button>
+                  <button type="button" className="iconbtn" aria-label="Not helpful" onClick={onFeedback}>
+                    <ThumbsDown />
+                  </button>
+                  <button type="button" className="iconbtn" aria-label="Ask again" onClick={onRegenerate}>
+                    <RefreshCw />
+                  </button>
+                </div>
                 {turn.receipt && (
-                  <button type="button" onClick={onReceipt}>{"◇"} Receipt</button>
+                  <button type="button" className="verifiedtag" onClick={onDetails}>
+                    <ShieldCheck /> Verified response
+                    {turn.settledAt && (
+                      <>
+                        <span className="sep">|</span> {fmtClock(turn.settledAt)}
+                      </>
+                    )}
+                  </button>
                 )}
               </div>
             </>

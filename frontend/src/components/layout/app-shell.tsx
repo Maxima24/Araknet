@@ -1,35 +1,79 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Bell, Menu } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Toast } from "@/components/ui/toast";
 import { BalancePill } from "@/features/account/components/balance-pill";
 import { useChatsStore } from "@/features/chat/store";
+import { useAppStore } from "@/stores/app-store";
+import { cn } from "@/utils/cn";
 
-/* The application frame from the prototype: sidebar + main column with the
-   top bar (mobile menu, page title, answers-left pill). */
-export function AppShell({ title, children }: { title: string; children: React.ReactNode }) {
+interface AppShellProps {
+  title: string;
+  /* Replaces the plain title in the top bar (the conversation header). */
+  headerLeft?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+/* The application frame from the references: sidebar + main column with the
+   top bar (answers pill + bell). ⌘K starts a new chat from anywhere. */
+export function AppShell({ title, headerLeft, children }: AppShellProps) {
+  const router = useRouter();
   const [sideOpen, setSideOpen] = useState(false);
   const load = useChatsStore((s) => s.load);
+  const openChat = useChatsStore((s) => s.openChat);
+  const collapsed = useAppStore((s) => s.collapsed);
+  const unread = useAppStore((s) => s.unread);
+  const clearUnread = useAppStore((s) => s.clearUnread);
+
   useEffect(() => load(), [load]);
 
+  /* ⌘K / Ctrl+K: jump to a fresh chat with the composer focused. */
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
+        ev.preventDefault();
+        openChat(null);
+        router.push("/chat");
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [openChat, router]);
+
   return (
-    <div className="app">
+    <div className={cn("app", collapsed && "collapsed")}>
       <Sidebar open={sideOpen} onNavigate={() => setSideOpen(false)} />
       <main className="main">
         <header className="top">
-          <div className="flex min-w-0 items-center gap-[10px]">
+          <div className="topleft">
             <button
               type="button"
-              className="smallbtn mobilemenu"
+              className="roundbtn mobilemenu"
               aria-label="Menu"
               onClick={() => setSideOpen((o) => !o)}
             >
-              {"☰"}
+              <Menu />
             </button>
-            <h3>{title}</h3>
+            {headerLeft ?? <h3>{title}</h3>}
           </div>
-          <BalancePill />
+          <div className="topright">
+            <BalancePill />
+            <button
+              type="button"
+              className="roundbtn bellbtn"
+              aria-label={unread > 0 ? `${unread} new receipts` : "Notifications"}
+              onClick={() => {
+                clearUnread();
+                router.push("/receipts");
+              }}
+            >
+              <Bell />
+              {unread > 0 && <span className="belldot">{unread}</span>}
+            </button>
+          </div>
         </header>
         {children}
       </main>

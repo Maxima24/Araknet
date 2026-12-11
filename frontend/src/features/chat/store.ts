@@ -24,6 +24,8 @@ export interface ChatTurn {
   state: TurnState;
   a?: string;
   receipt?: Receipt;
+  at?: number; // when the question was sent (real clock)
+  settledAt?: number; // when the answer arrived (real clock)
   reveal?: boolean; // animate only freshly arrived answers
   errorText?: string; // fixed humanized copy, in-memory only
 }
@@ -67,6 +69,8 @@ function readStored(userId: string): Chat[] {
             state: "done" as const,
             a: t.a,
             receipt: t.receipt,
+            at: t.at,
+            settledAt: t.settledAt,
           })),
       }));
   } catch {
@@ -137,7 +141,7 @@ export const useChatsStore = create<ChatsState>((set, get) => ({
           createdAt: c.createdAt,
           turns: c.turns
             .filter((t) => t.state === "done")
-            .map((t) => ({ n: t.n, q: t.q, a: t.a, receipt: t.receipt })),
+            .map((t) => ({ n: t.n, q: t.q, a: t.a, receipt: t.receipt, at: t.at, settledAt: t.settledAt })),
         }))
         .filter((c) => c.turns.length > 0);
       localStorage.setItem(CHATS_KEY, JSON.stringify({ chats: stored }));
