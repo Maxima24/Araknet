@@ -2,6 +2,16 @@
 // Node roles follow the PRD: A = paymaster (holds prepaid user balances),
 // B = AI-service node (paid per answer), C = reseller node (commission split).
 // RPC ports follow the fnn v0.10.1 runbook port table.
+import { readFileSync } from "node:fs";
+
+// Load backend/.env (gitignored) so every entrypoint — server, scripts, respawned
+// lab instances — sees the same environment. Existing env vars win.
+try {
+  for (const line of readFileSync(new URL("../.env", import.meta.url), "utf8").split("\n")) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*(?:#.*)?$/);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+  }
+} catch {}
 
 export const config = {
   // fnn JSON-RPC endpoints (localhost only — never bind these publicly)

@@ -6,9 +6,11 @@
   "description": "Araknet — pay-per-thought AI backend. Per-answer settlement over Fiber payment channels on CKB testnet.",
   "scripts": {
     "start": "node src/server.js",
-    "open-channels": "node scripts/open-channels.mjs",
-    "smoke-test": "node scripts/smoke-test.mjs",
-    "verify": "node scripts/verify.mjs"
+    "open-channels": "node ../scripts/open-channels.mjs",
+    "smoke-test": "node ../scripts/smoke-test.mjs burst '{\"n\":20}'",
+    "failure-lab": "node ../scripts/failure-lab.mjs kill-restart '{}'",
+    "export-receipts": "node ../scripts/export-receipts.mjs",
+    "verify": "node ../scripts/verify.mjs ../evidence/receipts.json"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",

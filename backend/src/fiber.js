@@ -63,7 +63,7 @@ export const connectPeer = (node, address) => rpc(node, "connect_peer", [{ addre
 
 export const openChannel = (node, peerPubkey, fundingShannons) =>
   rpc(node, "open_channel", [
-    { peer_id: undefined, pubkey: peerPubkey, funding_amount: toHexShannons(fundingShannons), public: false },
+    { pubkey: peerPubkey, funding_amount: toHexShannons(fundingShannons), public: false },
   ]);
 
 export const listChannels = (node) => rpc(node, "list_channels", [{}]);
@@ -81,13 +81,17 @@ export async function waitChannelReady(node, { timeoutMs = 5 * 60_000 } = {}) {
   throw new Error("channel not ChannelReady within timeout (funding needs ~4 confirmations, 1–3 min)");
 }
 
-export const newInvoice = (node, { amountShannons, description, expirySecs = 300 }) =>
+// preimage: 0x-prefixed 32-byte hex we generate app-side, so that
+// sha256(preimage) == payment_hash is verifiable offline by scripts/verify.mjs.
+export const newInvoice = (node, { amountShannons, description, preimage, expirySecs = 300 }) =>
   rpc(node, "new_invoice", [
     {
       amount: toHexShannons(amountShannons),
       currency: "Fibt",
       description,
       expiry: toHexShannons(expirySecs),
+      payment_preimage: preimage,
+      hash_algorithm: "sha256", // default is ckb_hash; sha256 keeps receipts verifiable with any tool
       // final_expiry_delta deliberately omitted (runbook §3.8: defaults are valid).
     },
   ]);

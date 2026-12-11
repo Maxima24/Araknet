@@ -12,3 +12,6 @@ dist/
 research_notes/
 reports/
 *.db
+*.db-shm
+*.db-wal
+infra/channel-baseline.json

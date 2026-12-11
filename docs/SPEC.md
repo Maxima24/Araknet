@@ -46,9 +46,13 @@ through the module seams.
 - Three fnn **v0.10.1** nodes (checksum-pinned; v0.11-rc is forbidden — issue #1796), CKB Pudge
   testnet: **paymaster** (RPC 127.0.0.1:8227, P2P 8228), **AI-service** (8237/8229),
   **reseller** (8247/8230). RPC localhost-only.
-- Channels: paymaster→service, paymaster→reseller. `public: false`, two-way, direct — own
-  channels route locally without gossip. Funding sized so spendable balance ≥ 3× demo spend
-  (100 CKB reserve per side).
+- Channels: paymaster→service (pays answers), paymaster→reseller (pays commissions),
+  **service→paymaster (refund liquidity — cash-outs are real reverse payments)**. All
+  `public: false`, direct — own channels route locally without gossip. Funding sized so
+  spendable balance ≥ 3× demo spend (100 CKB reserve per side).
+- `scripts/open-channels.mjs` records `infra/channel-baseline.json` (per-node sums of local
+  balance) once all channels are ChannelReady; reconciliation measures deltas against it.
+  Re-running it resets the baseline, so it pairs with a fresh ledger DB.
 - All sends gated on `state_name == "ChannelReady"` (exact PascalCase). Poll plain
   `list_channels`, filter client-side (#1777/#1762).
 - `send_payment` always sets `timeout` (10s). Poll `get_payment` at 100ms; settlement truth is
@@ -61,19 +65,24 @@ through the module seams.
 
 ```sql
 CREATE TABLE payments (
+  user_id      TEXT NOT NULL,          -- balance owner (reconciler needs it to debit after a crash)
   session_id   TEXT NOT NULL,
   message_n    INTEGER NOT NULL,
-  role         TEXT NOT NULL CHECK (role IN ('answer','commission','topup','refund')),
-  payment_hash TEXT UNIQUE,           -- from new_invoice
+  role         TEXT NOT NULL CHECK (role IN ('answer','commission','topup','refund','smoke')),
+  payment_hash TEXT UNIQUE,           -- 0x + sha256(preimage); preimage minted app-side
   invoice      TEXT,
+  preimage     TEXT,                   -- hash_algorithm sha256 → receipts verify offline
   amount_shannons TEXT NOT NULL,       -- decimal string
   qa_sha256    TEXT,                   -- sha256(question + answer), also in invoice description
+  answer       TEXT,                   -- held answer, persisted before send_payment (idempotent replay)
   status       TEXT NOT NULL CHECK (status IN ('PENDING','SETTLED','FAILED')),
   result_json  TEXT,                   -- full get_payment result at terminal state
   created_at   INTEGER NOT NULL,
   settled_at   INTEGER,
   PRIMARY KEY (session_id, message_n, role)
 );
+-- role 'smoke': latency-burst payments (scripts/smoke-test.mjs) are real channel payments,
+-- so they are ledgered too — reconciliation stays an equality, never an estimate.
 CREATE TABLE balances (
   user_id      TEXT PRIMARY KEY,
   answers_left INTEGER NOT NULL CHECK (answers_left >= 0)
@@ -108,9 +117,12 @@ here and nowhere else:
 testnet funds behind a labeled simulated-fiat button (the only simulated element in the product).
 Refund pays the unused balance back over the channel (reverse direction).
 
-**reconcile()**: returns `{userSpend, serviceReceipts, resellerReceipts, channelDeltas}` where
-channel deltas come from `list_channels` on each node — an independent source, per harness
-rule 2. Equality of the four is acceptance criterion 5.
+**reconcile()**: returns `{userSpend, serviceReceipts, resellerReceipts, refunds,
+channelDeltas, balanced}` where channel deltas come from `list_channels` on each node minus
+the `infra/channel-baseline.json` baseline — an independent source, per harness rule 2.
+`balanced` is three exact BigInt equalities:
+`serviceΔ == answers + smoke − refunds`, `resellerΔ == commissions`,
+`paymasterΔ == refunds − answers − smoke − commissions` (criterion 5).
 
 ## 5. Error taxonomy (never mixed)
 
