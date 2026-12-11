@@ -73,7 +73,9 @@ const reply = (row, answersLeft, latencyMs) => ({
   receipt: { paymentHash: row.payment_hash, amountShannons: row.amount_shannons, latencyMs, qaSha256: row.qa_sha256 },
 });
 
-export async function chargeForAnswer(userId, sessionId, messageN, question) {
+export async function chargeForAnswer(userId, sessionId, messageN, question, model) {
+  if (model && !llm.hasModel(model))
+    throw new DomainRefusal(`model "${model}" is not available`); // before any cost
   const existing = ledger.getRow(sessionId, messageN, "answer");
   if (existing?.status === "SETTLED") return reply(existing, ledger.answersLeft(userId), 0);
   if (existing?.status === "PENDING") {
@@ -84,7 +86,7 @@ export async function chargeForAnswer(userId, sessionId, messageN, question) {
   }
   if (!existing && ledger.answersLeft(userId) <= 0)
     throw new DomainRefusal("no answers left — top up first"); // before any LLM or invoice cost
-  const answer = existing?.answer ?? (await llm.answer(question)); // produce, then HOLD until settled
+  const answer = existing?.answer ?? (await llm.answer(question, model)); // produce, then HOLD until settled
   const qaSha256 = existing?.qa_sha256 ?? sha256hex(question + answer);
   const t0 = Date.now();
   if (existing) {

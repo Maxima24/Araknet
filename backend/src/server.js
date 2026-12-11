@@ -23,12 +23,15 @@ const wrap = (handler) => async (req, res) => {
 app.post(
   "/api/ask",
   wrap(({ body }) => {
-    const { userId, sessionId, messageN, question } = body ?? {};
+    const { userId, sessionId, messageN, question, model } = body ?? {};
     if (!userId || !sessionId || !Number.isInteger(messageN) || !question?.trim())
       throw Object.assign(new Error("userId, sessionId, integer messageN and question are required"), { httpStatus: 400, httpClass: "refusal" });
-    return billing.chargeForAnswer(userId, sessionId, messageN, question);
+    return billing.chargeForAnswer(userId, sessionId, messageN, question, model || undefined);
   }),
 );
+
+// Which models a consumer may pick from — display names only, no keys or URLs.
+app.get("/api/models", wrap(() => llm.publicModels()));
 
 app.get("/api/balance/:userId", wrap(({ params }) => ({ answersLeft: ledger.answersLeft(params.userId) })));
 
@@ -54,15 +57,17 @@ function adminOnly(req) {
       httpClass: "refusal",
     });
 }
-app.get("/api/admin/llm", wrap((req) => (adminOnly(req), llm.describeConfig())));
-app.post("/api/admin/llm", wrap((req) => (adminOnly(req), llm.configure(req.body))));
+app.get("/api/admin/llm", wrap((req) => (adminOnly(req), llm.listProviders())));
+app.post("/api/admin/llm", wrap((req) => (adminOnly(req), llm.upsertProvider(req.body?.name, req.body))));
+app.post("/api/admin/llm/activate", wrap((req) => (adminOnly(req), llm.setActive(req.body?.name))));
+app.delete("/api/admin/llm/:name", wrap((req) => (adminOnly(req), llm.removeProvider(req.params.name), { ok: true })));
 app.post(
   "/api/admin/llm/test",
   wrap(async (req) => {
     adminOnly(req);
     const t0 = Date.now();
-    const sample = await llm.answer("Reply with the single word: ready");
-    return { ok: true, sample: sample.slice(0, 80), ms: Date.now() - t0, ...llm.describeConfig() };
+    const sample = await llm.answer("Reply with the single word: ready", req.body?.name || undefined);
+    return { ok: true, name: req.body?.name ?? null, sample: sample.slice(0, 80), ms: Date.now() - t0 };
   }),
 );
 

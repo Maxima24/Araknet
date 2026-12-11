@@ -150,9 +150,17 @@ The frontend never parses error strings — status codes carry the class.
 | `GET /api/receipts?userId=` | — | `{receipts: [...payments rows]}` |
 | `GET /api/reconcile` | — | `{userSpend, serviceReceipts, resellerReceipts, channelDeltas, balanced: bool}` |
 | `GET /api/health` | — | `{nodes: {...ChannelReady bool}, reconcilerClean: bool}` |
-| `GET /api/admin/llm` | header `x-admin-token` | `{provider, baseUrl, model, maxAnswerTokens, keySet, keyHint}` |
-| `POST /api/admin/llm` | token + `{provider?, baseUrl?, model?, apiKey?}` | same as GET (key never echoed) |
-| `POST /api/admin/llm/test` | token | `{ok, sample, ms}` — one live answer through the configured provider |
+| `GET /api/models` | — (public) | `{models: [{name, label}], default}` — display names only, never keys/URLs |
+| `GET /api/admin/llm` | header `x-admin-token` | `{active, envFallback, providers: [{name, provider, baseUrl, model, label, enabled, keySet, keyHint, active}]}` |
+| `POST /api/admin/llm` | token + `{name, provider, baseUrl?, model, label?, apiKey?, enabled?}` | upserted provider, masked (key never echoed) |
+| `POST /api/admin/llm/activate` | token + `{name}` | the new default provider, masked |
+| `DELETE /api/admin/llm/:name` | token | `{ok}` — deleting the default reassigns it |
+| `POST /api/admin/llm/test` | token + `{name?}` | `{ok, name, sample, ms}` — one live answer through that provider |
+
+`POST /api/ask` additionally accepts optional `model` (a roster name from `/api/models`);
+unknown/disabled names refuse 402 before any cost. The LLM layer is a multi-provider
+roster (any number of Anthropic or OpenAI-compatible entries), operator-managed at
+runtime; env vars remain a single-provider fallback.
 
 Errors: `{error: {class: "transport"|"settlement"|"refusal", message}}` with the status codes
 of §5.
