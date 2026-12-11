@@ -3,158 +3,94 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Araknet — pay per thought</title>
-<style>
-  :root { --bg:#0b0d12; --panel:#141824; --line:#232a3d; --text:#e8ebf4; --dim:#8b93a8;
-          --accent:#7c5cff; --ok:#3ddc84; --bad:#ff5c7a; --me:#1c2336; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 ui-sans-serif,system-ui,-apple-system,sans-serif; }
-  header { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line);
-           position:sticky; top:0; background:var(--bg); z-index:2; }
-  header img { width:34px; height:34px; border-radius:8px; object-fit:cover; }
-  header h1 { font-size:17px; margin:0; letter-spacing:.3px; } header h1 span { color:var(--accent); }
-  .spacer { flex:1; }
-  .pill { border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:13px; color:var(--dim); background:var(--panel); }
-  .pill b { color:var(--text); }
-  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; }
-  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
-  button:disabled { opacity:.5; cursor:wait; }
-  main { max-width:780px; margin:0 auto; padding:16px 16px 120px; }
-  .msg { margin:14px 0; display:flex; flex-direction:column; }
-  .msg.user { align-items:flex-end; }
-  .bubble { max-width:85%; padding:10px 14px; border-radius:14px; white-space:pre-wrap; word-wrap:break-word; }
-  .user .bubble { background:var(--me); border:1px solid var(--line); }
-  .bot .bubble { background:var(--panel); border:1px solid var(--line); }
-  .receipt { font-size:11.5px; color:var(--dim); margin-top:4px; font-family:ui-monospace,Menlo,monospace; }
-  .receipt a { color:var(--dim); }
-  .receipt .ok { color:var(--ok); }
-  .sys { text-align:center; color:var(--dim); font-size:13px; margin:10px 0; }
-  .sys.err { color:var(--bad); }
-  form { position:fixed; bottom:0; left:0; right:0; background:linear-gradient(transparent, var(--bg) 30%); padding:18px 16px 22px; }
-  .inputrow { max-width:780px; margin:0 auto; display:flex; gap:8px; }
-  input[type=text] { flex:1; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:15px; }
-  input:focus { outline:none; border-color:var(--accent); }
-  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:14px; padding:20px; max-width:640px; width:92%; }
-  dialog::backdrop { background:rgba(0,0,0,.6); }
-  table { width:100%; border-collapse:collapse; font-size:12px; font-family:ui-monospace,Menlo,monospace; }
-  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px; }
-  th { color:var(--dim); font-weight:600; }
-  .note { font-size:12px; color:var(--dim); margin-top:10px; }
-</style>
+<title>Araknet</title>
+<link rel="icon" href="araknet-logo.jpeg" />
+<link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+
 <header>
-  <img src="araknet-logo.jpeg" alt="Araknet" />
+  <img class="logo" src="araknet-logo.jpeg" alt="Araknet logo" />
   <h1>Arak<span>net</span></h1>
   <div class="spacer"></div>
-  <span class="pill">answers left <b id="left">…</b></span>
-  <button id="topup">Top up ×10</button>
-  <button id="cashout" class="ghost">Cash out</button>
-  <button id="receipts" class="ghost">Receipts</button>
+  <span class="pill" id="counter" title="Answers left"><b id="left">…</b><span class="pill-word"> answers</span> left</span>
+  <button id="topup-btn" type="button">Top up</button>
+  <div class="menu-wrap">
+    <button id="menu-btn" class="ghost icon" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#8942;</button>
+    <div id="menu" class="menu" role="menu" hidden>
+      <button type="button" role="menuitem" data-act="new">New conversation</button>
+      <button type="button" role="menuitem" data-act="proof">Proof panel</button>
+      <button type="button" role="menuitem" data-act="cashout">Cash out</button>
+    </div>
+  </div>
 </header>
 
-<main id="chat">
-  <div class="sys">Every answer settles for a fraction of a cent over a Fiber payment channel on CKB testnet.
-  No subscription, no wallet — just answers. Top up to begin.</div>
+<main>
+  <div id="welcome">
+    <img src="araknet-logo.jpeg" alt="" />
+    <h2>Araknet</h2>
+    <p>Ask anything. No subscription.</p>
+  </div>
+  <div id="chat" role="log" aria-live="polite"></div>
 </main>
 
-<form id="form">
+<form id="composer">
   <div class="inputrow">
-    <input id="q" type="text" placeholder="Ask anything…" autocomplete="off" />
-    <button id="send">Ask</button>
+    <textarea id="q" rows="1" placeholder="Ask anything…" autocomplete="off" aria-label="Your question"></textarea>
+    <button id="send" type="submit" aria-label="Send">&#10148;</button>
   </div>
 </form>
 
-<dialog id="drawer">
-  <h3 style="margin-top:0">Receipts <span class="note">— every payment, provable: sha256(preimage) = payment hash</span></h3>
-  <div style="max-height:40vh; overflow:auto"><table id="rtable"></table></div>
-  <h3>Reconciliation</h3>
-  <div id="recon" style="font-family:ui-monospace,Menlo,monospace; font-size:12.5px; white-space:pre-wrap"></div>
-  <p class="note">Channel deltas are read from the Fiber nodes themselves — the app's ledger must match them exactly.</p>
-  <button id="close" class="ghost" style="margin-top:10px">Close</button>
+<!-- Top-up sheet -->
+<dialog id="topup-sheet" aria-labelledby="topup-title">
+  <h3 id="topup-title">Top up answers</h3>
+  <p class="dim">Pick a pack. Your balance never expires.</p>
+  <div class="packs">
+    <button type="button" class="pack" data-answers="10"><b>10</b><span>answers</span></button>
+    <button type="button" class="pack" data-answers="25"><b>25</b><span>answers</span></button>
+    <button type="button" class="pack" data-answers="50"><b>50</b><span>answers</span></button>
+  </div>
+  <p class="fineprint">demo: fiat payment simulated</p>
+  <div class="dialog-actions">
+    <button type="button" class="ghost" data-close>Close</button>
+  </div>
 </dialog>
 
-<script>
-  const $ = (id) => document.getElementById(id);
-  const userId = localStorage.araknetUser ??= "u_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const sessionId = userId + "." + Date.now().toString(36);
-  let messageN = 0;
+<!-- Cash-out confirm -->
+<dialog id="cashout-dialog" aria-labelledby="cashout-title">
+  <h3 id="cashout-title">Cash out</h3>
+  <p id="cashout-text"></p>
+  <div class="dialog-actions" id="cashout-actions">
+    <button type="button" class="ghost" data-close>Cancel</button>
+    <button type="button" id="cashout-confirm">Return answers</button>
+  </div>
+</dialog>
 
-  async function api(path, body) {
-    const res = await fetch(path, body
-      ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
-      : undefined);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) { const e = new Error(data.error?.message || `HTTP ${res.status}`); e.cls = data.error?.class; throw e; }
-    return data;
-  }
-  const setLeft = (n) => { $("left").textContent = n; };
-  function sys(text, err) { const d = document.createElement("div"); d.className = "sys" + (err ? " err" : ""); d.textContent = text; $("chat").appendChild(d); d.scrollIntoView(); }
-  function bubble(kind, text) {
-    const m = document.createElement("div"); m.className = "msg " + kind;
-    const b = document.createElement("div"); b.className = "bubble"; b.textContent = text;
-    m.appendChild(b); $("chat").appendChild(m); b.scrollIntoView({ block: "end" });
-    return m;
-  }
+<!-- Proof panel: the only place technical payment language appears -->
+<dialog id="proof" class="sheet-right" aria-labelledby="proof-title">
+  <div class="proof-head">
+    <h3 id="proof-title">Proof</h3>
+    <button type="button" class="ghost icon" data-close aria-label="Close">&#10005;</button>
+  </div>
+  <p class="dim">Every answer's receipt proves itself — sha256(preimage) equals the
+  payment hash locked on the payee node.</p>
 
-  $("form").onsubmit = async (ev) => {
-    ev.preventDefault();
-    const question = $("q").value.trim();
-    if (!question) return;
-    $("q").value = ""; $("send").disabled = true;
-    bubble("user", question);
-    const holder = bubble("bot", "…");
-    try {
-      const r = await api("/api/ask", { userId, sessionId, messageN: ++messageN, question });
-      holder.querySelector(".bubble").textContent = r.answer;
-      const rec = document.createElement("div");
-      rec.className = "receipt";
-      rec.innerHTML = `<span class="ok">settled</span> ${Number(r.receipt.amountShannons).toLocaleString()} shannons · ${r.receipt.latencyMs} ms · ` +
-        `hash ${r.receipt.paymentHash.slice(0, 14)}…`;
-      holder.appendChild(rec);
-      setLeft(r.answersLeft);
-    } catch (e) {
-      holder.remove();
-      sys(e.cls === "refusal" ? "Out of answers — top up to continue." : "Answer failed: " + e.message, true);
-      if (e.cls !== "refusal") messageN--; // refusals consumed nothing; settled-failure slots stay burned until retried
-    } finally { $("send").disabled = false; }
-  };
+  <h4>Receipts <span class="dim small">(click a value to copy it)</span></h4>
+  <div class="table-wrap">
+    <table id="rtable">
+      <thead><tr><th>role</th><th>amount (shannons)</th><th>status</th><th>payment hash</th><th>preimage</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
 
-  $("topup").onclick = async () => {
-    try {
-      const r = await api("/api/topup", { userId, answers: 10 });
-      setLeft(r.answersLeft);
-      sys("Topped up 10 answers (fiat leg simulated — settlement is real testnet CKB).");
-    } catch (e) { sys("Top-up failed: " + e.message, true); }
-  };
+  <h4>Reconciliation</h4>
+  <div id="recon"></div>
+  <p class="dim small">Channel deltas are read from the Fiber nodes themselves — the
+  app's own ledger must match them exactly.</p>
+</dialog>
 
-  $("cashout").onclick = async () => {
-    try {
-      const r = await api("/api/cashout", { userId });
-      setLeft(0);
-      sys(`Cashed out: ${Number(r.refundedShannons).toLocaleString()} shannons refunded over the channel (hash ${r.receipt.paymentHash.slice(0, 14)}…).`);
-    } catch (e) { sys(e.cls === "refusal" ? "Nothing to refund." : "Cash-out failed: " + e.message, true); }
-  };
+<div id="toast" role="status"></div>
 
-  $("receipts").onclick = async () => {
-    try {
-      const [{ receipts }, recon] = await Promise.all([api("/api/receipts?userId=" + userId), api("/api/reconcile")]);
-      $("rtable").innerHTML = "<tr><th>role</th><th>amount</th><th>status</th><th>payment hash</th><th>preimage</th></tr>" +
-        receipts.map((r) => `<tr><td>${r.role}</td><td>${Number(r.amount_shannons).toLocaleString()}</td><td>${r.status}</td>` +
-          `<td title="${r.payment_hash ?? ""}">${(r.payment_hash ?? "—").slice(0, 18)}…</td><td title="${r.preimage ?? ""}">${(r.preimage ?? "—").slice(0, 18)}…</td></tr>`).join("");
-      $("recon").textContent =
-        `user spend        ${recon.userSpend} shannons\n` +
-        `service receipts  ${recon.serviceReceipts}\n` +
-        `reseller receipts ${recon.resellerReceipts}\n` +
-        `refunds           ${recon.refunds}\n` +
-        `channel deltas    ${JSON.stringify(recon.channelDeltas)}\n` +
-        `BALANCED          ${recon.balanced ? "✔ yes" : "✘ no"}`;
-      $("drawer").showModal();
-    } catch (e) { sys("Could not load receipts: " + e.message, true); }
-  };
-  $("close").onclick = () => $("drawer").close();
-
-  api("/api/balance/" + userId).then((b) => setLeft(b.answersLeft)).catch(() => setLeft("?"));
-</script>
+<script src="app.js"></script>
 </body>
 </html>
