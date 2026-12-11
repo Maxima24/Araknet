@@ -26,6 +26,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   ref,
 ) {
   const taRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const busy = useAppStore((s) => s.busy);
   const showToast = useAppStore((s) => s.showToast);
 
@@ -34,6 +35,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (!ta) return;
     ta.style.height = "auto";
     ta.style.height = Math.min(ta.scrollHeight, 190) + "px";
+    // the send key breathes only while there is really something to send
+    formRef.current?.setAttribute("data-hastext", String(Boolean(ta.value.trim())));
   }
 
   useImperativeHandle(ref, () => ({
@@ -73,6 +76,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
 
   return (
     <form
+      ref={formRef}
       className="composer"
       onSubmit={(ev) => {
         ev.preventDefault();

@@ -102,20 +102,23 @@ function inline(text: string): React.ReactNode {
 
 export function AnswerMarkdown({ text }: { text: string }) {
   const blocks = parse(text);
+  /* Inside a freshly settled answer (.reveal) the blocks cascade in with a
+     40ms stagger; reduced-motion renders them instantly. */
+  const d = (i: number) => ({ "--d": `${Math.min(i, 12) * 40}ms` }) as React.CSSProperties;
   return (
     <div className="md">
       {blocks.map((b, i) => {
         switch (b.kind) {
           case "h":
             return (
-              <div className="md-h" key={i}>
+              <div className="md-h mdblk" style={d(i)} key={i}>
                 <span className="bar" />
                 {inline(b.text)}
               </div>
             );
           case "ol":
             return (
-              <ol className="md-ol" key={i}>
+              <ol className="md-ol mdblk" style={d(i)} key={i}>
                 {b.items.map((item, j) => (
                   <li key={j}>
                     <span className="num">{j + 1}</span>
@@ -126,7 +129,7 @@ export function AnswerMarkdown({ text }: { text: string }) {
             );
           case "ul":
             return (
-              <ul className="md-ul" key={i}>
+              <ul className="md-ul mdblk" style={d(i)} key={i}>
                 {b.items.map((item, j) => (
                   <li key={j}>
                     <span className="check">
@@ -139,12 +142,16 @@ export function AnswerMarkdown({ text }: { text: string }) {
             );
           case "code":
             return (
-              <pre className="md-code" key={i}>
+              <pre className="md-code mdblk" style={d(i)} key={i}>
                 {b.text}
               </pre>
             );
           default:
-            return <p key={i}>{inline(b.text)}</p>;
+            return (
+              <p className="mdblk" style={d(i)} key={i}>
+                {inline(b.text)}
+              </p>
+            );
         }
       })}
     </div>

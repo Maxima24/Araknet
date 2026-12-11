@@ -19,9 +19,13 @@ export function PackCards() {
   const [checkout, setCheckout] = useState<number | null>(null);
   return (
     <>
-      <div className="packs">
-        {PACKS.map(([n, blurb]) => (
-          <article className="pack" key={n}>
+      <div className="monoliths">
+        {PACKS.map(([n, blurb], i) => (
+          <article
+            className={i === 1 ? "monolith featured rev" : "monolith rev"}
+            style={{ "--rd": `${i * 110}ms` } as React.CSSProperties}
+            key={n}
+          >
             <span className="tiny">PREPAID ANSWERS</span>
             <div className="qty">{n}</div>
             <div>answers</div>

@@ -417,7 +417,11 @@ function TurnView({
                   </button>
                 </div>
                 {turn.receipt && (
-                  <button type="button" className="verifiedtag" onClick={onDetails}>
+                  <button
+                    type="button"
+                    className={cn("verifiedtag", turn.reveal && "fresh")}
+                    onClick={onDetails}
+                  >
                     <ShieldCheck /> Verified response
                     {turn.settledAt && (
                       <>

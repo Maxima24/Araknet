@@ -171,13 +171,15 @@ export function AdminConsole() {
           the admin token.
         </p>
 
-        <div className="stats">
+        <div className="instruments">
           {(["paymaster", "service", "reseller"] as const).map((n) => (
-            <div className="stat" key={n}>
-              <span className="muted capitalize">{n} node</span>
-              <strong className={cn("text-[25px]", nodes?.[n] ? "status" : "statusbad")}>
+            <div className="instrument" key={n}>
+              {/* the pulse reflects the live /api/health reading, nothing else */}
+              {!health.isLoading && <span className={cn("pulse", nodes?.[n] ? "ok" : "bad")} />}
+              <span className="iname">{n} node</span>
+              <div className={cn("istate", nodes?.[n] ? "status" : "statusbad")}>
                 {nodeState(nodes?.[n])}
-              </strong>
+              </div>
             </div>
           ))}
         </div>

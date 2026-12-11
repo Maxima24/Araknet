@@ -94,8 +94,22 @@ em {
   font-weight: 600;
   letter-spacing: 0.01em;
 }
+.btn {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease,
+    border-color 0.25s ease;
+}
 .btn:hover {
   background: #a91d35;
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 30px #c51f3945,
+    inset 0 0 18px #ffffff10;
+}
+.btn:active {
+  transform: translateY(0);
 }
 .btn:disabled {
   opacity: 0.55;
@@ -116,9 +130,20 @@ em {
   justify-content: space-between;
   align-items: center;
   gap: 30px;
-  padding: 24px 6%;
-  position: relative;
-  z-index: 2;
+  padding: 22px 6%;
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  border-bottom: 1px solid transparent;
+  transition:
+    background 0.35s ease,
+    border-color 0.35s ease,
+    backdrop-filter 0.35s ease;
+}
+.nav.scrolled {
+  background: #0c080ac9;
+  backdrop-filter: blur(14px);
+  border-bottom-color: #2a181c;
 }
 .navlinks {
   display: flex;
@@ -143,8 +168,9 @@ em {
   margin: auto;
 }
 .hero {
-  min-height: 780px;
-  min-height: 100svh;
+  /* fills the first screen, but stays cinematic (not stretched) on very tall viewports */
+  min-height: 700px;
+  min-height: clamp(700px, 100svh - 86px, 1100px);
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -159,6 +185,14 @@ em {
   height: 85%;
   background: url("/araknet-hero.jpg") center/contain no-repeat;
   mask-image: radial-gradient(ellipse at center, #000 52%, transparent 78%);
+  transform: translateY(var(--par1, 0px));
+  will-change: transform;
+}
+.hero:after {
+  transform: translateY(var(--par2, 0px));
+}
+.hero .hero-content {
+  transform: translateY(var(--par3, 0px));
 }
 .hero:after,
 .newchat:after {
@@ -840,8 +874,19 @@ em {
   height: 17px;
   color: #e5485f;
 }
+.chip {
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
 .chip:hover {
   border-color: var(--color-rose);
+  transform: translateY(-3px) rotate(-1.2deg);
+  box-shadow: 0 10px 30px #c51f3926;
+}
+.chip:nth-child(even):hover {
+  transform: translateY(-3px) rotate(1.2deg);
 }
 
 /* ============ conversation (screen 04) ============ */
@@ -1311,6 +1356,10 @@ th {
   font: 44px/1.4 var(--font-serif);
   display: block;
 }
+.stat > span {
+  display: block;
+  margin-bottom: 6px;
+}
 .modalback {
   position: fixed;
   inset: 0;
@@ -1464,6 +1513,815 @@ th {
 }
 .copyable:hover {
   color: var(--color-rose);
+}
+
+/* ============ elevation: cinematic scenes ============ */
+/* Reveals are progressive enhancement: .motion is added by the observer
+   hook, so without JS (or with reduced motion) everything is simply there. */
+.rev {
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s ease;
+}
+.motion .rev {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.motion .rev.inview {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion .rev {
+    opacity: 1;
+    transform: none;
+  }
+}
+.secnum {
+  position: absolute;
+  bottom: 26px;
+  right: 6%;
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #c6a9b2;
+}
+
+/* 02 — manifesto spread */
+.manifesto {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 7%;
+  align-items: start;
+}
+.manifesto h2 {
+  font-size: clamp(44px, 5.6vw, 90px);
+}
+.mnotes {
+  border-top: 1px solid var(--color-line);
+  margin-top: 26px;
+}
+.mnote {
+  display: flex;
+  gap: 24px;
+  align-items: baseline;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.mnote .mn {
+  font-family: var(--font-serif);
+  color: #bd3f54;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  flex-shrink: 0;
+}
+.mnote p {
+  margin: 0;
+  font-size: 17px;
+  max-width: none;
+  flex: 1;
+}
+.mnote b {
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.mnote .okmark,
+.mnote .dash {
+  margin-left: auto;
+  padding-left: 14px;
+}
+.mnote .dash {
+  color: #6d5a60;
+}
+
+/* 03 — framed live vignette */
+.vignette {
+  position: relative;
+  isolation: isolate;
+  padding: 26px;
+  border-radius: 24px;
+  overflow: hidden;
+}
+.vignette .webbg {
+  opacity: 0.5;
+}
+.vignette .demo {
+  position: relative;
+  border-color: #6d2334;
+  box-shadow:
+    0 40px 120px #000c,
+    0 0 80px #c51f391f;
+}
+
+/* 04 — steps on a thread of silk */
+.threadsteps {
+  position: relative;
+  max-width: 660px;
+  margin: 58px 0 6px 8px;
+}
+.threadsteps:before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 24px;
+  left: 14px;
+  width: 1px;
+  background: linear-gradient(#b7304600, #b73046 12%, #b73046 88%, #b7304600);
+}
+.tstep {
+  position: relative;
+  padding: 0 0 52px 60px;
+}
+.tstep:last-child {
+  padding-bottom: 0;
+}
+.tstep .node {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  border: 1.5px solid #e5485f;
+  background: #1b0d11;
+  color: #f1a7b2;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  box-shadow: 0 0 20px #c51f3966;
+}
+.tstep h3 {
+  font-family: var(--font-serif);
+  font-size: 29px;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+  font-weight: 400;
+}
+.tstep p {
+  margin: 0;
+}
+
+/* 05 — glass monoliths */
+.monoliths {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 26px;
+  align-items: end;
+  margin-top: 58px;
+}
+.monolith {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  min-height: 390px;
+  border: 1px solid #3f2a33;
+  border-radius: 18px;
+  padding: 42px 36px 34px;
+  background: linear-gradient(180deg, #170e13, #0d080b);
+}
+.monolith .qty {
+  font: 92px/0.9 var(--font-serif);
+  letter-spacing: -0.055em;
+  margin: 28px 0 6px;
+}
+.monolith p {
+  font-size: 14px;
+  color: var(--color-muted);
+  margin: 14px 0 26px;
+}
+.monolith .btn {
+  margin-top: auto;
+  width: 100%;
+}
+.monolith.featured {
+  min-height: 430px;
+  transform: translateY(-18px);
+  border-color: #a04253;
+  background:
+    radial-gradient(ellipse at 50% 0%, #3c1220, transparent 62%),
+    linear-gradient(180deg, #190e14, #0e090c);
+  box-shadow:
+    0 0 70px #c51f3929,
+    inset 0 0 50px #c51f390d;
+}
+
+/* 06 — full-bleed web with technical captions */
+.behindscene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 620px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.behindscene .webwrap {
+  position: absolute;
+  inset: -8%;
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.85;
+}
+.behindscene .webwrap svg {
+  width: min(900px, 100%);
+  height: 100%;
+}
+.behindscene p {
+  margin-left: auto;
+  margin-right: auto;
+}
+.caption {
+  position: absolute;
+  font-size: 10.5px;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: #b18a95;
+  white-space: nowrap;
+}
+.caption i {
+  color: #e5485f;
+  font-style: normal;
+  margin-right: 9px;
+}
+
+/* 07 — closing scene */
+.closingscene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 90px 6% 150px;
+  background: radial-gradient(ellipse at 50% 45%, #3a101e66, transparent 62%);
+}
+.closingscene .composer {
+  width: min(680px, 100%);
+  margin-top: 36px;
+  text-align: left;
+}
+
+/* ambient corner web on app pages */
+.page {
+  isolation: isolate;
+}
+.webcorner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 460px;
+  height: 340px;
+  z-index: -1;
+  opacity: 0.6;
+  pointer-events: none;
+  mask-image: linear-gradient(215deg, #000 25%, transparent 72%);
+}
+
+/* receipts — the vault */
+.seal {
+  position: relative;
+  width: 196px;
+  height: 196px;
+  margin: 18px auto 10px;
+  border-radius: 50%;
+  border: 1.5px solid;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.seal:after {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border-radius: 50%;
+  border: 1px dashed #ffffff17;
+}
+.seal.ok {
+  border-color: #3fcf8077;
+  color: #9fe8bc;
+  box-shadow:
+    0 0 70px #3fcf8022,
+    inset 0 0 45px #3fcf8011;
+}
+.seal.bad {
+  border-color: #e5485f99;
+  color: #f0a9b4;
+  box-shadow: 0 0 70px #c51f3933;
+}
+.seal .tick {
+  display: block;
+  font-size: 30px;
+  margin-bottom: 2px;
+}
+.seal .big {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 25px;
+  letter-spacing: 0.01em;
+}
+.ledger {
+  margin-top: 10px;
+}
+.ledgerline {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 18px;
+  padding: 15px 2px;
+  border-bottom: 1px solid #241419;
+}
+.ledgerline span {
+  color: var(--color-muted);
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.ledgerline b {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 25px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+}
+
+/* activity — the statement */
+.statement {
+  margin-top: 28px;
+  border-top: 1px solid var(--color-line);
+}
+.stmtrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 21px 4px;
+  border-bottom: 1px solid #241419;
+}
+.stmtrow .ev {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.stmtrow .dt {
+  color: var(--color-muted);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.stmtrow .chg {
+  font-family: var(--font-serif);
+  font-size: 23px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.chg-minus {
+  color: #e5768a;
+}
+.chg-plus {
+  color: #b1d2b8;
+}
+
+/* chats — editorial list */
+.chatlist {
+  margin-top: 32px;
+  border-top: 1px solid var(--color-line);
+}
+.chatrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #241419;
+  padding: 26px 4px;
+  text-align: left;
+}
+.chatrow .cl-title {
+  font-family: var(--font-serif);
+  font-size: clamp(22px, 2.1vw, 30px);
+  letter-spacing: -0.02em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chatrow:hover .cl-title {
+  color: #e34a60;
+}
+.cl-meta {
+  color: var(--color-muted);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* settings — quiet column */
+.quiet {
+  max-width: 640px;
+}
+.quietrow {
+  padding: 32px 0;
+  border-bottom: 1px solid #241419;
+}
+.quietrow h3 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+}
+
+/* admin — instruments */
+.instruments {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin: 24px 0;
+}
+.instrument {
+  position: relative;
+  border: 1px solid #2f1c21;
+  border-radius: 16px;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #26101788, transparent 70%),
+    #130b0e;
+}
+.instrument .iname {
+  font-size: 11px;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: #a08a90;
+}
+.instrument .istate {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  margin-top: 8px;
+}
+.pulse {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.pulse.ok {
+  background: #3fcf80;
+  box-shadow: 0 0 12px #3fcf80aa;
+  animation: pulsebeat 2.2s ease-in-out infinite;
+}
+.pulse.bad {
+  background: #e5485f;
+  box-shadow: 0 0 12px #e5485faa;
+}
+@keyframes pulsebeat {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .manifesto {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+  .monoliths {
+    gap: 14px;
+    align-items: stretch;
+  }
+  .monolith {
+    min-height: 0;
+    padding: 30px 24px;
+  }
+  .monolith.featured {
+    transform: none;
+    min-height: 0;
+  }
+  .monolith .qty {
+    font-size: 64px;
+  }
+  .webcorner {
+    width: 300px;
+    height: 230px;
+  }
+}
+@media (max-width: 620px) {
+  .monoliths {
+    grid-template-columns: 1fr;
+  }
+  .threadsteps {
+    margin-left: 0;
+  }
+  .tstep {
+    padding-left: 48px;
+  }
+  .seal {
+    width: 156px;
+    height: 156px;
+  }
+  .seal .big {
+    font-size: 20px;
+  }
+  .ledgerline b {
+    font-size: 19px;
+  }
+  .stmtrow .ev {
+    font-size: 17px;
+  }
+  .stmtrow .chg {
+    font-size: 18px;
+  }
+  .chatrow .cl-title {
+    font-size: 19px;
+  }
+  .instruments {
+    grid-template-columns: 1fr;
+  }
+  .caption,
+  .secnum {
+    display: none;
+  }
+  .behindscene {
+    min-height: 460px;
+  }
+}
+
+/* ============ peak layer: motion, micro-interaction, state theater ============ */
+
+/* type craft */
+h1,
+h2,
+.page h1,
+.section h2 {
+  text-wrap: balance;
+  hanging-punctuation: first;
+}
+.mnote,
+.ledgerline,
+.stmtrow,
+.chatrow,
+.quietrow {
+  border-bottom: 1px solid;
+  border-image: linear-gradient(90deg, transparent, #36262b 9%, #36262b 91%, transparent) 1;
+}
+
+/* staggered reveal: --rd set inline per element */
+.rev {
+  transition-delay: var(--rd, 0s);
+}
+
+/* the silk thread draws itself with scroll */
+.threadsteps:before {
+  display: none;
+}
+.silk {
+  position: absolute;
+  top: 6px;
+  bottom: 24px;
+  left: 14px;
+  width: 1px;
+  background: linear-gradient(#b7304600, #b73046 12%, #b73046 88%, #b7304600);
+  transform-origin: top;
+  transform: scaleY(var(--silk, 1));
+  transition: transform 0.2s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .silk {
+    transform: none;
+  }
+}
+
+/* fixed landing section counter */
+.pagecount {
+  position: fixed;
+  bottom: 26px;
+  right: 4%;
+  z-index: 6;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #c6a9b2;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.pagecount b {
+  color: #e34a60;
+  font-weight: 400;
+}
+
+/* send key breathes when there is something to send */
+.composer[data-hastext="true"] .send {
+  animation: sendglow 2.1s ease-in-out infinite;
+}
+@keyframes sendglow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 #e62e4d00;
+  }
+  50% {
+    box-shadow: 0 0 26px #e62e4d7a;
+  }
+}
+
+/* monolith edge-light sweep */
+.monolith,
+.pack {
+  overflow: hidden;
+}
+.monolith:before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -30%;
+  width: 42%;
+  background: linear-gradient(100deg, transparent, #ff5a7416, transparent);
+  transform: translateX(-130%) skewX(-12deg);
+  transition: transform 0.9s ease;
+  pointer-events: none;
+}
+.monolith:hover:before {
+  transform: translateX(430%) skewX(-12deg);
+}
+.monolith {
+  transition:
+    transform 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+.monolith:hover {
+  border-color: #a04253;
+  box-shadow: 0 24px 70px #00000080;
+}
+.monolith:not(.featured):hover {
+  transform: translateY(-6px);
+}
+.monolith.featured:hover {
+  transform: translateY(-24px);
+}
+
+/* answers-left numeral pops when the real balance changes */
+.numpop {
+  display: inline-block;
+  animation: numpop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+@keyframes numpop {
+  0% {
+    transform: scale(1.35);
+    color: #ff5a74;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* verified chip settles once, when the answer actually settles */
+.verifiedtag.fresh {
+  animation: settlein 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  animation-delay: 0.25s;
+}
+@keyframes settlein {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* web nodes twinkle on slow, offset phases */
+.twinkle {
+  animation: twinkle 5.2s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* answer markdown cascades in after settlement */
+.reveal .mdblk {
+  animation: reveal 0.4s ease-out both;
+  animation-delay: var(--d, 0s);
+}
+
+/* route transitions: a quiet fade-rise on every app page */
+.routefade {
+  animation: routefade 0.18s ease-out;
+}
+@keyframes routefade {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* glass skeleton: shimmer hairlines for real loading states only */
+.skel {
+  display: grid;
+  gap: 16px;
+  padding: 10px 0;
+}
+.skelrow {
+  height: 15px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #22141a 25%, #35202866 50%, #22141a 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+.skelrow:nth-child(2) {
+  width: 82%;
+}
+.skelrow:nth-child(3) {
+  width: 64%;
+}
+@keyframes shimmer {
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skelrow {
+    background: #22141a;
+  }
+}
+
+/* empty states: the spider keeps you company */
+.emptystate {
+  text-align: center;
+  padding: 44px 16px;
+}
+.emptystate svg {
+  width: 44px;
+  height: 46px;
+  opacity: 0.8;
+  margin: 0 auto;
+}
+.emptystate .line {
+  font-family: var(--font-serif);
+  font-size: 23px;
+  letter-spacing: -0.02em;
+  margin-top: 14px;
+}
+.emptystate .sub {
+  color: var(--color-muted);
+  font-size: 13.5px;
+  margin-top: 6px;
+}
+
+/* roundbtn + iconbtn micro-lift */
+.roundbtn,
+.iconbtn,
+.smallbtn,
+.send {
+  transition:
+    transform 0.22s ease,
+    background 0.22s ease,
+    box-shadow 0.22s ease,
+    color 0.22s ease,
+    border-color 0.22s ease;
+}
+.roundbtn:hover,
+.iconbtn:hover {
+  transform: translateY(-1px);
+}
+.send:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px #c51f3959;
 }
 
 /* ============ responsive ============ */

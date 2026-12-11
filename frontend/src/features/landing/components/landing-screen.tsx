@@ -1,22 +1,47 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Send } from "lucide-react";
 import { SpiderMark } from "@/components/ui/spider-mark";
 import { WebArt } from "@/components/ui/web-art";
+import { WebBg } from "@/components/ui/web-bg";
 import { Toast } from "@/components/ui/toast";
+import { useHeroMotion, useReveals, useSectionCounter, useSilk } from "@/components/ui/motion";
 import { PackCards } from "@/features/account/components/pack-cards";
 import { useBalance } from "@/features/account/hooks";
 import { getUserId, stashDraft } from "@/features/chat/session";
 
-/* The landing page — all seven sections of screen 01. A question typed here
-   rides along to /chat as a draft; nothing is spent from this page. */
+/* The landing page — seven numbered scenes. A question typed here rides
+   along to /chat as a draft; nothing is spent from this page. */
 export function LandingScreen() {
+  const rootRef = useRef<HTMLElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const [sec, setSec] = useState(1);
+
+  useReveals(rootRef);
+  useHeroMotion(heroRef, navRef);
+  useSectionCounter(
+    rootRef,
+    useCallback((n: number) => setSec(n), []),
+  );
+
   return (
-    <main className="landing">
-      <Hero />
+    <main className="landing" ref={rootRef}>
+      <nav className="nav" ref={navRef}>
+        <Brand />
+        <div className="navlinks">
+          <a href="#experience">EXPERIENCE</a>
+          <a href="#how">HOW IT WORKS</a>
+          <a href="#packs">ANSWER PACKS</a>
+        </div>
+        <Link className="btn navcta" href="/chat">
+          Start asking ↗
+        </Link>
+      </nav>
+      <Hero heroRef={heroRef} />
       <WhySection />
       <ExperienceSection />
       <HowSection />
@@ -30,6 +55,9 @@ export function LandingScreen() {
           Operator console ↗
         </Link>
       </footer>
+      <div className="pagecount" aria-hidden="true">
+        <b>{String(sec).padStart(2, "0")}</b> / 07
+      </div>
       <Toast />
     </main>
   );
@@ -48,6 +76,7 @@ function Brand() {
 function LandingComposer() {
   const router = useRouter();
   const taRef = useRef<HTMLTextAreaElement>(null);
+  const [hasText, setHasText] = useState(false);
 
   function submit() {
     const q = taRef.current?.value.trim();
@@ -59,12 +88,19 @@ function LandingComposer() {
   return (
     <form
       className="composer"
+      data-hastext={hasText}
       onSubmit={(ev) => {
         ev.preventDefault();
         submit();
       }}
     >
-      <textarea ref={taRef} rows={2} placeholder="Ask Araknet anything…" aria-label="Your question" />
+      <textarea
+        ref={taRef}
+        rows={2}
+        placeholder="Ask Araknet anything…"
+        aria-label="Your question"
+        onInput={() => setHasText(Boolean(taRef.current?.value.trim()))}
+      />
       <div className="composerfoot">
         <span className="muted text-[12px]">Your curiosity, your pace.</span>
         <button className="send" type="submit" aria-label="Send question">
@@ -75,21 +111,10 @@ function LandingComposer() {
   );
 }
 
-function Hero() {
+function Hero({ heroRef }: { heroRef: React.RefObject<HTMLElement | null> }) {
   return (
-    <section className="hero">
+    <section className="hero" data-sec="1" ref={heroRef}>
       <div className="heroart" aria-hidden="true" />
-      <nav className="nav">
-        <Brand />
-        <div className="navlinks">
-          <a href="#experience">EXPERIENCE</a>
-          <a href="#how">HOW IT WORKS</a>
-          <a href="#packs">ANSWER PACKS</a>
-        </div>
-        <Link className="btn navcta" href="/chat">
-          Start asking ↗
-        </Link>
-      </nav>
       <div className="hero-content">
         <div className="tiny">✳ &nbsp; A new way to think</div>
         <h1>
@@ -110,38 +135,49 @@ function Hero() {
       </div>
       <div className="hero-foot">
         <span>Ask anything &nbsp; · &nbsp; Pay per thought</span>
-        <span>01 / 07</span>
       </div>
     </section>
   );
 }
 
+/* 02 — the manifesto spread */
 function WhySection() {
   return (
-    <section className="section split">
-      <div>
-        <div className="tiny">02 / A different way</div>
-        <h2>
-          Why pay for what
-          <br />
-          you <em>don&rsquo;t use?</em>
-        </h2>
-        <p>
-          Curiosity doesn&rsquo;t follow a billing cycle. Araknet gives you prepaid answers to use
-          whenever inspiration strikes.
-        </p>
-      </div>
-      <div className="contrast">
-        <div className="muted">
-          Monthly commitments <span className="float-right">—</span>
-        </div>
-        <div className="muted">
-          Account tiers <span className="float-right">—</span>
-        </div>
+    <section className="section" id="why" data-sec="2">
+      <div className="manifesto">
         <div>
-          <b>Answers, on your terms.</b> <span className="float-right okmark">✓</span>
+          <div className="tiny rev">02 / A different way</div>
+          <h2 className="rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
+            Why pay for what
+            <br />
+            you <em>don&rsquo;t use?</em>
+          </h2>
+          <p className="rev" style={{ "--rd": "180ms" } as React.CSSProperties}>
+            Curiosity doesn&rsquo;t follow a billing cycle. Araknet gives you prepaid answers to use
+            whenever inspiration strikes.
+          </p>
+        </div>
+        <div className="mnotes">
+          <div className="mnote rev" style={{ "--rd": "240ms" } as React.CSSProperties}>
+            <span className="mn">No. 01</span>
+            <p className="muted">Monthly commitments</p>
+            <span className="dash">—</span>
+          </div>
+          <div className="mnote rev" style={{ "--rd": "330ms" } as React.CSSProperties}>
+            <span className="mn">No. 02</span>
+            <p className="muted">Account tiers</p>
+            <span className="dash">—</span>
+          </div>
+          <div className="mnote rev" style={{ "--rd": "420ms" } as React.CSSProperties}>
+            <span className="mn">No. 03</span>
+            <p>
+              <b>Answers, on your terms.</b>
+            </p>
+            <span className="okmark">✓</span>
+          </div>
         </div>
       </div>
+      <div className="secnum">02 / 07</div>
     </section>
   );
 }
@@ -153,116 +189,154 @@ function DemoBalance() {
   return <span className="tiny">{data?.answersLeft ?? "…"} answers left</span>;
 }
 
+/* 03 — the live vignette: the real product, miniature, on a web backdrop */
 function ExperienceSection() {
   return (
-    <section className="section split" id="experience">
+    <section className="section split" id="experience" data-sec="3">
       <div>
-        <div className="tiny">03 / The experience</div>
-        <h2>
+        <div className="tiny rev">03 / The experience</div>
+        <h2 className="rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
           Curiosity has
           <br />a <em>new home.</em>
         </h2>
-        <p>From quick questions to complex ideas, Araknet makes thinking feel effortless.</p>
-        <Link href="/chat" className="btn mt-[25px]">
+        <p className="rev" style={{ "--rd": "180ms" } as React.CSSProperties}>
+          From quick questions to complex ideas, Araknet makes thinking feel effortless.
+        </p>
+        <Link href="/chat" className="btn mt-[25px] rev" style={{ "--rd": "260ms" } as React.CSSProperties}>
           Explore the workspace ↗
         </Link>
       </div>
-      <div className="demo">
-        <div className="flex items-center justify-between">
-          <span className="brand">
-            <SpiderMark /> Araknet
-          </span>
-          <DemoBalance />
+      <div className="vignette rev" style={{ "--rd": "200ms" } as React.CSSProperties}>
+        <WebBg />
+        <div className="demo">
+          <div className="flex items-center justify-between">
+            <span className="brand">
+              <SpiderMark /> Araknet
+            </span>
+            <DemoBalance />
+          </div>
+          <div className="userq">How do I make a great idea real?</div>
+          <div className="demo-answer">
+            <p>
+              Start small. Define the problem, create a simple version of your idea, and learn from
+              the people who use it.
+            </p>
+          </div>
+          <LandingComposer />
         </div>
-        <div className="userq">How do I make a great idea real?</div>
-        <div className="demo-answer">
-          <p>
-            Start small. Define the problem, create a simple version of your idea, and learn from the
-            people who use it.
-          </p>
-        </div>
-        <LandingComposer />
       </div>
+      <div className="secnum">03 / 07</div>
     </section>
   );
 }
 
 const STEPS = [
-  ["01", "Get answers", "Choose a prepaid pack that suits you."],
-  ["02", "Ask anything", "Open a conversation and follow your curiosity."],
-  ["03", "Keep exploring", "Use your remaining answers whenever you need them."],
+  ["1", "Get answers", "Choose a prepaid pack that suits you."],
+  ["2", "Ask anything", "Open a conversation and follow your curiosity."],
+  ["3", "Keep exploring", "Use your remaining answers whenever you need them."],
 ] as const;
 
+/* 04 — three steps hanging on one thread of silk */
 function HowSection() {
+  const threadRef = useRef<HTMLDivElement>(null);
+  useSilk(threadRef);
   return (
-    <section className="section" id="how">
-      <div className="tiny">04 / Made simple</div>
-      <h2>
+    <section className="section" id="how" data-sec="4">
+      <div className="tiny rev">04 / Made simple</div>
+      <h2 className="rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
         Ask. Answer. <em>Repeat.</em>
       </h2>
-      <div className="steps">
-        {STEPS.map(([n, h, p]) => (
-          <div className="step" key={n}>
-            <span className="n">{n}</span>
+      <div className="threadsteps" ref={threadRef}>
+        <div className="silk" aria-hidden="true" />
+        {STEPS.map(([n, h, p], i) => (
+          <div className="tstep rev" key={n} style={{ "--rd": `${120 + i * 110}ms` } as React.CSSProperties}>
+            <span className="node">{n}</span>
             <h3>{h}</h3>
             <p>{p}</p>
           </div>
         ))}
       </div>
+      <div className="secnum">04 / 07</div>
     </section>
   );
 }
 
+/* 05 — the monoliths */
 function PacksSection() {
   return (
-    <section className="section" id="packs">
-      <div className="tiny">05 / Your pace</div>
-      <h2>
+    <section className="section" id="packs" data-sec="5">
+      <div className="tiny rev">05 / Your pace</div>
+      <h2 className="rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
         Your curiosity.
         <br />
         <em>Your budget.</em>
       </h2>
-      <p>One experience. Different pack sizes. No recurring payment.</p>
+      <p className="rev" style={{ "--rd": "180ms" } as React.CSSProperties}>
+        One experience. Different pack sizes. No recurring payment.
+      </p>
       <PackCards />
       <p className="mt-[18px] text-[12px]">demo: fiat payment simulated</p>
+      <div className="secnum">05 / 07</div>
     </section>
   );
 }
 
+/* 06 — the machinery, framed as art */
 function BehindSection() {
   return (
-    <section className="section split">
-      <div className="webart">
+    <section className="section behindscene" id="behind" data-sec="6">
+      <div className="webwrap" aria-hidden="true">
         <WebArt />
       </div>
-      <div>
-        <div className="tiny">06 / Behind the experience</div>
-        <h2>
-          Complex underneath.
-          <br />
-          <em>Simple by nature.</em>
-        </h2>
-        <p>
-          Every successful answer is backed by a receipt. If something fails, your answer balance stays
-          intact.
-        </p>
-        <Link className="prooflink mt-6 inline-block" href="/receipts">
-          Explore the technical demo ↗
-        </Link>
-      </div>
+      <div className="tiny rev">06 / Behind the experience</div>
+      <h2 className="rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
+        Complex underneath.
+        <br />
+        <em>Simple by nature.</em>
+      </h2>
+      <p className="rev" style={{ "--rd": "180ms" } as React.CSSProperties}>
+        Every successful answer is backed by a receipt. If something fails, your answer balance stays
+        intact.
+      </p>
+      <Link
+        className="prooflink mt-6 inline-block rev"
+        style={{ "--rd": "260ms" } as React.CSSProperties}
+        href="/receipts"
+      >
+        Explore the technical demo ↗
+      </Link>
+      <span className="caption rev" style={{ top: "17%", left: "9%", "--rd": "350ms" } as React.CSSProperties}>
+        <i>⟡</i> Fiber payment channels
+      </span>
+      <span className="caption rev" style={{ top: "30%", right: "7%", "--rd": "470ms" } as React.CSSProperties}>
+        <i>⟡</i> sha256(preimage) = payment hash
+      </span>
+      <span className="caption rev" style={{ bottom: "14%", left: "13%", "--rd": "590ms" } as React.CSSProperties}>
+        <i>⟡</i> Ledger ⇌ node reconciliation
+      </span>
+      <div className="secnum">06 / 07</div>
     </section>
   );
 }
 
+/* 07 — the closing scene: one spider, one question */
 function ClosingSection() {
   return (
-    <section className="section closing">
-      <div className="tiny">07 / Your next thought</div>
-      <h2>
+    <section className="section closingscene" id="closing" data-sec="7">
+      <div className="spider rev" aria-hidden="true" />
+      <div className="tiny rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
+        07 / Your next thought
+      </div>
+      <h2 className="rev" style={{ "--rd": "170ms" } as React.CSSProperties}>
         What&rsquo;s on your <em>mind?</em>
       </h2>
-      <p>There&rsquo;s no better place to begin than with a question.</p>
-      <LandingComposer />
+      <p className="rev" style={{ "--rd": "250ms" } as React.CSSProperties}>
+        There&rsquo;s no better place to begin than with a question.
+      </p>
+      <div className="rev w-full flex justify-center" style={{ "--rd": "330ms" } as React.CSSProperties}>
+        <LandingComposer />
+      </div>
+      <div className="secnum">07 / 07</div>
     </section>
   );
 }

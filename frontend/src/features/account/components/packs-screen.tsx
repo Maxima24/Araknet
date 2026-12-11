@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { WebCorner } from "@/components/ui/web-bg";
+import { useReveals } from "@/components/ui/motion";
 import { PackCards } from "@/features/account/components/pack-cards";
 import { useBalance } from "@/features/account/hooks";
 import { getUserId } from "@/features/chat/session";
 
-/* Screen 05 — answer packs. */
+/* Answer packs — the monolith scene, every number live. */
 export function PacksScreen() {
+  const rootRef = useRef<HTMLElement>(null);
+  useReveals(rootRef);
   const [userId, setUserId] = useState("");
   useEffect(() => setUserId(getUserId()), []);
   const { data, isError } = useBalance(userId);
@@ -15,7 +19,8 @@ export function PacksScreen() {
 
   return (
     <AppShell title="Answer packs">
-      <section className="page">
+      <section className="page" ref={rootRef}>
+        <WebCorner />
         <div className="tiny">KEEP THINKING</div>
         <h1>
           More room
@@ -23,12 +28,12 @@ export function PacksScreen() {
           to <em>explore.</em>
         </h1>
         <p>Choose an answer pack. No monthly subscriptions or account tiers.</p>
-        <div className="panel">
-          <span className="muted">Available answers</span>
-          <div className="serif text-[55px]">{shown}</div>
+        <div className="ledgerline mt-8">
+          <span>Available answers</span>
+          <b className="text-[44px]">{shown}</b>
         </div>
         <PackCards />
-        <p className="mt-5 text-[12px]">demo: fiat payment simulated</p>
+        <p className="mt-6 text-[12px]">demo: fiat payment simulated</p>
       </section>
     </AppShell>
   );

@@ -2,15 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { EmptyState, GlassSkeleton } from "@/components/ui/empty-state";
+import { useReveals } from "@/components/ui/motion";
+import { WebCorner } from "@/components/ui/web-bg";
 import { useProofData } from "@/features/proof/hooks";
 import { getUserId } from "@/features/chat/session";
 import { useAppStore } from "@/stores/app-store";
 import { cn } from "@/utils/cn";
 
-/* Screen 09 — the opt-in proof area. Every figure on this page is live:
-   receipts from the ledger, reconciliation from the backend, channel deltas
-   measured on the Fiber nodes themselves. */
+/* The opt-in proof area. Every figure on this page is live: receipts from
+   the ledger, reconciliation from the backend, channel deltas measured on
+   the Fiber nodes themselves. */
 export function ReceiptsScreen() {
+  const rootRef = useRef<HTMLElement>(null);
+  useReveals(rootRef);
   const [userId, setUserId] = useState("");
   useEffect(() => setUserId(getUserId()), []);
   const { data, isLoading, isError } = useProofData(userId);
@@ -18,7 +23,8 @@ export function ReceiptsScreen() {
 
   return (
     <AppShell title="Proof & receipts">
-      <section className="page">
+      <section className="page" ref={rootRef}>
+        <WebCorner />
         <div className="tiny">OPTIONAL TECHNICAL VIEW</div>
         <h1>
           Proof, not <em>promises.</em>
@@ -28,115 +34,96 @@ export function ReceiptsScreen() {
           display payment amounts.
         </p>
 
-        <div className="panel">
-          <h3>Per-answer receipts</h3>
+        <div className="panel rev">
+          <h3 className="serif text-[26px]">Per-answer receipts</h3>
           <p className="my-3">
-            Every answer&rsquo;s receipt proves itself — sha256(preimage) equals the payment hash locked
-            on the payee node. Click a value to copy it.
+            Every answer&rsquo;s receipt proves itself — sha256(preimage) equals the payment hash
+            locked on the payee node. Click a value to copy it.
           </p>
-          <div className="tablewrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>role</th>
-                  <th>amount (shannons)</th>
-                  <th>status</th>
-                  <th>payment hash</th>
-                  <th>preimage</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(data?.receipts ?? []).map((r, i) => (
-                  <tr key={i}>
-                    <td>{r.role ?? "—"}</td>
-                    <td>{Number(r.amount_shannons).toLocaleString("en-US")}</td>
-                    <td className={r.status === "SETTLED" ? "status" : "statusbad"}>{r.status ?? "—"}</td>
-                    <CopyCell full={r.payment_hash} />
-                    <CopyCell full={r.preimage} />
-                  </tr>
-                ))}
-                {isLoading && (
+          {isLoading && <GlassSkeleton rows={3} />}
+          {isError && <p className="muted">Couldn&rsquo;t load proof data right now.</p>}
+          {data?.receipts.length === 0 && (
+            <EmptyState
+              line="No receipts yet."
+              sub="Ask your first question — every settled answer leaves its trace here."
+            />
+          )}
+          {Boolean(data?.receipts.length) && (
+            <div className="tablewrap">
+              <table>
+                <thead>
                   <tr>
-                    <td colSpan={5} className="muted">
-                      Loading…
-                    </td>
+                    <th>role</th>
+                    <th>amount (shannons)</th>
+                    <th>status</th>
+                    <th>payment hash</th>
+                    <th>preimage</th>
                   </tr>
-                )}
-                {isError && (
-                  <tr>
-                    <td colSpan={5} className="muted">
-                      Couldn&rsquo;t load proof data right now.
-                    </td>
-                  </tr>
-                )}
-                {data?.receipts.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="muted">
-                      No receipts yet — ask your first question.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {(data?.receipts ?? []).map((r, i) => (
+                    <tr key={i}>
+                      <td>{r.role ?? "—"}</td>
+                      <td className="serif text-[19px]">
+                        {Number(r.amount_shannons).toLocaleString("en-US")}
+                      </td>
+                      <td className={r.status === "SETTLED" ? "status" : "statusbad"}>
+                        {r.status ?? "—"}
+                      </td>
+                      <CopyCell full={r.payment_hash} />
+                      <CopyCell full={r.preimage} />
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
-        <div className="panel">
-          <h3>Reconciliation</h3>
+        <div className="panel rev" style={{ "--rd": "100ms" } as React.CSSProperties}>
+          <h3 className="serif text-[26px]">Reconciliation</h3>
           <p className="my-3">Ledger balance versus node-measured channel balance, in shannon.</p>
           {recon ? (
             <>
-              <div className="tablewrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Node</th>
-                      <th>Measured channel delta</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recon.channelDeltas ? (
-                      (["paymaster", "service", "reseller"] as const).map((n) => (
-                        <tr key={n}>
-                          <td className="capitalize">{n}</td>
-                          <td>{recon.channelDeltas?.[n]}</td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td>All nodes</td>
-                        <td>unavailable</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <div className="tablewrap">
-                <table>
-                  <tbody>
-                    <Row k="user spend" v={recon.userSpend + " shannons"} />
-                    <Row k="service receipts" v={recon.serviceReceipts} />
-                    <Row k="reseller receipts" v={recon.resellerReceipts} />
-                    <Row k="refunds" v={recon.refunds} />
-                    {recon.smokeTestSpend != null && <Row k="self-test spend" v={recon.smokeTestSpend} />}
-                  </tbody>
-                </table>
-              </div>
-              <p
-                className={cn(
-                  "mt-4 text-center text-[17px] font-bold",
-                  recon.balanced ? "status" : "statusbad",
-                )}
+              <div
+                className={cn("seal", recon.balanced ? "ok" : "bad")}
+                role="status"
+                aria-label={recon.balanced ? "Balanced" : "Not balanced"}
               >
-                {recon.balanced ? "BALANCED ✔" : "NOT BALANCED ✘"}
+                <div>
+                  <span className="tick">{recon.balanced ? "✔" : "✘"}</span>
+                  <span className="big">{recon.balanced ? "Balanced" : "Not balanced"}</span>
+                </div>
+              </div>
+              <p className="text-center text-[12px]">
+                Channel deltas are read from the Fiber nodes themselves — the app&rsquo;s own ledger
+                must match them exactly.
               </p>
-              <p className="mt-2 text-[12px]">
-                Channel deltas are read from the Fiber nodes themselves — the app&rsquo;s own ledger must
-                match them exactly.
-              </p>
+              <div className="ledger mt-6">
+                {recon.channelDeltas ? (
+                  (["paymaster", "service", "reseller"] as const).map((n) => (
+                    <div className="ledgerline" key={n}>
+                      <span>{n} · measured channel delta</span>
+                      <b>{recon.channelDeltas?.[n]}</b>
+                    </div>
+                  ))
+                ) : (
+                  <div className="ledgerline">
+                    <span>All nodes</span>
+                    <b>unavailable</b>
+                  </div>
+                )}
+                <Line k="user spend" v={recon.userSpend + " shannons"} />
+                <Line k="service receipts" v={recon.serviceReceipts} />
+                <Line k="reseller receipts" v={recon.resellerReceipts} />
+                <Line k="refunds" v={recon.refunds} />
+                {recon.smokeTestSpend != null && <Line k="self-test spend" v={recon.smokeTestSpend} />}
+              </div>
             </>
+          ) : isError ? (
+            <p className="muted">Couldn&rsquo;t load proof data right now.</p>
           ) : (
-            <p className="muted">{isError ? "Couldn't load proof data right now." : "Loading…"}</p>
+            <GlassSkeleton rows={4} />
           )}
         </div>
       </section>
@@ -144,12 +131,12 @@ export function ReceiptsScreen() {
   );
 }
 
-function Row({ k, v }: { k: string; v: string }) {
+function Line({ k, v }: { k: string; v: string }) {
   return (
-    <tr>
-      <td className="muted">{k}</td>
-      <td>{v}</td>
-    </tr>
+    <div className="ledgerline">
+      <span>{k}</span>
+      <b>{v}</b>
+    </div>
   );
 }
 
@@ -165,7 +152,7 @@ function CopyCell({ full }: { full: string | null }) {
   return (
     <td
       ref={tdRef}
-      className="copyable"
+      className="copyable mono"
       title={full}
       onClick={async () => {
         try {

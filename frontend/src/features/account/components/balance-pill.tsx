@@ -20,7 +20,11 @@ export function BalancePill() {
         <Database />
       </span>
       <span>
-        <b>{shown}</b> answers left
+        {/* key remount pops the numeral exactly when the real balance changes */}
+        <b key={String(shown)} className="numpop">
+          {shown}
+        </b>{" "}
+        answers left
       </span>
       <button type="button" className="add" aria-label="Add answers" onClick={() => router.push("/packs")}>
         +
