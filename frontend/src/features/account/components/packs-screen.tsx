@@ -27,7 +27,7 @@ export function PacksScreen() {
           <br />
           to <em>explore.</em>
         </h1>
-        <p>Choose an answer pack. No monthly subscriptions or account tiers.</p>
+        <p>Stock up, not sign up — a pack is just answers, with no renewal and nothing to cancel.</p>
         <div className="ledgerline mt-8">
           <span>Available answers</span>
           <b className="text-[44px]">{shown}</b>

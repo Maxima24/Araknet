@@ -138,7 +138,7 @@ function Hero({ heroRef }: { heroRef: React.RefObject<HTMLElement | null> }) {
           <br />
           <em>commitment.</em>
         </h1>
-        <p>Ask anything. Get an answer. Use AI on your own terms — no monthly subscription.</p>
+        <p>Ask the thing you came to ask. Pay for that — and nothing else.</p>
         <Link href="/chat" className="btn">
           Start asking ↗
         </Link>{" "}
@@ -164,30 +164,31 @@ function WhySection() {
         <div>
           <div className="tiny rev">02 / No subscription · no account gymnastics</div>
           <h2 className="rev" style={{ "--rd": "90ms" } as React.CSSProperties}>
-            Why pay for what
+            You asked <em>eleven questions</em>
             <br />
-            you <em>don&rsquo;t use?</em>
+            last month.
           </h2>
           <p className="rev" style={{ "--rd": "180ms" } as React.CSSProperties}>
-            Curiosity doesn&rsquo;t follow a billing cycle. Araknet gives you prepaid answers to use
-            whenever inspiration strikes. Pay only when you ask. Walk away whenever.
+            Or three. Or forty — the honest answer is you don&rsquo;t know in advance, and a
+            subscription makes you pay as if you did. Araknet keeps answers ready for the weeks you
+            wonder, and costs nothing in the weeks you don&rsquo;t.
           </p>
         </div>
         <div className="mnotes">
           <div className="mnote rev" style={{ "--rd": "240ms" } as React.CSSProperties}>
             <span className="mn">No. 01</span>
-            <p className="muted">Monthly commitments</p>
+            <p className="muted">The subscription is priced for someone who isn&rsquo;t you.</p>
             <span className="dash">—</span>
           </div>
           <div className="mnote rev" style={{ "--rd": "330ms" } as React.CSSProperties}>
             <span className="mn">No. 02</span>
-            <p className="muted">Account tiers</p>
+            <p className="muted">Your curiosity is bursty. Your billing shouldn&rsquo;t be.</p>
             <span className="dash">—</span>
           </div>
           <div className="mnote rev" style={{ "--rd": "420ms" } as React.CSSProperties}>
             <span className="mn">No. 03</span>
             <p>
-              <b>Answers, on your terms.</b>
+              <b>Walk away whenever. Your answers keep.</b>
             </p>
             <span className="okmark">✓</span>
           </div>
@@ -252,7 +253,7 @@ function ExperienceSection() {
 const STEPS = [
   ["1", "Get answers", "Choose a prepaid pack that suits you."],
   ["2", "Ask anything", "Open a conversation and follow your curiosity."],
-  ["3", "Keep exploring", "Use your remaining answers whenever you need them."],
+  ["3", "Keep exploring", "The rest wait for you — next week, next year, they keep."],
 ] as const;
 
 /* 04 — three steps hanging on one thread of silk */
@@ -277,7 +278,7 @@ function HowSection() {
           </div>
         ))}
       </div>
-      <div className="microtag">Araknet · 2026</div>
+      <div className="microtag">Nothing to cancel</div>
       <div className="secnum">04 / 07</div>
     </section>
   );
@@ -295,8 +296,8 @@ function PacksSection() {
         <em>Your budget.</em>
       </h2>
       <p className="rev" style={{ "--rd": "180ms" } as React.CSSProperties}>
-        A coffee&rsquo;s worth of answers, whenever you want them. One experience, different pack
-        sizes, no recurring payment.
+        A pantry, not a plan: stock a coffee&rsquo;s worth of answers and draw on them whenever. No
+        renewal. No tier. They&rsquo;re your answers; they wait.
       </p>
       <PackCards />
       <p className="mt-[18px] text-[12px]">demo: fiat payment simulated</p>
@@ -360,7 +361,7 @@ function ClosingSection() {
         What&rsquo;s on your <em>mind?</em>
       </h2>
       <p className="rev" style={{ "--rd": "250ms" } as React.CSSProperties}>
-        There&rsquo;s no better place to begin than with a question.
+        Nothing to cancel. Ask when it matters.
       </p>
       <div className="rev w-full flex justify-center" style={{ "--rd": "330ms" } as React.CSSProperties}>
         <LandingComposer />
