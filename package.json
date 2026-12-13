@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "postinstall": "npm ci --prefix backend --no-audit --no-fund && npm ci --prefix frontend --no-audit --no-fund",
     "check": "node .harness/lib/run.mjs",
     "check:fast": "node .harness/lib/run.mjs --fast",
     "check:submit": "node .harness/lib/run.mjs --submit",

@@ -27,15 +27,17 @@ locked acceptance criteria in `checks/product/`. See `docs/SPEC.md` for the arch
 Prerequisites: Node.js ≥ 20, and three local fnn v0.10.1 nodes (next section).
 
 ```bash
-npm install --prefix backend
+npm install                             # installs backend/ and frontend/ from their lockfiles
 cp backend/.env.example backend/.env    # set ADMIN_TOKEN; LLM key comes via the dashboard
 node scripts/open-channels.mjs          # once nodes are funded: opens channels + baseline
-npm start --prefix backend              # http://localhost:3001 — chat UI
-                                        # http://localhost:3001/admin.html — operator console
+npm start --prefix backend              # API on http://localhost:3001
+npm run dev --prefix frontend           # app on http://localhost:3000 (chat at /chat)
+                                        # operator console at http://localhost:3000/admin
 ```
 
-Set the LLM provider and API key in the operator console (your `ADMIN_TOKEN` unlocks it).
-Keys are stored server-side in a gitignored file, never in the repo.
+Add one or more LLM providers in the operator console (your `ADMIN_TOKEN` unlocks it):
+Anthropic, or any OpenAI-compatible API such as OpenRouter or DeepSeek. Keys are stored
+server-side in a gitignored file, never in the repo.
 
 ### Fiber nodes (fnn v0.10.1, pinned)
 
