@@ -21,6 +21,8 @@ export interface AskRequest {
   messageN: number;
   question: string;
   model?: string;
+  /* "ask about this page": the http(s) page the question is about */
+  pageUrl?: string;
 }
 
 export const ask = (body: AskRequest) => araknet<AskResponse>("/api/ask", { body });

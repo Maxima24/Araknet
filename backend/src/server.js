@@ -24,10 +24,12 @@ const wrap = (handler) => async (req, res) => {
 app.post(
   "/api/ask",
   wrap(({ body }) => {
-    const { userId, sessionId, messageN, question, model } = body ?? {};
+    const { userId, sessionId, messageN, question, model, pageUrl } = body ?? {};
     if (!userId || !sessionId || !Number.isInteger(messageN) || !question?.trim())
       throw Object.assign(new Error("userId, sessionId, integer messageN and question are required"), { httpStatus: 400, httpClass: "refusal" });
-    return billing.chargeForAnswer(userId, sessionId, messageN, question, model || undefined);
+    if (pageUrl !== undefined && pageUrl !== null && typeof pageUrl !== "string")
+      throw Object.assign(new Error("pageUrl must be a web address"), { httpStatus: 400, httpClass: "refusal" });
+    return billing.chargeForAnswer(userId, sessionId, messageN, question, model || undefined, pageUrl || undefined);
   }),
 );
 
@@ -53,7 +55,7 @@ function readBudget() {
   if (++readWindow.count > READS_PER_MINUTE)
     throw Object.assign(new Error("the reader is busy — try again in a minute"), { httpStatus: 429, httpClass: "refusal" });
 }
-app.get("/api/reader", wrap(({ query }) => (readBudget(), reader.read(query.url))));
+app.get("/api/reader", wrap(({ query }) => (readBudget(), reader.readForPanel(query.url))));
 app.get("/api/reader/file", async (req, res) => {
   try {
     readBudget();

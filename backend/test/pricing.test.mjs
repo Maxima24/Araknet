@@ -39,3 +39,22 @@ test("best case: the same user can still afford the 1-answer default — the ref
   );
   assert.equal(ledger.answersLeft("short"), 2); // a failed answer costs nothing
 });
+
+test("worst case: asking about a page that can't be read refuses at no cost", async () => {
+  ledger.creditAnswers("pager", 3);
+  // A local address is refused by the reader's guard: no model call, no charge row, no debit.
+  await assert.rejects(
+    () => billing.chargeForAnswer("pager", "pg1", 1, "Summarize this page.", undefined, "http://127.0.0.1/"),
+    (e) => e.httpClass === "refusal" && !(e instanceof billing.DomainRefusal),
+  );
+  assert.equal(ledger.answersLeft("pager"), 3);
+  assert.equal(ledger.getRow("pg1", 1, "answer"), undefined);
+});
+
+test("worst case: a short balance refuses before the page is even fetched", async () => {
+  ledger.creditAnswers("pager2", 2);
+  await assert.rejects(
+    () => billing.chargeForAnswer("pager2", "pg2", 1, "Summarize this page.", "deep", "http://127.0.0.1/"),
+    (e) => e instanceof billing.DomainRefusal && e.details.need === 3, // the balance gate, not the reader
+  );
+});

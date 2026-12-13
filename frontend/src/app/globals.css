@@ -3416,7 +3416,8 @@ body {
 /* ============ the side-panel viewer: pages, PDFs, documents ============ */
 .viewer {
   position: relative;
-  width: clamp(380px, 46%, 720px);
+  /* --vw-width is set by the panel's resize handle (and by expand) */
+  width: var(--vw-width, clamp(380px, 46%, 720px));
   flex-shrink: 0;
   align-self: stretch;
   min-height: 0;
@@ -3432,6 +3433,13 @@ body {
     0 20px 60px #0000008c,
     0 0 40px #c51f3912;
   animation: viewerin 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  container-type: inline-size;
+  /* above the ambient web and ghost spider (z 2): they must never tint a
+     white page or a live site */
+  z-index: 3;
+  transition:
+    width 0.34s cubic-bezier(0.2, 0.9, 0.3, 1),
+    margin 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .viewer:focus {
   outline: none;
@@ -4023,7 +4031,7 @@ body {
     right: 0;
     bottom: 0;
     z-index: 7;
-    width: min(640px, 94vw);
+    width: var(--vw-width, min(640px, 94vw));
     margin: 0;
     border-radius: 18px 0 0 18px;
     box-shadow: -24px 0 70px #000c;
@@ -4092,5 +4100,879 @@ body {
   }
   .doccard:hover {
     transform: none;
+  }
+}
+
+/* ============ viewer: resize, expand, browser bar, ask ============ */
+/* the inner edge is a strand of silk: slack and dim at rest, it tightens
+   into ember when the pointer finds it or drags it */
+.vw-sizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  width: 14px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.vw-strand {
+  position: absolute;
+  inset: 14px 0;
+  width: 100%;
+  height: calc(100% - 28px);
+  overflow: visible;
+  pointer-events: none;
+}
+.vw-strand path {
+  fill: none;
+  stroke: #5a2733;
+  stroke-width: 1;
+  opacity: 0.55;
+  transition:
+    stroke 0.2s ease,
+    opacity 0.2s ease,
+    stroke-width 0.2s ease;
+}
+.vw-dew {
+  /* a dewdrop resting where the slack strand sags lowest */
+  position: absolute;
+  top: 50%;
+  left: 4.75px;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #6d2c3a;
+  opacity: 0.7;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+  pointer-events: none;
+}
+.vw-sizer:hover .vw-strand path,
+.vw-sizer:focus-visible .vw-strand path,
+.viewer[data-resizing] .vw-strand path {
+  stroke: var(--color-ember);
+  stroke-width: 1.6;
+  opacity: 1;
+  filter: drop-shadow(0 0 4px #e5485fb3);
+}
+.vw-sizer:hover .vw-dew,
+.vw-sizer:focus-visible .vw-dew,
+.viewer[data-resizing] .vw-dew {
+  background: var(--color-ember);
+  box-shadow: 0 0 10px #e5485fcc;
+  transform: scale(1.35);
+}
+.vw-sizer:focus-visible .vw-dew {
+  outline: 2px solid var(--color-rose);
+  outline-offset: 3px;
+}
+/* while dragging: frames can't steal the pointer, nothing gets selected,
+   and the width follows the hand without easing */
+.viewer[data-resizing] {
+  transition: none;
+}
+.viewer[data-resizing] iframe {
+  pointer-events: none;
+}
+html[data-vw-resizing],
+html[data-vw-resizing] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* expanded: the panel spreads over the whole chat area; the conversation
+   waits behind it */
+@media (min-width: 1101px) {
+  .viewer.expanded {
+    margin-left: 22px;
+  }
+}
+.chatlayout.covered .conversation {
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s linear 0.2s;
+}
+
+/* the address, as a browser shows it */
+.vw-source .vw-addr {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.vw-addr {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 1px solid #2f1b21;
+  border-radius: 16px;
+  background: #140a0d;
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: #9d858c;
+}
+.vw-scheme {
+  flex-shrink: 0;
+  color: #6f5960;
+}
+.vw-hostname {
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text);
+  font-weight: 600;
+}
+.vw-path-a {
+  min-width: 1.5em;
+  flex-shrink: 1000; /* the path gives way first; scheme and site hold */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vw-path-b {
+  flex-shrink: 0;
+}
+
+/* a thin ember thread across the top while a page loads */
+.vw-loadbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.vw-loadbar:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-ember), #ff9aab, var(--color-ember), transparent);
+  box-shadow: 0 0 10px #e5485fb3;
+  animation: loadrun 1.25s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+@keyframes loadrun {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+/* a site that never says it loaded */
+.vw-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 10px 12px 0;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid #4a2430;
+  border-radius: 12px;
+  background: #1a0d11;
+  font-size: 13px;
+  color: #e3cdd3;
+}
+.vw-hint p {
+  margin: 0;
+}
+.vw-hint-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vw-hint + .vw-frame {
+  margin-top: 10px;
+}
+
+/* tools: on a narrow panel, the secondary ones fold into ⋯ */
+.vw-more {
+  position: relative;
+  display: none;
+}
+.vw-more-btn {
+  width: 32px;
+  justify-content: center;
+  padding: 0;
+}
+.vw-more-btn svg {
+  color: #d9bfc6;
+}
+.vw-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 8;
+  min-width: 170px;
+  display: grid;
+  padding: 5px;
+  border: 1px solid #512430;
+  border-radius: 12px;
+  background: #170c10;
+  box-shadow: 0 16px 40px #000c;
+}
+.vw-menu a,
+.vw-menu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #e3cdd3;
+  font-size: 13px;
+  text-align: left;
+}
+.vw-menu svg {
+  width: 14px;
+  height: 14px;
+  color: var(--color-ember);
+}
+.vw-menu a:hover,
+.vw-menu button:hover,
+.vw-menu a:focus-visible,
+.vw-menu button:focus-visible {
+  background: #2a1218;
+  color: var(--color-text);
+  outline: none;
+}
+@container (max-width: 420px) {
+  .vw-scheme,
+  .vw-long {
+    display: none;
+  }
+}
+@container (max-width: 560px) {
+  .vw-roomy {
+    display: none;
+  }
+  .vw-more {
+    display: block;
+  }
+}
+.vw-note {
+  font-size: 12px;
+  color: var(--color-rose);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.vw-note:empty {
+  margin-left: -8px; /* an idle status line takes no room in the row */
+}
+.vw-note.on {
+  opacity: 1;
+}
+
+/* ask about this page */
+.vw-askbtn svg {
+  color: var(--color-rose);
+}
+.vw-askbtn.on {
+  border-color: #8f3a4b;
+  background: linear-gradient(135deg, #3a0f18, #220a10);
+  color: var(--color-text);
+}
+.vw-ask {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* the chips scroll; the row never outgrows the panel */
+  gap: 8px;
+  padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(#150b0e, #1b0c11);
+}
+.vw-ask:before {
+  /* the row hangs from a thread, like the header ends on one */
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: -4px;
+  height: 10px;
+  pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 10' preserveAspectRatio='none'><path d='M0 7 Q 220 1, 600 6' fill='none' stroke='%235a2733' stroke-width='1' vector-effect='non-scaling-stroke'/></svg>")
+    center / 100% 100% no-repeat;
+}
+.vw-ask-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vw-ask-chips {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  /* three chips: wrap to a second line in a narrow panel rather than hide behind a
+     sideways scroll nobody finds with a mouse */
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vw-chip {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid #3a2228;
+  border-radius: 14px;
+  background: #1d1013;
+  color: #e3cdd3;
+  font-size: 12px;
+  white-space: nowrap;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+}
+.vw-chip:hover:not(:disabled) {
+  border-color: #8f3a4b;
+  background: #261217;
+  color: var(--color-text);
+}
+.vw-chip:disabled,
+.vw-ask-send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.vw-ask-cost {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.vw-ask-cost svg {
+  width: 12px;
+  height: 12px;
+  color: var(--color-ember);
+}
+.vw-ask-hide {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #9d858c;
+}
+.vw-ask-hide:hover {
+  background: #261217;
+  color: var(--color-text);
+}
+.vw-ask-hide svg {
+  width: 15px;
+  height: 15px;
+}
+.vw-ask-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid #4a2430;
+  border-radius: 22px;
+  background: #120a0d;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.vw-ask-field:focus-within {
+  border-color: #8f3a4b;
+  box-shadow: 0 0 0 3px #c51f391f;
+}
+.vw-ask-field input {
+  min-width: 0;
+  flex: 1;
+  height: 34px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--color-text);
+  font-size: 14px;
+}
+.vw-ask-send {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #d92845, #8c1226);
+  color: #fff;
+}
+.vw-ask-send svg {
+  width: 17px;
+  height: 17px;
+}
+.vw-ask-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 4px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.vw-ask-note.warn {
+  color: #f0b6c0;
+}
+.vw-ask-note.done {
+  color: var(--color-rose);
+}
+.vw-ask-show {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-decoration-color: #8f3a4b;
+  text-underline-offset: 3px;
+}
+@media (min-width: 1101px) {
+  /* docked, the chat is right beside the panel */
+  .vw-ask-show {
+    display: none;
+  }
+}
+
+/* the page a question was about, on the question itself */
+.pagechip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-top: 9px;
+  padding: 5px 10px;
+  border: 1px solid #6a2633;
+  border-radius: 10px;
+  background: #1f0a10a6;
+  color: #ecd6db;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-align: left;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+.pagechip:hover {
+  border-color: #a8384d;
+  background: #2b0d15;
+}
+.pagechip svg {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  color: var(--color-rose);
+}
+.pagechip-k {
+  flex-shrink: 0;
+  color: var(--color-rose);
+}
+.pagechip-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pagechip-h {
+  flex-shrink: 0;
+  color: #b8949c;
+}
+
+/* ============ the PDF view: sheets hung in the web ============ */
+.pdf {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pdf-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  background: #110a0c;
+  box-shadow: 0 6px 14px -8px #000;
+  position: relative;
+  z-index: 1;
+}
+.pdf-pager,
+.pdf-zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pdf-btn {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #3a2228;
+  border-radius: 9px;
+  background: #1d1013;
+  color: #d9bfc6;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+.pdf-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.pdf-btn:hover:not(:disabled) {
+  background: #2b1419;
+  color: var(--color-text);
+}
+.pdf-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.pdf-pagenum {
+  width: 4.4ch;
+  height: 30px;
+  margin-left: 2px;
+  padding: 0 4px;
+  border: 1px solid #3a2228;
+  border-radius: 8px;
+  background: #140a0d;
+  color: var(--color-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.pdf-pagenum:focus {
+  outline: none;
+  border-color: #8f3a4b;
+  box-shadow: 0 0 0 3px #c51f3926;
+}
+.pdf-of {
+  margin: 0 4px 0 2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.pdf-pct {
+  min-width: 44px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: #e3cdd3;
+}
+.pdf-fit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  margin-left: 4px;
+  padding: 0 11px;
+  border: 1px solid #3a2228;
+  border-radius: 15px;
+  background: #1d1013;
+  color: #d9bfc6;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pdf-fit svg {
+  width: 14px;
+  height: 14px;
+}
+.pdf-fit[aria-pressed="true"] {
+  border-color: transparent;
+  background: linear-gradient(135deg, #a7172c, #580d1b);
+  color: #fff;
+}
+@container (max-width: 440px) {
+  .pdf-fit span {
+    display: none;
+  }
+  .pdf-fit {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+.pdf-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 0%, #22090f 0%, transparent 70%),
+    var(--color-bg);
+  outline: none;
+  overscroll-behavior: contain;
+}
+.pdf-scroll:focus-visible {
+  box-shadow: inset 0 0 0 2px #8f3a4b;
+}
+.pdf-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
+  padding: 18px 16px 48px;
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+.pdf-page {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 2px;
+  background: #1a1114;
+  box-shadow:
+    0 0 0 1px #3d1a22,
+    0 12px 36px #000000b8,
+    0 0 42px #c51f391a;
+  --user-unit: 1;
+  --total-scale-factor: calc(var(--scale-factor) * var(--user-unit));
+}
+.pdf-page.drawn {
+  background: #fff;
+}
+/* each sheet hangs from the one above on two loose strands */
+.pdf-page + .pdf-page:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -24px;
+  height: 24px;
+  pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 24' preserveAspectRatio='none'><path d='M84 0 C 78 8, 92 15, 86 24 M516 0 C 522 9, 508 15, 514 24' fill='none' stroke='%235a2733' stroke-width='1' vector-effect='non-scaling-stroke'/></svg>")
+    center / 100% 100% no-repeat;
+}
+.pdf-page canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+}
+/* the text layer: invisible text over the drawing, for selecting and copying */
+.pdf-page .textLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  text-align: initial;
+  letter-spacing: normal;
+  word-spacing: normal;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.pdf-page .textLayer :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.pdf-page .textLayer > :not(.markedContent),
+.pdf-page .textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.pdf-page .textLayer .markedContent {
+  display: contents;
+}
+.pdf-page .textLayer span[role="img"] {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+.pdf-page .textLayer ::selection {
+  background: #c51f3966;
+  color: transparent;
+}
+.pdf-page .textLayer br::selection {
+  background: transparent;
+}
+.pdf-page .textLayer .endOfContent {
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  display: block;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pdf-page .textLayer[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.pdf-page .textLayer[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.pdf-page .textLayer[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+.pdf-links {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.pdf-link {
+  position: absolute;
+  border-radius: 2px;
+  pointer-events: auto;
+}
+.pdf-link:hover {
+  background: #e5485f1f;
+  box-shadow: 0 1px 0 #e5485f99;
+}
+.pdf-link:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 1px;
+}
+/* loading: sheets waiting, a thread filling */
+.pdf-loading {
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 40px 24px;
+}
+.pdf-ghosts {
+  position: relative;
+  width: 150px;
+  height: 170px;
+}
+.pdf-ghost {
+  position: absolute;
+  width: 112px;
+  height: 146px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #22141a 25%, #35202866 50%, #22141a 75%);
+  background-size: 200% 100%;
+  box-shadow:
+    0 0 0 1px #3d1a22,
+    0 10px 30px #0009;
+  animation: shimmer 1.6s linear infinite;
+}
+.pdf-ghost:first-child {
+  left: 8px;
+  top: 14px;
+  transform: rotate(-5deg);
+  opacity: 0.6;
+}
+.pdf-ghost:last-child {
+  right: 6px;
+  top: 4px;
+  transform: rotate(3deg);
+}
+.pdf-silk {
+  width: min(240px, 70%);
+  height: 14px;
+  overflow: visible;
+}
+.pdf-silk path {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.pdf-silk .track {
+  stroke: #3a2228;
+}
+.pdf-silk .fill {
+  stroke: var(--color-ember);
+  stroke-dasharray: 100;
+  filter: drop-shadow(0 0 3px #e5485f99);
+  transition: stroke-dashoffset 0.3s ease;
+}
+.pdf-silk.wait .fill {
+  stroke-dasharray: 26 74;
+  animation: silkwait 1.5s linear infinite;
+}
+@keyframes silkwait {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.pdf-loadline {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+.vw-error-acts .btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 620px) {
+  /* the sheet is already the whole screen: nothing to expand or drag */
+  .vw-expand {
+    display: none;
+  }
+  .pdf-pages {
+    padding: 14px 10px 40px;
+    gap: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer,
+  .chatlayout.covered .conversation,
+  .vw-strand path,
+  .vw-dew,
+  .vw-note,
+  .pdf-silk .fill {
+    transition: none;
+  }
+  .vw-loadbar:before {
+    left: 0;
+    width: 100%;
+    animation: none;
+    opacity: 0.7;
+  }
+  .pdf-ghost,
+  .pdf-silk.wait .fill {
+    animation: none;
   }
 }

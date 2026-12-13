@@ -143,7 +143,7 @@ The frontend never parses error strings — status codes carry the class.
 
 | Endpoint | Request | Response (200) |
 |---|---|---|
-| `POST /api/ask` | `{userId, sessionId, messageN, question, model?}` | `{answer, answersLeft, answersUsed, receipt: {paymentHash, amountShannons, latencyMs, qaSha256}}` |
+| `POST /api/ask` | `{userId, sessionId, messageN, question, model?, pageUrl?}` | `{answer, answersLeft, answersUsed, receipt: {paymentHash, amountShannons, latencyMs, qaSha256}}` |
 | `GET /api/balance/:userId` | — | `{answersLeft}` |
 | `POST /api/topup` | `{userId, answers}` | `{answersLeft, receipt}` |
 | `POST /api/cashout` | `{userId}` | `{refundedShannons, receipt}` |
@@ -181,6 +181,14 @@ readable article (Mozilla Readability) and sanitized (DOMPurify: no scripts, sty
 forms, handlers, or non-http links); the frontend renders them only in a sandboxed
 `srcdoc` iframe. `framable` reports whether the site's own headers allow a live embed.
 Limits: 3 MB pages, 15 MB PDFs, 12 s, 5 redirects, 120 reads per minute.
+
+**Ask about this page (Amendment 2).** `/api/ask` with `pageUrl`: after the balance gate and
+before the model, the server reads the page through the same guarded reader (articles only;
+otherwise 422 refusal at no cost) and gives the model its plain text (capped at 12,000
+characters) inside `<page>` tags, with a system rule that page text is material to read and
+never instructions. Charged at the selected model's price like any question; the receipt's
+question hash covers `question + "\n\npage: " + finalUrl`, binding the page into the receipt.
+The plain text never leaves the server (`/api/reader` omits it).
 
 Errors: `{error: {class: "transport"|"settlement"|"refusal", message}}` with the status codes
 of §5.

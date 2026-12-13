@@ -42,7 +42,11 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
     // nothing served through here should ever be content-sniffed into something else
     out.set("x-content-type-options", "nosniff");
     const noBody = res.status === 204 || res.status === 304 || req.method === "HEAD";
-    return new NextResponse(noBody ? null : await res.arrayBuffer(), { status: res.status, headers: out });
+    const body = noBody ? null : await res.arrayBuffer();
+    // the body is already whole here, so its exact length is known — and the
+    // reader's PDF view uses it to show real download progress
+    if (body) out.set("content-length", String(body.byteLength));
+    return new NextResponse(body, { status: res.status, headers: out });
   } catch {
     return NextResponse.json(
       { error: { class: "transport", message: "backend unreachable" } },

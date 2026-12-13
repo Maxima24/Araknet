@@ -22,6 +22,11 @@ const same = (a: ViewerEntry | undefined, b: ViewerEntry) =>
 interface ViewerState {
   stack: ViewerEntry[];
   index: number; // -1 = closed
+  /* the panel spread over the whole chat area — kept for this visit only */
+  expanded: boolean;
+  setExpanded: (on: boolean) => void;
+  /* Esc: an expanded panel shrinks back first; the next Esc closes it */
+  escape: () => void;
   open: (entry: ViewerEntry) => void;
   /* a link: PDFs get the PDF view, everything else the reader */
   openUrl: (url: string) => void;
@@ -35,6 +40,15 @@ interface ViewerState {
 export const useViewerStore = create<ViewerState>((set, get) => ({
   stack: [],
   index: -1,
+  expanded: false,
+
+  setExpanded: (on) => set({ expanded: on }),
+
+  escape: () => {
+    const phone = typeof window !== "undefined" && window.matchMedia("(max-width: 620px)").matches;
+    if (get().expanded && !phone) set({ expanded: false });
+    else get().close();
+  },
 
   open: (entry) => {
     const { stack, index } = get();

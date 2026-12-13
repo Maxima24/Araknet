@@ -21,7 +21,8 @@ locked acceptance criteria in `checks/product/`. See `docs/SPEC.md` for the arch
 | Cash-out refund | **REAL** — reverse channel payment of the unused balance |
 | Reconciliation | **REAL** — ledger totals must equal channel deltas read from the nodes themselves |
 | Model choice, price per model | **REAL** — the user picks a model; one priced at 3 answers is a single channel payment of 3× the answer price, with a 3× commission |
-| Links and documents in the side panel | **REAL** — pages and PDFs are fetched and cleaned by Araknet's server (public addresses only); AI-written documents open in the same panel |
+| Links and documents in the side panel | **REAL** — pages and PDFs are fetched and cleaned by Araknet's server (public addresses only); PDFs render in Araknet's own viewer (pdf.js); AI-written documents open in the same panel |
+| Ask about this page | **REAL** — the open page is read by Araknet's server and given to the model with the question; charged and settled over Fiber like any answer, with the page address bound into the receipt |
 | Fiat top-up | **SIMULATED** — the "Top up" button credits answers without charging a card; everything after the button is real testnet settlement. This is the only simulated element. |
 
 ## Run

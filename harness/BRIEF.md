@@ -145,3 +145,14 @@ chat app. Decisions: documents means both kinds below; each model has its own pr
 
 The eight acceptance criteria and locked checks are unchanged; the default model keeps a
 price of 1 answer.
+
+## Amendment 2 (2026-12-13, by the human)
+
+- **Ask about this page.** From the side panel, the user can ask Araknet about the page that
+  is open (summarize it, list key points, or any question). Araknet's server reads the page
+  the same way as the reading view and gives its text to the model with the question. It is
+  charged like any question: the selected model's price in answers, settled over Fiber, and
+  the receipt binds the page address into the question hash.
+- **Panel refinements:** the side panel can be resized and expanded to the full width; sites
+  open in the Live view when they allow embedding; a browser-style bar (address, reload,
+  copy link, loading bar); PDFs render in Araknet's own viewer instead of the browser's.

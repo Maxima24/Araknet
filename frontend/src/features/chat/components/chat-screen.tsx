@@ -9,6 +9,7 @@ import {
   Code,
   Copy,
   FileText,
+  Globe,
   Lightbulb,
   MoreHorizontal,
   RefreshCw,
@@ -30,9 +31,10 @@ import { ModelPopover } from "@/features/chat/components/model-popover";
 import { OutOfAnswersModal } from "@/features/chat/components/out-of-answers-modal";
 import { AnswerDetails } from "@/features/proof/components/answer-details";
 import { ViewerPanel } from "@/features/viewer/components/viewer-panel";
+import type { PageAsker, PageAskResult, PageRef } from "@/features/viewer/page-ask";
 import { useViewerStore } from "@/features/viewer/store";
 import { getAnswersLeft, setAnswersLeft, useBalance } from "@/features/account/hooks";
-import { errorClass, errorMessage, errorShortfall } from "@/lib/data/araknet/client";
+import { errorClass, errorMessage, errorShortfall, errorStatus } from "@/lib/data/araknet/client";
 import { useAppStore } from "@/stores/app-store";
 import { cn } from "@/utils/cn";
 
@@ -111,6 +113,7 @@ export function ChatScreen() {
 
   /* ---------- the side panel: one slot, the viewer or Answer Details ---------- */
   const viewerOpen = useViewerStore((s) => s.index >= 0);
+  const viewerExpanded = useViewerStore((s) => s.expanded);
   const closeViewer = useViewerStore((s) => s.close);
   useEffect(() => {
     if (viewerOpen) setPanelTid(null);
@@ -156,10 +159,19 @@ export function ChatScreen() {
   }, [activeId, active?.turns]);
 
   /* ---------- ask flow ---------- */
-  async function sendQuestion(chatId: string, question: string, n: number, tid: number) {
+  /* `giveBack` returns an unanswered question to wherever it was typed: the
+     composer, or the panel's ask row. The result tells the ask row how it went. */
+  async function sendQuestion(
+    chatId: string,
+    question: string,
+    n: number,
+    tid: number,
+    giveBack: (q: string) => void,
+  ): Promise<PageAskResult> {
     const store = useChatsStore.getState;
     const getChat = () => store().chats.find((c) => c.id === chatId);
     const model = models.find((m) => m.name === selectedModelRef.current);
+    const page = getChat()?.turns.find((t) => t.tid === tid)?.page;
     try {
       const r = await ask({
         userId: userIdRef.current,
@@ -167,6 +179,7 @@ export function ChatScreen() {
         messageN: n,
         question,
         ...(selectedModelRef.current ? { model: selectedModelRef.current } : {}),
+        ...(page ? { pageUrl: page.url } : {}),
       });
       /* what this reply really cost: the server says; an older server that
          doesn't say charged the model's listed price */
@@ -199,15 +212,21 @@ export function ChatScreen() {
         typeof r.answersLeft === "number" ? r.answersLeft : before !== null ? Math.max(0, before - used) : null;
       if (left !== null) setAnswersLeft(qc, userIdRef.current, left);
       addUnread(); // a real settled receipt the user hasn't viewed yet
+      return { kind: "answered" };
     } catch (e) {
       const cls = errorClass(e);
       console.debug("ask", cls || "transport", errorMessage(e));
       if (cls === "refusal") {
-        // 402: the slot was not consumed, reuse n; the question goes back.
+        // 402/422: the slot was not consumed, reuse n; the question goes back.
         store().mutateChat(chatId, (c) => ({ ...c, turns: c.turns.filter((t) => t.tid !== tid) }));
         const c = getChat();
         if (c && c.turns.length === 0) store().removeChat(chatId);
-        handBack(question);
+        giveBack(question);
+        if (errorStatus(e) === 422) {
+          // the page couldn't be read as an article: nothing charged, said in voice
+          const message = errorMessage(e) || "I can't read this page well enough to answer about it — try the original.";
+          return { kind: "refused", message };
+        }
         const gap = errorShortfall(e);
         if (gap) {
           // the server says exactly what the model needs and what is left
@@ -221,6 +240,7 @@ export function ChatScreen() {
           setAnswersLeft(qc, userIdRef.current, 0);
           setShort({ need: model?.price ?? 1, have: 0, modelLabel: model?.label });
         }
+        return { kind: "held" };
       } else if (cls === "settlement") {
         // 502: not charged; retry reuses the same n while new questions
         // take a fresh slot meanwhile
@@ -229,6 +249,7 @@ export function ChatScreen() {
           nextN: n === c.nextN ? n + 1 : c.nextN,
           turns: c.turns.map((t) => (t.tid === tid ? { ...t, state: "retry" as const } : t)),
         }));
+        return { kind: "failed" };
       } else {
         // transport / network: nothing consumed; hand the question back
         store().mutateChat(chatId, (c) => ({
@@ -245,23 +266,28 @@ export function ChatScreen() {
               : t,
           ),
         }));
-        handBack(question);
+        giveBack(question);
+        return { kind: "failed" };
       }
     }
   }
 
-  function handleSend(question: string) {
-    if (!question || useAppStore.getState().busy) return;
-    /* Never send what the balance can't cover: the question goes back to the
-       composer and the price is explained. (The server refuses the same case
-       with a 402 — handled in sendQuestion — when the balance isn't known.) */
+  /* A question typed in the composer, or asked about a page from the side
+     panel (`page`): the same turn, model, price, balance check and slot. */
+  function handleSend(question: string, page?: PageRef): Promise<PageAskResult> {
+    if (!question || useAppStore.getState().busy) return Promise.resolve({ kind: "held" });
+    // the ask row keeps its own text; the composer gets its draft back
+    const giveBack = page ? () => {} : handBack;
+    /* Never send what the balance can't cover: the question goes back and
+       the price is explained. (The server refuses the same case with a 402 —
+       handled in sendQuestion — when the balance isn't known.) */
     const model = models.find((m) => m.name === selectedModelRef.current);
     const price = model?.price ?? 1;
     const have = getAnswersLeft(qc, userIdRef.current);
     if (have !== null && have < price) {
-      handBack(question);
+      giveBack(question);
       setShort({ need: price, have, modelLabel: model?.label });
-      return;
+      return Promise.resolve({ kind: "held" });
     }
     const store = useChatsStore.getState();
     let chat = store.chats.find((c) => c.id === store.activeId);
@@ -273,16 +299,17 @@ export function ChatScreen() {
        render, before any request leaves. */
     useChatsStore.getState().mutateChat(chatId, (c) => ({
       ...c,
-      turns: [...c.turns, { tid, n, q: question, state: "thinking" as const, at: Date.now() }],
+      turns: [...c.turns, { tid, n, q: question, state: "thinking" as const, at: Date.now(), ...(page ? { page } : {}) }],
     }));
     setBusy(true);
     useChatsStore.getState().persist({ chatId, n }); // reserve the slot before the request leaves
-    void (async () => {
+    return (async () => {
       try {
-        await sendQuestion(chatId, question, n, tid);
+        return await sendQuestion(chatId, question, n, tid, giveBack);
       } finally {
         setBusy(false);
-        composerRef.current?.focus();
+        // a page question keeps focus in the panel, where it was asked
+        if (!page) composerRef.current?.focus();
       }
     })();
   }
@@ -311,7 +338,9 @@ export function ChatScreen() {
     });
     void (async () => {
       try {
-        await sendQuestion(chatId, turn.q, turn.n, tid);
+        // a page question isn't handed to the composer: its card has Try again
+        const r = await sendQuestion(chatId, turn.q, turn.n, tid, turn.page ? () => {} : handBack);
+        if (r.kind === "refused") showToast(r.message);
       } finally {
         setBusy(false);
       }
@@ -329,6 +358,11 @@ export function ChatScreen() {
 
   const panelTurn = active?.turns.find((t) => t.tid === panelTid);
   const have = balance?.answersLeft ?? null;
+  const asker: PageAsker = {
+    ask: (question, page) => handleSend(question, page),
+    model: currentModel ? { label: currentModel.label, price: currentModel.price } : null,
+  };
+  const covered = viewerOpen && viewerExpanded; // the panel spread over the whole chat
   const tune = (
     <ModelPopover models={models} value={selectedModel} onChange={(name) => pickModel(name, true)} have={have} />
   );
@@ -339,8 +373,8 @@ export function ChatScreen() {
       headerLeft={active ? <ConversationHeader chat={active} onBack={() => openChat(null)} onShare={() => copyText(conversationText(active), "Conversation copied.")} /> : undefined}
     >
       {active ? (
-        <div className="chatlayout">
-          <div className="conversation">
+        <div className={cn("chatlayout", covered && "covered")}>
+          <div className="conversation" inert={covered}>
             <div className="messages" ref={messagesRef}>
               <div className="thread">
                 {groupTurns(active.turns).map(({ turn: t, tries }, i, arr) => (
@@ -351,7 +385,7 @@ export function ChatScreen() {
                     isLast={i === arr.length - 1}
                     onCopy={() => copyText(t.a ?? "", "Copied.")}
                     onFeedback={() => showToast("Feedback noted.")}
-                    onRegenerate={() => handleSend(t.q)}
+                    onRegenerate={() => void handleSend(t.q, t.page)}
                     onDetails={() => {
                       closeViewer();
                       setPanelTid(panelTid === t.tid ? null : t.tid);
@@ -362,11 +396,11 @@ export function ChatScreen() {
               </div>
             </div>
             <div className="bottomcomposer">
-              <Composer ref={composerRef} onSend={handleSend} tune={tune} />
+              <Composer ref={composerRef} onSend={(q) => void handleSend(q)} tune={tune} />
             </div>
           </div>
           {viewerOpen ? (
-            <ViewerPanel />
+            <ViewerPanel asker={asker} />
           ) : (
             panelTurn?.receipt && (
               <AnswerDetails
@@ -390,7 +424,7 @@ export function ChatScreen() {
           <div className="tagline">
             ASK ANYTHING <i /> GET ANSWERS <i /> PAY PER THOUGHT
           </div>
-          <Composer ref={composerRef} onSend={handleSend} tune={tune} />
+          <Composer ref={composerRef} onSend={(q) => void handleSend(q)} tune={tune} />
           <div className="suggestions">
             {SUGGESTIONS.map(({ label, Icon }) => (
               <button
@@ -443,7 +477,7 @@ function VNode() {
 function conversationText(chat: Chat): string {
   return chat.turns
     .filter((t) => t.state === "done")
-    .map((t) => `Q: ${t.q}\n\nA: ${t.a}`)
+    .map((t) => `Q: ${t.q}${t.page ? ` (about ${t.page.url})` : ""}\n\nA: ${t.a}`)
     .join("\n\n---\n\n");
 }
 
@@ -533,7 +567,10 @@ function TurnView({
   return (
     <div className={cn("turn", isLast && "last")}>
       <div className="userrow">
-        <div className="userbubble">{turn.q}</div>
+        <div className="userbubble">
+          {turn.q}
+          {turn.page && <PageChip page={turn.page} />}
+        </div>
         <div className="userav">A</div>
       </div>
       {turn.at && (
@@ -621,6 +658,25 @@ function TurnView({
         </div>
       )}
     </div>
+  );
+}
+
+/* The page a question was asked about — tap to open it in the panel again. */
+function PageChip({ page }: { page: PageRef }) {
+  const name = page.title || page.host;
+  return (
+    <button
+      type="button"
+      className="pagechip"
+      title={page.url}
+      aria-label={`About: ${name}${page.host && page.title ? `, ${page.host}` : ""}. Open this page`}
+      onClick={() => useViewerStore.getState().open({ kind: "web", url: page.url })}
+    >
+      <Globe aria-hidden="true" />
+      <span className="pagechip-k">About:</span>
+      <span className="pagechip-t">{name}</span>
+      {page.host && page.title && <span className="pagechip-h">· {page.host}</span>}
+    </button>
   );
 }
 

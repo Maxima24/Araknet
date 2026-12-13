@@ -43,6 +43,31 @@ Requested by the human on 2026-12-13; the human records Amendment 1 in harness/B
 - [x] Side panel: reading view / live page / PDF / generated document
 - [x] Unit tests for pricing and the SSRF guard; locked checks 1–8 still pass
 
+## Gate 4c — Amendment 2 features (builder, Dec 13, inside the freeze)
+Requested by the human on 2026-12-13 after trying Amendment 1; the human records it in
+harness/BRIEF.md.
+- [x] Side panel resizable (drag, keyboard, remembered width) and expandable to full width
+- [x] PDFs render in Araknet's own viewer (pdf.js 6.5.438, no scripting, safe links only)
+- [x] Live first when a site allows embedding; browser-style bar (address, reload, copy link)
+- [x] Ask about this page: server reads the page, page text is material not instructions,
+      charged like any answer, page address bound into the receipt hash; refusals cost nothing
+- [x] Tests: unreadable page and short balance refuse at no cost; locked checks 1–8 still pass
+
+## Proposed — after the Meter review (builder, Dec 13; human decides)
+Meter (meter.heclab.xyz) is a live consumer AI chat on Fiber: pay per ~100-token chunk while the
+answer streams, Stop button, 13 models via OpenRouter (4 free, no account), user-owned Fiber node
+through CKB KeyWay (email sign-in), prices shown in CKB. No public repo found on GitHub.
+- [ ] Hosted demo link (VPS nodes via `infra/setup-nodes.sh` + hosted frontend) — Meter and
+      fiber-payflow already have one; it is a required submission field
+- [ ] Strategist: retire "first consumer AI chat on Fiber" in `knowledge/prior-art.md` and the
+      brief; lead with no-wallet consumer UX, price known before asking, reseller split, proof
+- [ ] Pitch answers "custodial vs Meter's own-wallet" head on: prepaid-airtime operator, refunds
+      to the cent, receipts verifiable offline, books reconciled against the nodes
+- [ ] More recognisable models in the roster (Claude, GPT, Gemini via OpenRouter) — operator
+      console, needs a key from the human, no code
+- [ ] User validation run on the hosted link (scored field; Meter is collecting feedback now)
+- Not proposed: pay-per-chunk streaming — rewrites the payment core after the freeze
+
 ## Gate 5 — evidence & package (packager + breaker, Dec 15–16)
 - [ ] evidence/: funding-tx links, receipts export, latency, reconciliation proof
 - [ ] `scripts/verify.mjs` + tamper test (check 6)

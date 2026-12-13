@@ -1,26 +1,30 @@
 "use client";
 
-import { ArrowUpRight, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from "lucide-react";
 import { BrokenThread } from "@/components/ui/broken-thread";
 import { useViewerStore } from "@/features/viewer/store";
 import { errorClass, errorStatus } from "@/lib/data/araknet/client";
 
-/* The panel's header: its own back/forward, where this came from, close —
-   then the title, then the tools for this kind of thing. */
+/* The panel's header: its own back/forward, where this came from, expand,
+   close — then the title, then the tools for this kind of thing. */
 export function PanelHead({
   kicker,
   title,
   tools,
+  lead,
 }: {
   kicker: React.ReactNode;
   title: React.ReactNode;
   tools?: React.ReactNode;
+  lead?: React.ReactNode; // more buttons after back/forward (a page's reload)
 }) {
   const canBack = useViewerStore((s) => s.index > 0);
   const canForward = useViewerStore((s) => s.index < s.stack.length - 1);
   const back = useViewerStore((s) => s.back);
   const forward = useViewerStore((s) => s.forward);
   const close = useViewerStore((s) => s.close);
+  const expanded = useViewerStore((s) => s.expanded);
+  const setExpanded = useViewerStore((s) => s.setExpanded);
   return (
     <header className="vw-head">
       <div className="vw-bar">
@@ -38,8 +42,19 @@ export function PanelHead({
           >
             <ChevronRight />
           </button>
+          {lead}
         </div>
         <div className="vw-source">{kicker}</div>
+        <button
+          type="button"
+          className="vw-btn vw-expand"
+          aria-label={expanded ? "Shrink back" : "Expand"}
+          aria-pressed={expanded}
+          title={`${expanded ? "Shrink back" : "Expand"} (${shortcutLabel()})`}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? <Minimize2 /> : <Maximize2 />}
+        </button>
         <button type="button" className="vw-btn vw-close" aria-label="Close panel" title="Close (Esc)" onClick={close}>
           <X />
         </button>
@@ -50,10 +65,16 @@ export function PanelHead({
   );
 }
 
+/* ⌘⇧E on a Mac, Ctrl+Shift+E elsewhere */
+function shortcutLabel(): string {
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  return mac ? "\u2318\u21e7E" : "Ctrl+Shift+E";
+}
+
 /* "Open original" — always a real new tab, never a navigation away. */
-export function OpenOriginal({ url }: { url: string }) {
+export function OpenOriginal({ url, className = "vw-act" }: { url: string; className?: string }) {
   return (
-    <a className="vw-act" href={url} target="_blank" rel="noopener noreferrer">
+    <a className={className} href={url} target="_blank" rel="noopener noreferrer">
       <ArrowUpRight /> Open original
     </a>
   );

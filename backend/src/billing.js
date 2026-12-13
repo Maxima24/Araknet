@@ -5,6 +5,7 @@ import { config } from "./config.js";
 import * as fiber from "./fiber.js";
 import * as ledger from "./ledger.js";
 import * as llm from "./llm.js";
+import * as reader from "./reader.js";
 
 export class DomainRefusal extends Error {
   httpClass = "refusal";
@@ -82,7 +83,9 @@ const reply = (row, answersLeft, latencyMs) => ({
   receipt: { paymentHash: row.payment_hash, amountShannons: row.amount_shannons, latencyMs, qaSha256: row.qa_sha256 },
 });
 
-export async function chargeForAnswer(userId, sessionId, messageN, question, model) {
+// pageUrl (optional): "ask about this page" — the page is read on the server and given to
+// the model with the question; the page's address is bound into the receipt's question hash.
+export async function chargeForAnswer(userId, sessionId, messageN, question, model, pageUrl) {
   if (model && !llm.hasModel(model))
     throw new DomainRefusal(`model "${model}" is not available`); // before any cost
   const existing = ledger.getRow(sessionId, messageN, "answer");
@@ -101,8 +104,11 @@ export async function chargeForAnswer(userId, sessionId, messageN, question, mod
       { need: cost, have },
     );
   const amount = existing ? BigInt(existing.amount_shannons) : PRICE * BigInt(cost);
-  const answer = existing?.answer ?? (await llm.answer(question, model)); // produce, then HOLD until settled
-  const qaSha256 = existing?.qa_sha256 ?? sha256hex(question + answer);
+  // After the balance gate, before the model: a page that can't be read refuses at no cost.
+  const page = !existing?.answer && pageUrl ? await reader.readForQuestion(pageUrl) : null;
+  const asked = page ? `${question}\n\npage: ${page.url}` : question;
+  const answer = existing?.answer ?? (await llm.answer(question, model, { page })); // produce, then HOLD until settled
+  const qaSha256 = existing?.qa_sha256 ?? sha256hex(asked + answer);
   const t0 = Date.now();
   if (existing) {
     // prior attempt FAILED — mint fresh invoice into the same row

@@ -221,6 +221,7 @@ export function extractArticle(html, url) {
     excerpt: article.excerpt || "",
     lang: article.lang || lang,
     contentHtml: sanitizeArticle(article.content, url),
+    text: (article.textContent || "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim(),
   };
 }
 
@@ -247,7 +248,24 @@ export async function read(rawUrl) {
   return remember(key, { kind: "article", url, ...extractArticle(html, url), framable: framable(res.headers) });
 }
 
-// The bytes of a PDF, so the browser's own PDF viewer can show it inside Araknet's panel.
+// What the side panel receives: everything except the plain text, which stays on the server.
+export async function readForPanel(rawUrl) {
+  const { text, ...forPanel } = await read(rawUrl);
+  return forPanel;
+}
+
+// A page's plain text for "ask about this page", capped so one question stays a normal-sized
+// prompt. Only readable articles qualify.
+const QUESTION_TEXT_LIMIT = 12_000;
+export async function readForQuestion(rawUrl) {
+  const page = await read(rawUrl);
+  if (page.kind !== "article" || !page.text)
+    throw new ReaderRefusal("I can't read this page well enough to answer about it — try the original.");
+  const text = page.text.length > QUESTION_TEXT_LIMIT ? page.text.slice(0, QUESTION_TEXT_LIMIT) + "\n[…page continues]" : page.text;
+  return { url: page.url, title: page.title, siteName: page.siteName, text };
+}
+
+// The bytes of a PDF, so Araknet's own viewer can show it inside the panel.
 export async function file(rawUrl) {
   const res = await fetchPublic(rawUrl, FILE_LIMIT);
   if (res.body.subarray(0, 5).toString() !== "%PDF-") throw new ReaderRefusal("only PDF documents open in the viewer", 415);

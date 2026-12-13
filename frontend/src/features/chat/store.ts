@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { getUserId, newSessionId } from "@/features/chat/session";
+import { readPageRef, type PageRef } from "@/features/viewer/page-ask";
 import type { Receipt } from "@/lib/data/types";
 
 /* Multi-chat state. Each chat is one backend session: its own sessionId and
@@ -26,6 +27,7 @@ export interface ChatTurn {
   receipt?: Receipt;
   used?: number; // answers this reply cost (its model's price)
   model?: string; // the model's display label when it answered
+  page?: PageRef; // asked about this web page (from the side panel)
   at?: number; // when the question was sent (real clock)
   settledAt?: number; // when the answer arrived (real clock)
   reveal?: boolean; // animate only freshly arrived answers
@@ -74,6 +76,7 @@ function readStored(userId: string): Chat[] {
             receipt: t.receipt,
             used: Number.isInteger(t.used) && (t.used as number) >= 1 ? t.used : undefined,
             model: typeof t.model === "string" ? t.model : undefined,
+            page: readPageRef(t.page),
             at: t.at,
             settledAt: t.settledAt,
           })),
@@ -153,6 +156,7 @@ export const useChatsStore = create<ChatsState>((set, get) => ({
               receipt: t.receipt,
               used: t.used,
               model: t.model,
+              page: t.page,
               at: t.at,
               settledAt: t.settledAt,
             })),

@@ -70,7 +70,8 @@ body{margin:0;color:var(--text);font:16.5px/1.78 var(--sans);overflow-wrap:break
 `;
 
 /* Link clicks inside the reading view come back to the panel as
-   {type:"araknet-open", href, newTab}; Esc asks the panel to close. The
+   {type:"araknet-open", href, newTab}; Esc and the expand shortcut are
+   passed up as {type:"araknet-escape"} / {type:"araknet-expand"}. The
    parent checks the message's source and the URL scheme itself. */
 const readerScript = (parentOrigin: string) => `(function(){
 var O=${jsString(parentOrigin)};
@@ -88,7 +89,7 @@ if(u.protocol==="http:"||u.protocol==="https:")send({type:"araknet-open",href:u.
 }
 document.addEventListener("click",function(e){if(e.button===0)go(e,e.metaKey||e.ctrlKey||e.shiftKey)},true);
 document.addEventListener("auxclick",function(e){if(e.button===1)go(e,true)},true);
-document.addEventListener("keydown",function(e){if(e.key==="Escape")send({type:"araknet-escape"})});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")send({type:"araknet-escape"});else if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.code==="KeyE"){e.preventDefault();send({type:"araknet-expand"})}});
 })();`;
 
 export function readerDocument(a: ReaderArticle): string {
