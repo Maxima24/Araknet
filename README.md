@@ -20,6 +20,8 @@ locked acceptance criteria in `checks/product/`. See `docs/SPEC.md` for the arch
 | Reseller commission split | **REAL** — separate channel payment per settled answer |
 | Cash-out refund | **REAL** — reverse channel payment of the unused balance |
 | Reconciliation | **REAL** — ledger totals must equal channel deltas read from the nodes themselves |
+| Model choice, price per model | **REAL** — the user picks a model; one priced at 3 answers is a single channel payment of 3× the answer price, with a 3× commission |
+| Links and documents in the side panel | **REAL** — pages and PDFs are fetched and cleaned by Araknet's server (public addresses only); AI-written documents open in the same panel |
 | Fiat top-up | **SIMULATED** — the "Top up" button credits answers without charging a card; everything after the button is real testnet settlement. This is the only simulated element. |
 
 ## Run

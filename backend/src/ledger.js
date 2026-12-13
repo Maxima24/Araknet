@@ -75,12 +75,14 @@ export function retryWith(sessionId, messageN, role, { paymentHash, invoice, pre
     .run(paymentHash, invoice, preimage, Date.now(), sessionId, messageN, role);
 }
 
-// SETTLED answer + balance debit, atomically.
-export function settleAnswer(sessionId, messageN, userId, resultJson) {
+// SETTLED answer + balance debit of `answers` (the model's price), atomically.
+export function settleAnswer(sessionId, messageN, userId, resultJson, answers = 1) {
   const d = openLedger();
   d.transaction(() => {
     markTerminal(sessionId, messageN, "answer", "SETTLED", resultJson);
-    const r = d.prepare("UPDATE balances SET answers_left = answers_left - 1 WHERE user_id=? AND answers_left > 0").run(userId);
+    const r = d
+      .prepare("UPDATE balances SET answers_left = answers_left - ? WHERE user_id=? AND answers_left >= ?")
+      .run(answers, userId, answers);
     if (r.changes !== 1) throw new Error(`debit for ${userId} changed ${r.changes} rows`);
   })();
 }

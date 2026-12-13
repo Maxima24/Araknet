@@ -125,3 +125,23 @@ Out (declared future work, never attempted):
 - [ ] Approve this brief
 - [ ] Register on CKBoost
 - [ ] Review, record voiceover, submit by Sat, 19 Dec 2026, 00:59 (Lagos)
+
+## Amendment 1 (2026-12-13, by the human)
+
+Added to scope, to give consumers concrete reasons to choose Araknet over a subscription
+chat app. Decisions: documents means both kinds below; each model has its own price.
+
+- **Model choice with a price per model.** The consumer picks from models the operator has
+  added; each costs a whole number of answers that the operator sets (for example Quick = 1,
+  Deep = 3, where Deep is the same model with thinking switched on). The answer's channel
+  payment is price × answers, so variable per-answer pricing settles exactly over Fiber.
+  This is not the "model marketplace" listed under Out: the operator curates the list.
+- **Links look like links** in answers and open in Araknet's side panel, not a new tab:
+  a reading view fetched and cleaned by Araknet's server, or the live page where the site
+  allows embedding, with "open original" as the fallback.
+- **Documents in the side panel**: linked documents (PDF) open in the panel, and the AI can
+  write a document (CV, letter, report…) that opens in the panel to read, copy, download or
+  print.
+
+The eight acceptance criteria and locked checks are unchanged; the default model keeps a
+price of 1 answer.

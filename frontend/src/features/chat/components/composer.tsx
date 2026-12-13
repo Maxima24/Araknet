@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useImperativeHandle, useRef } from "react";
-import { Paperclip, Plus, Send, Zap } from "lucide-react";
+import { Paperclip, Plus, Send } from "lucide-react";
 import { CocoonThread } from "@/components/ui/web-bg";
 import { useAppStore } from "@/stores/app-store";
 
@@ -15,13 +15,13 @@ export interface ComposerHandle {
 
 interface ComposerProps {
   onSend: (question: string) => void;
-  /* The tune key (model choice) rendered in the icon cluster. */
+  /* The model chip (label · price), set beside the send key. */
   tune?: React.ReactNode;
 }
 
 /* The glass composer from the references: Enter sends, Shift+Enter makes a
    newline. The textarea is uncontrolled so restoring a draft never fights
-   the keyboard. The cost chip states the one true price: 1 answer. */
+   the keyboard. The model chip states the true price of the next reply. */
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
   { onSend, tune },
   ref,
@@ -113,12 +113,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           >
             <Paperclip />
           </button>
-          {tune}
         </div>
         <div className="cf-group">
-          <span className="costchip">
-            <Zap /> 1 answer
-          </span>
+          {tune}
           <button className="send" type="submit" disabled={busy} aria-label="Send question">
             <Send />
           </button>

@@ -17,9 +17,11 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
+import { BrokenThread } from "@/components/ui/broken-thread";
 import { SpiderMark } from "@/components/ui/spider-mark";
 import { WebBg } from "@/components/ui/web-bg";
 import { ask, modelsKey, useModels } from "@/features/chat/hooks";
+import { affordableAlternative, readStoredModel, storeModel } from "@/features/chat/models";
 import { getUserId, takeDraft } from "@/features/chat/session";
 import { useChatsStore, nextTid, type Chat, type ChatTurn } from "@/features/chat/store";
 import { AnswerMarkdown } from "@/features/chat/components/answer-markdown";
@@ -27,10 +29,19 @@ import { Composer, type ComposerHandle } from "@/features/chat/components/compos
 import { ModelPopover } from "@/features/chat/components/model-popover";
 import { OutOfAnswersModal } from "@/features/chat/components/out-of-answers-modal";
 import { AnswerDetails } from "@/features/proof/components/answer-details";
-import { setAnswersLeft } from "@/features/account/hooks";
-import { errorClass, errorMessage } from "@/lib/data/araknet/client";
+import { ViewerPanel } from "@/features/viewer/components/viewer-panel";
+import { useViewerStore } from "@/features/viewer/store";
+import { getAnswersLeft, setAnswersLeft, useBalance } from "@/features/account/hooks";
+import { errorClass, errorMessage, errorShortfall } from "@/lib/data/araknet/client";
 import { useAppStore } from "@/stores/app-store";
 import { cn } from "@/utils/cn";
+
+/* the balance can't cover the chosen model's price */
+interface Short {
+  need: number;
+  have: number;
+  modelLabel?: string;
+}
 
 const SUGGESTIONS = [
   { label: "Write code", Icon: Code },
@@ -60,7 +71,7 @@ export function ChatScreen() {
   const setBusy = useAppStore((s) => s.setBusy);
   const showToast = useAppStore((s) => s.showToast);
   const addUnread = useAppStore((s) => s.addUnread);
-  const [outOfAnswers, setOutOfAnswers] = useState(false);
+  const [short, setShort] = useState<Short | null>(null);
   const [panelTid, setPanelTid] = useState<number | null>(null);
 
   const composerRef = useRef<ComposerHandle>(null);
@@ -69,6 +80,7 @@ export function ChatScreen() {
   const [userId, setUserId] = useState("");
   const selectedModelRef = useRef("");
   const [selectedModel, setSelectedModel] = useState("");
+  const { data: balance } = useBalance(userId);
 
   /* ---------- the roster of models users may pick from ---------- */
   const { data: modelsData } = useModels();
@@ -76,19 +88,36 @@ export function ChatScreen() {
     () => (modelsData && Array.isArray(modelsData.models) ? modelsData.models : []),
     [modelsData],
   );
+  const currentModel = models.find((m) => m.name === selectedModel) ?? null;
 
-  function pickModel(name: string) {
+  /* An explicit pick is remembered across visits; fallbacks are not, so a
+     model that briefly leaves the roster is still preferred when it returns. */
+  function pickModel(name: string, remember = false) {
     selectedModelRef.current = name;
     setSelectedModel(name);
+    if (remember && name) storeModel(name);
   }
 
-  /* Keep the selection valid: prefer what the user picked, fall back to the
-     operator's default, then the first entry, then none. */
+  /* Keep the selection valid: prefer what the user picked (this visit, then
+     the remembered one), fall back to the operator's default, then the first
+     entry, then none. */
   useEffect(() => {
-    const keep = models.find((m) => m.name === selectedModelRef.current);
+    const keep =
+      models.find((m) => m.name === selectedModelRef.current) ??
+      models.find((m) => m.name === readStoredModel());
     const fallback = models.find((m) => m.name === modelsData?.default) ?? models[0];
     pickModel((keep ?? fallback)?.name ?? "");
   }, [models, modelsData]);
+
+  /* ---------- the side panel: one slot, the viewer or Answer Details ---------- */
+  const viewerOpen = useViewerStore((s) => s.index >= 0);
+  const closeViewer = useViewerStore((s) => s.close);
+  useEffect(() => {
+    if (viewerOpen) setPanelTid(null);
+  }, [viewerOpen]);
+  /* another chat, or leaving the chat screen, closes what was open */
+  useEffect(() => closeViewer(), [activeId, closeViewer]);
+  useEffect(() => () => useViewerStore.getState().close(), []);
 
   /* ---------- boot ---------- */
   const [greeting, setGreeting] = useState("");
@@ -111,6 +140,15 @@ export function ChatScreen() {
     if (!activeId) composerRef.current?.focus();
   }, [activeId]);
 
+  /* A question that wasn't answered goes back to the composer — after the
+     render that may have swapped composers (a refused first question removes
+     its chat, so the hero composer replaces the bottom one). */
+  const [handedBack, setHandedBack] = useState<{ q: string } | null>(null);
+  const handBack = (q: string) => setHandedBack({ q });
+  useEffect(() => {
+    if (handedBack) composerRef.current?.restoreDraft(handedBack.q);
+  }, [handedBack]);
+
   /* Keep the newest message in view. */
   useEffect(() => {
     const m = messagesRef.current;
@@ -121,6 +159,7 @@ export function ChatScreen() {
   async function sendQuestion(chatId: string, question: string, n: number, tid: number) {
     const store = useChatsStore.getState;
     const getChat = () => store().chats.find((c) => c.id === chatId);
+    const model = models.find((m) => m.name === selectedModelRef.current);
     try {
       const r = await ask({
         userId: userIdRef.current,
@@ -129,6 +168,10 @@ export function ChatScreen() {
         question,
         ...(selectedModelRef.current ? { model: selectedModelRef.current } : {}),
       });
+      /* what this reply really cost: the server says; an older server that
+         doesn't say charged the model's listed price */
+      const used =
+        Number.isInteger(r.answersUsed) && (r.answersUsed as number) >= 0 ? (r.answersUsed as number) : (model?.price ?? 1);
       store().mutateChat(chatId, (c) => ({
         ...c,
         nextN: n >= c.nextN ? n + 1 : c.nextN,
@@ -137,27 +180,47 @@ export function ChatScreen() {
           .filter((t) => !(t.state === "failed" && t.q === question && t.tid !== tid))
           .map((t) =>
             t.tid === tid
-              ? { ...t, state: "done" as const, a: r.answer, receipt: r.receipt, settledAt: Date.now(), reveal: true }
+              ? {
+                  ...t,
+                  state: "done" as const,
+                  a: r.answer,
+                  receipt: r.receipt,
+                  used,
+                  model: model?.label,
+                  settledAt: Date.now(),
+                  reveal: true,
+                }
               : t,
           ),
       }));
       store().persist();
-      setAnswersLeft(qc, userIdRef.current, r.answersLeft);
+      const before = getAnswersLeft(qc, userIdRef.current);
+      const left =
+        typeof r.answersLeft === "number" ? r.answersLeft : before !== null ? Math.max(0, before - used) : null;
+      if (left !== null) setAnswersLeft(qc, userIdRef.current, left);
       addUnread(); // a real settled receipt the user hasn't viewed yet
     } catch (e) {
       const cls = errorClass(e);
       console.debug("ask", cls || "transport", errorMessage(e));
       if (cls === "refusal") {
-        // 402: the slot was not consumed, reuse n. A refusal that names a
-        // model means it became unavailable: same fixed treatment, but
-        // refresh the roster so the tune key re-offers what is still there.
-        if (/model/i.test(errorMessage(e))) qc.invalidateQueries({ queryKey: modelsKey });
+        // 402: the slot was not consumed, reuse n; the question goes back.
         store().mutateChat(chatId, (c) => ({ ...c, turns: c.turns.filter((t) => t.tid !== tid) }));
         const c = getChat();
         if (c && c.turns.length === 0) store().removeChat(chatId);
-        setAnswersLeft(qc, userIdRef.current, 0);
-        composerRef.current?.restoreDraft(question);
-        setOutOfAnswers(true);
+        handBack(question);
+        const gap = errorShortfall(e);
+        if (gap) {
+          // the server says exactly what the model needs and what is left
+          setAnswersLeft(qc, userIdRef.current, gap.have);
+          setShort({ need: gap.need, have: gap.have, modelLabel: model?.label });
+        } else {
+          // A refusal that names a model means it became unavailable: same
+          // fixed treatment, but refresh the roster so the chip re-offers
+          // what is still there.
+          if (/model/i.test(errorMessage(e))) qc.invalidateQueries({ queryKey: modelsKey });
+          setAnswersLeft(qc, userIdRef.current, 0);
+          setShort({ need: model?.price ?? 1, have: 0, modelLabel: model?.label });
+        }
       } else if (cls === "settlement") {
         // 502: not charged; retry reuses the same n while new questions
         // take a fresh slot meanwhile
@@ -182,13 +245,24 @@ export function ChatScreen() {
               : t,
           ),
         }));
-        composerRef.current?.restoreDraft(question);
+        handBack(question);
       }
     }
   }
 
   function handleSend(question: string) {
     if (!question || useAppStore.getState().busy) return;
+    /* Never send what the balance can't cover: the question goes back to the
+       composer and the price is explained. (The server refuses the same case
+       with a 402 — handled in sendQuestion — when the balance isn't known.) */
+    const model = models.find((m) => m.name === selectedModelRef.current);
+    const price = model?.price ?? 1;
+    const have = getAnswersLeft(qc, userIdRef.current);
+    if (have !== null && have < price) {
+      handBack(question);
+      setShort({ need: price, have, modelLabel: model?.label });
+      return;
+    }
     const store = useChatsStore.getState();
     let chat = store.chats.find((c) => c.id === store.activeId);
     if (!chat) chat = store.createChat(question);
@@ -254,7 +328,10 @@ export function ChatScreen() {
   }
 
   const panelTurn = active?.turns.find((t) => t.tid === panelTid);
-  const tune = <ModelPopover models={models} value={selectedModel} onChange={pickModel} />;
+  const have = balance?.answersLeft ?? null;
+  const tune = (
+    <ModelPopover models={models} value={selectedModel} onChange={(name) => pickModel(name, true)} have={have} />
+  );
 
   return (
     <AppShell
@@ -275,7 +352,10 @@ export function ChatScreen() {
                     onCopy={() => copyText(t.a ?? "", "Copied.")}
                     onFeedback={() => showToast("Feedback noted.")}
                     onRegenerate={() => handleSend(t.q)}
-                    onDetails={() => setPanelTid(panelTid === t.tid ? null : t.tid)}
+                    onDetails={() => {
+                      closeViewer();
+                      setPanelTid(panelTid === t.tid ? null : t.tid);
+                    }}
                     onRetry={() => handleRetry(t.tid)}
                   />
                 ))}
@@ -285,8 +365,18 @@ export function ChatScreen() {
               <Composer ref={composerRef} onSend={handleSend} tune={tune} />
             </div>
           </div>
-          {panelTurn?.receipt && (
-            <AnswerDetails userId={userId} receipt={panelTurn.receipt} onClose={() => setPanelTid(null)} />
+          {viewerOpen ? (
+            <ViewerPanel />
+          ) : (
+            panelTurn?.receipt && (
+              <AnswerDetails
+                userId={userId}
+                receipt={panelTurn.receipt}
+                used={panelTurn.used ?? 1}
+                modelLabel={panelTurn.model}
+                onClose={() => setPanelTid(null)}
+              />
+            )
           )}
         </div>
       ) : (
@@ -315,7 +405,20 @@ export function ChatScreen() {
           </div>
         </section>
       )}
-      {outOfAnswers && <OutOfAnswersModal onClose={() => setOutOfAnswers(false)} />}
+      {short && (
+        <OutOfAnswersModal
+          need={short.need}
+          have={short.have}
+          modelLabel={short.modelLabel}
+          alternative={affordableAlternative(models, selectedModel, short.have)}
+          onSwitch={(name) => {
+            pickModel(name, true);
+            setShort(null);
+            composerRef.current?.focus();
+          }}
+          onClose={() => setShort(null)}
+        />
+      )}
     </AppShell>
   );
 }
@@ -535,18 +638,4 @@ function groupTurns(turns: ChatTurn[]): Array<{ turn: ChatTurn; tries: number }>
     }
   }
   return out;
-}
-
-/* A broken thread — the glyph for a failure that is nobody's answer. */
-function BrokenThread() {
-  return (
-    <svg className="brokenthread" viewBox="0 0 26 26" aria-hidden="true">
-      <g stroke="currentColor" fill="none" strokeWidth="1.3" strokeLinecap="round">
-        <path d="M3 4 C 8 7.5, 10 11, 11 14.5" />
-        <path d="M15.5 18.5 C 18.5 20.8, 21 22, 23 22.8" />
-        <path d="M11 14.5 q -2.4 1.4 -3.2 3.2" />
-        <path d="M15.5 18.5 q 1.2 -2.6 3 -3.4" />
-      </g>
-    </svg>
-  );
 }

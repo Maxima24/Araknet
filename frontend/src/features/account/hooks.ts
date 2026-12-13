@@ -63,40 +63,20 @@ export async function fetchActivity(userId: string): Promise<ActivityRow[]> {
   const rows = receipts.filter((r) => ["answer", "topup", "refund"].includes(r.role));
   rows.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
 
-  let price = 0n;
-  try {
-    const answerRow = rows.find((r) => r.role === "answer" && r.amount_shannons);
-    if (answerRow) price = BigInt(answerRow.amount_shannons);
-  } catch {
-    price = 0n;
-  }
-  const counts = (amount: string): string | null => {
-    try {
-      const a = BigInt(amount);
-      if (price > 0n && a % price === 0n) return (a / price).toString();
-    } catch {
-      /* not a clean multiple: no count shown */
-    }
-    return null;
-  };
+  /* The server states how many answers each row stands for (models cost
+     different numbers of answers), so nothing here is inferred from amounts. */
+  const plural = (n: number) => `${n} answer${n === 1 ? "" : "s"}`;
 
   return rows.map((r) => {
-    if (r.role === "topup") {
-      const n = counts(r.amount_shannons);
-      return { event: "Answer pack added", detail: when(r.created_at), change: n ? `+${n} answers` : "+pack" };
-    }
-    if (r.role === "refund") {
-      const n = counts(r.amount_shannons);
-      return {
-        event: "Refund issued",
-        detail: when(r.created_at),
-        change: n ? `−${n} answers` : "balance returned",
-      };
-    }
+    const n = Number.isInteger(r.answers) && r.answers > 0 ? r.answers : null;
+    if (r.role === "topup")
+      return { event: "Answer pack added", detail: when(r.created_at), change: n ? `+${plural(n)}` : "+pack" };
+    if (r.role === "refund")
+      return { event: "Refund issued", detail: when(r.created_at), change: n ? `−${plural(n)}` : "balance returned" };
     return {
       event: r.status === "SETTLED" ? "Answer received" : "Answer " + String(r.status).toLowerCase(),
       detail: when(r.created_at),
-      change: "−1 answer",
+      change: `−${plural(n ?? 1)}`,
     };
   });
 }

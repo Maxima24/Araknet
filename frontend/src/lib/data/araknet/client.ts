@@ -1,26 +1,41 @@
-import type { ErrorClass } from "@/lib/data/types";
+import type { ErrorClass, Shortfall } from "@/lib/data/types";
 
 /* The single typed transport. Every call goes to a relative /api/* path, which
    the catch-all route handler proxies to the backend server-side — the browser
    sees one origin. Backend errors arrive as {error:{class,message}} and are
-   rethrown as a typed ApiError carrying the class. */
+   rethrown as a typed ApiError carrying the class, the HTTP status and, for a
+   short balance, how many answers were needed and how many are left. */
 
 export class ApiError extends Error {
   cls?: ErrorClass;
-  constructor(message: string, cls?: ErrorClass) {
+  status?: number;
+  shortfall?: Shortfall;
+  constructor(message: string, cls?: ErrorClass, status?: number, shortfall?: Shortfall) {
     super(message);
     this.cls = cls;
+    this.status = status;
+    this.shortfall = shortfall;
   }
 }
 
-interface ErrorBody {
-  error?: { class?: ErrorClass; message?: string };
+export interface ErrorBody {
+  error?: { class?: ErrorClass; message?: string; need?: unknown; have?: unknown };
 }
 
 interface CallInit {
   method?: string;
   body?: unknown;
   headers?: Record<string, string>;
+}
+
+const wholeNumber = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+
+/* Turn a failed response's parsed body into the ApiError every caller expects. */
+export function apiErrorFrom(status: number, data: ErrorBody): ApiError {
+  const e = data.error;
+  const shortfall =
+    e && wholeNumber(e.need) && wholeNumber(e.have) ? { need: e.need, have: e.have } : undefined;
+  return new ApiError(e?.message || "HTTP " + status, e?.class, status, shortfall);
 }
 
 export async function araknet<T>(path: string, init: CallInit = {}): Promise<T> {
@@ -37,7 +52,7 @@ export async function araknet<T>(path: string, init: CallInit = {}): Promise<T> 
   if (!res.ok) {
     // Raw server detail is for the console only — never for the chat.
     console.debug("api", path, res.status, data.error);
-    throw new ApiError(data.error?.message || "HTTP " + res.status, data.error?.class);
+    throw apiErrorFrom(res.status, data);
   }
   return data;
 }
@@ -50,4 +65,13 @@ export function errorClass(e: unknown): ErrorClass | undefined {
 
 export function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
+}
+
+export function errorStatus(e: unknown): number | undefined {
+  return e instanceof ApiError ? e.status : undefined;
+}
+
+/* {need, have} when the server refused because the balance is short. */
+export function errorShortfall(e: unknown): Shortfall | undefined {
+  return e instanceof ApiError ? e.shortfall : undefined;
 }

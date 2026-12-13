@@ -14,6 +14,7 @@ import {
   useRoster,
 } from "@/features/admin/hooks";
 import { useProofData } from "@/features/proof/hooks";
+import { answersText } from "@/features/chat/models";
 import { getUserId } from "@/features/chat/session";
 import type { AdminProvider } from "@/lib/data/types";
 import { errorMessage } from "@/lib/data/araknet/client";
@@ -30,7 +31,20 @@ interface Status {
 }
 
 const noStatus: Status = { text: "", kind: "" };
-const emptyForm = { name: "", label: "", provider: "anthropic", model: "", baseUrl: "", apiKey: "" };
+const emptyForm = {
+  name: "",
+  label: "",
+  provider: "anthropic",
+  model: "",
+  baseUrl: "",
+  apiKey: "",
+  price: "1",
+  thinking: false,
+  description: "",
+  maxAnswerTokens: "",
+};
+type FormField = Exclude<keyof typeof emptyForm, "thinking">;
+const DESCRIPTION_MAX = 120;
 
 function StatusLine({ status }: { status: Status }) {
   return (
@@ -63,7 +77,7 @@ export function AdminConsole() {
   const [testing, setTesting] = useState(false);
 
   const set =
-    (field: keyof typeof emptyForm) =>
+    (field: FormField) =>
     (ev: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm((f) => ({ ...f, [field]: ev.target.value }));
 
@@ -114,10 +128,40 @@ export function AdminConsole() {
       model: p.model,
       baseUrl: p.baseUrl || "",
       apiKey: "",
+      price: String(p.price ?? 1),
+      thinking: p.thinking === true,
+      description: p.description ?? "",
+      maxAnswerTokens: p.maxAnswerTokens ? String(p.maxAnswerTokens) : "",
     });
   }
 
-  const submitDraft = () => saveProvider({ ...form, name: form.name.trim(), enabled: true });
+  /* Checked here first so a typo reads as a sentence, not a server error;
+     the server enforces the same rules. */
+  async function submitDraft() {
+    const price = Number(form.price);
+    if (!Number.isInteger(price) || price < 1 || price > 20)
+      throw new Error("Price must be a whole number of answers from 1 to 20.");
+    const description = form.description.trim();
+    if (description.length > DESCRIPTION_MAX)
+      throw new Error(`Description must be ${DESCRIPTION_MAX} characters or fewer.`);
+    const tokens = form.maxAnswerTokens.trim();
+    const maxAnswerTokens = tokens ? Number(tokens) : undefined;
+    if (maxAnswerTokens !== undefined && (!Number.isInteger(maxAnswerTokens) || maxAnswerTokens < 1))
+      throw new Error("Max answer tokens must be a whole number above 0, or blank.");
+    return saveProvider({
+      name: form.name.trim(),
+      label: form.label,
+      provider: form.provider,
+      model: form.model,
+      baseUrl: form.baseUrl,
+      apiKey: form.apiKey,
+      enabled: true,
+      price,
+      thinking: form.thinking,
+      description,
+      ...(maxAnswerTokens !== undefined ? { maxAnswerTokens } : {}),
+    });
+  }
 
   async function saveOnly() {
     try {
@@ -213,6 +257,7 @@ export function AdminConsole() {
                     <tr>
                       <th>Provider</th>
                       <th>Model</th>
+                      <th>Price</th>
                       <th>Key</th>
                       <th>Status</th>
                       <th> </th>
@@ -221,7 +266,7 @@ export function AdminConsole() {
                   <tbody>
                     {roster.data.providers.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="muted">
+                        <td colSpan={6} className="muted">
                           No providers yet — add one in the form.
                         </td>
                       </tr>
@@ -232,17 +277,35 @@ export function AdminConsole() {
                           <strong>{p.name}</strong>
                           <br />
                           <span className="muted">{p.label}</span>
+                          {p.description && (
+                            <span className="adm-desc muted" title={p.description}>
+                              {p.description}
+                            </span>
+                          )}
                         </td>
                         <td>
                           {p.model}
                           <br />
                           <span className="muted">{p.provider}</span>
                         </td>
+                        <td>
+                          <span className="adm-price">{answersText(p.price ?? 1)}</span>
+                          <br />
+                          <span className={cn("adm-think", p.thinking && "on")}>
+                            {p.thinking ? "thinks first" : "no thinking"}
+                          </span>
+                        </td>
                         <td>{p.keySet ? p.keyHint : <span className="statusbad">no key</span>}</td>
                         <td>{p.active ? "default" : p.enabled ? "enabled" : "off"}</td>
                         <td className="whitespace-nowrap">
                           {!p.active && (
-                            <button type="button" className="smallbtn" onClick={() => activate(p.name)}>
+                            <button
+                              type="button"
+                              className="smallbtn"
+                              disabled={(p.price ?? 1) !== 1}
+                              title={(p.price ?? 1) !== 1 ? "The default model must cost 1 answer" : undefined}
+                              onClick={() => activate(p.name)}
+                            >
                               Make default
                             </button>
                           )}{" "}
@@ -294,6 +357,61 @@ export function AdminConsole() {
                 Base URL (blank for Anthropic default; e.g. https://api.deepseek.com)
                 <input autoComplete="off" value={form.baseUrl} onChange={set("baseUrl")} />
               </label>
+              <div className="adm-pair">
+                <label>
+                  Price (answers per reply, 1–20)
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    step={1}
+                    inputMode="numeric"
+                    value={form.price}
+                    onChange={set("price")}
+                  />
+                </label>
+                <label>
+                  Max answer tokens (blank keeps current)
+                  <input
+                    type="number"
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
+                    placeholder="1024"
+                    value={form.maxAnswerTokens}
+                    onChange={set("maxAnswerTokens")}
+                  />
+                </label>
+              </div>
+              <label>
+                Description (shown to users)
+                <input
+                  maxLength={DESCRIPTION_MAX}
+                  placeholder="What it is good at, in a few words"
+                  autoComplete="off"
+                  value={form.description}
+                  onChange={set("description")}
+                />
+                <span className={cn("adm-count", form.description.length >= DESCRIPTION_MAX && "full")}>
+                  {form.description.length}/{DESCRIPTION_MAX}
+                </span>
+              </label>
+              <div className="adm-switchrow">
+                <span>
+                  Thinking
+                  <small>Applies to OpenRouter models</small>
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={form.thinking}
+                  aria-label="Thinking"
+                  className="adm-switch"
+                  onClick={() => setForm((f) => ({ ...f, thinking: !f.thinking }))}
+                >
+                  <i />
+                </button>
+              </div>
               <label>
                 API key (blank keeps the stored one)
                 <input

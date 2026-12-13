@@ -9,14 +9,22 @@ import * as llm from "./llm.js";
 export class DomainRefusal extends Error {
   httpClass = "refusal";
   httpStatus = 402;
+  constructor(message, details) {
+    super(message);
+    if (details) this.details = details; // e.g. {need, have} in answers
+  }
 }
 export class SettlementFailure extends Error {
   httpClass = "settlement";
   httpStatus = 502;
 }
 
-const PRICE = config.priceShannons;
-const COMMISSION = (PRICE * BigInt(Math.round(config.resellerCommission * 1e6))) / 1_000_000n;
+const PRICE = config.priceShannons; // one answer
+const RATE_MILLIONTHS = BigInt(Math.round(config.resellerCommission * 1e6));
+const COMMISSION = (PRICE * RATE_MILLIONTHS) / 1_000_000n;
+// A reply from a model priced at N answers is one payment of N × PRICE; the row's amount is
+// the record of how many answers it used, so crash recovery debits exactly that.
+const answersIn = (row) => Math.max(1, Number(BigInt(row.amount_shannons) / PRICE));
 const PAYEE = { answer: config.nodes.service, commission: config.nodes.reseller, refund: config.nodes.paymaster };
 const PAYER = { answer: config.nodes.paymaster, commission: config.nodes.paymaster, refund: config.nodes.service };
 const sha256hex = (s) => createHash("sha256").update(s).digest("hex");
@@ -43,7 +51,7 @@ async function settleRow(row) {
     return payment;
   }
   if (row.role === "answer") {
-    ledger.settleAnswer(row.session_id, row.message_n, row.user_id, payment);
+    ledger.settleAnswer(row.session_id, row.message_n, row.user_id, payment, answersIn(row));
     await payCommission(row.user_id, row.session_id, row.message_n).catch(() => {}); // reconciler re-fires
   } else {
     ledger.markTerminal(row.session_id, row.message_n, row.role, "SETTLED", payment);
@@ -70,6 +78,7 @@ async function payRole({ userId, sessionId, messageN, role, amount, description,
 const reply = (row, answersLeft, latencyMs) => ({
   answer: row.answer,
   answersLeft,
+  answersUsed: answersIn(row),
   receipt: { paymentHash: row.payment_hash, amountShannons: row.amount_shannons, latencyMs, qaSha256: row.qa_sha256 },
 });
 
@@ -84,20 +93,26 @@ export async function chargeForAnswer(userId, sessionId, messageN, question, mod
     if (row.status === "SETTLED") return reply(row, ledger.answersLeft(userId), 0);
     throw new SettlementFailure(`payment for ${sessionId}:${messageN} failed`);
   }
-  if (!existing && ledger.answersLeft(userId) <= 0)
-    throw new DomainRefusal("no answers left — top up first"); // before any LLM or invoice cost
+  const cost = existing ? answersIn(existing) : (llm.priceOf(model) ?? 1);
+  const have = ledger.answersLeft(userId);
+  if (!existing && have < cost) // before any LLM or invoice cost
+    throw new DomainRefusal(
+      have <= 0 ? "no answers left — top up first" : `this model uses ${cost} answers and ${have} are left`,
+      { need: cost, have },
+    );
+  const amount = existing ? BigInt(existing.amount_shannons) : PRICE * BigInt(cost);
   const answer = existing?.answer ?? (await llm.answer(question, model)); // produce, then HOLD until settled
   const qaSha256 = existing?.qa_sha256 ?? sha256hex(question + answer);
   const t0 = Date.now();
   if (existing) {
     // prior attempt FAILED — mint fresh invoice into the same row
     const { preimage, paymentHash } = mintPreimage();
-    const inv = await fiber.newInvoice(PAYEE.answer, { amountShannons: PRICE, description: `${sessionId}:${messageN}:${qaSha256}`, preimage });
+    const inv = await fiber.newInvoice(PAYEE.answer, { amountShannons: amount, description: `${sessionId}:${messageN}:${qaSha256}`, preimage });
     ledger.retryWith(sessionId, messageN, "answer", { paymentHash, invoice: inv.invoice_address, preimage });
     const payment = await settleRow(ledger.getRow(sessionId, messageN, "answer"));
     if (payment.status !== "Success") throw new SettlementFailure(`payment failed again for ${sessionId}:${messageN}`);
   } else {
-    await payRole({ userId, sessionId, messageN, role: "answer", amount: PRICE, description: `${sessionId}:${messageN}:${qaSha256}`, qaSha256, answer });
+    await payRole({ userId, sessionId, messageN, role: "answer", amount, description: `${sessionId}:${messageN}:${qaSha256}`, qaSha256, answer });
   }
   return reply(ledger.getRow(sessionId, messageN, "answer"), ledger.answersLeft(userId), Date.now() - t0);
 }
@@ -105,8 +120,15 @@ export async function chargeForAnswer(userId, sessionId, messageN, question, mod
 export async function payCommission(userId, sessionId, messageN) {
   if (!config.resellerEnabled || COMMISSION <= 0n) return null;
   if (ledger.getRow(sessionId, messageN, "commission")) return null;
-  return payRole({ userId, sessionId, messageN, role: "commission", amount: COMMISSION, description: `commission:${sessionId}:${messageN}` });
+  const answerRow = ledger.getRow(sessionId, messageN, "answer");
+  const amount = ((answerRow ? BigInt(answerRow.amount_shannons) : PRICE) * RATE_MILLIONTHS) / 1_000_000n;
+  return payRole({ userId, sessionId, messageN, role: "commission", amount, description: `commission:${sessionId}:${messageN}` });
 }
+
+// Receipts with the number of answers each row stands for (a 3-answer reply says 3), so
+// screens never have to guess it from amounts.
+export const receiptsWithAnswers = (userId) =>
+  ledger.receipts(userId).map((r) => ({ ...r, answers: Number(BigInt(r.amount_shannons) / PRICE) }));
 
 export function topUp(userId, answers) {
   const n = Number(answers);

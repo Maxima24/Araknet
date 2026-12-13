@@ -143,16 +143,18 @@ The frontend never parses error strings — status codes carry the class.
 
 | Endpoint | Request | Response (200) |
 |---|---|---|
-| `POST /api/ask` | `{userId, sessionId, messageN, question}` | `{answer, answersLeft, receipt: {paymentHash, amountShannons, latencyMs, qaSha256}}` |
+| `POST /api/ask` | `{userId, sessionId, messageN, question, model?}` | `{answer, answersLeft, answersUsed, receipt: {paymentHash, amountShannons, latencyMs, qaSha256}}` |
 | `GET /api/balance/:userId` | — | `{answersLeft}` |
 | `POST /api/topup` | `{userId, answers}` | `{answersLeft, receipt}` |
 | `POST /api/cashout` | `{userId}` | `{refundedShannons, receipt}` |
 | `GET /api/receipts?userId=` | — | `{receipts: [...payments rows]}` |
 | `GET /api/reconcile` | — | `{userSpend, serviceReceipts, resellerReceipts, channelDeltas, balanced: bool}` |
 | `GET /api/health` | — | `{nodes: {...ChannelReady bool}, reconcilerClean: bool}` |
-| `GET /api/models` | — (public) | `{models: [{name, label}], default}` — display names only, never keys/URLs |
-| `GET /api/admin/llm` | header `x-admin-token` | `{active, envFallback, providers: [{name, provider, baseUrl, model, label, enabled, keySet, keyHint, active}]}` |
-| `POST /api/admin/llm` | token + `{name, provider, baseUrl?, model, label?, apiKey?, enabled?}` | upserted provider, masked (key never echoed) |
+| `GET /api/models` | — (public) | `{models: [{name, label, description, price, thinking}], default}` — never keys/URLs; `price` in answers |
+| `GET /api/reader?url=` | — (public) | `{kind: "article", url, title, siteName, byline, excerpt, lang, contentHtml, framable}` or `{kind: "pdf", url, title, framable}` |
+| `GET /api/reader/file?url=` | — (public) | the PDF's bytes, `application/pdf` (PDFs only) |
+| `GET /api/admin/llm` | header `x-admin-token` | `{active, envFallback, providers: [{name, provider, baseUrl, model, label, enabled, price, thinking, description, maxAnswerTokens, keySet, keyHint, active}]}` |
+| `POST /api/admin/llm` | token + `{name, provider, baseUrl?, model, label?, apiKey? or keyFrom?, enabled?, price?, thinking?, description?, maxAnswerTokens?}` | upserted provider, masked (key never echoed) |
 | `POST /api/admin/llm/activate` | token + `{name}` | the new default provider, masked |
 | `DELETE /api/admin/llm/:name` | token | `{ok}` — deleting the default reassigns it |
 | `POST /api/admin/llm/test` | token + `{name?}` | `{ok, name, sample, ms}` — one live answer through that provider |
@@ -161,6 +163,24 @@ The frontend never parses error strings — status codes carry the class.
 unknown/disabled names refuse 402 before any cost. The LLM layer is a multi-provider
 roster (any number of Anthropic or OpenAI-compatible entries), operator-managed at
 runtime; env vars remain a single-provider fallback.
+
+**Price per model (Amendment 1).** Each roster entry costs a whole number of answers
+(`price`, 1–20, default 1); the default model must cost 1. A reply from a model priced N is
+ONE channel payment of N × `PRICE_SHANNONS` (and one commission of N × the commission), and
+the settled debit is N answers — derived from the row's `amount_shannons`, so crash recovery
+debits exactly what was paid. When the balance is short, `/api/ask` refuses 402 before any
+cost with `{error: {class: "refusal", message, need, have}}`. `thinking: true` asks
+OpenRouter models for medium reasoning effort with a larger token budget; `keyFrom` copies
+another entry's stored key server-side.
+
+**Reader (Amendment 1).** `reader.js` fetches a link or PDF for the side panel. Only http(s)
+on ports 80/443, no credentials; the socket's own DNS lookup refuses any non-public address
+(loopback, private, link-local, CGNAT, multicast, IPv4-in-IPv6), and every redirect hop is
+checked again, so the reader can never reach the Fiber nodes' RPC. Pages are reduced to the
+readable article (Mozilla Readability) and sanitized (DOMPurify: no scripts, styles, frames,
+forms, handlers, or non-http links); the frontend renders them only in a sandboxed
+`srcdoc` iframe. `framable` reports whether the site's own headers allow a live embed.
+Limits: 3 MB pages, 15 MB PDFs, 12 s, 5 redirects, 120 reads per minute.
 
 Errors: `{error: {class: "transport"|"settlement"|"refusal", message}}` with the status codes
 of §5.

@@ -72,3 +72,18 @@ test("best case: totals are BigInt-exact per role and exclude failures", () => {
   ledger.markTerminal("s4", 1, "smoke", "FAILED", {});
   assert.equal(ledger.settledTotal("smoke"), 0n); // FAILED rows never count as money moved
 });
+
+test("best case: a reply from a 3-answer model debits exactly 3", () => {
+  ledger.creditAnswers("deep1", 5);
+  ledger.insertPending(row({ userId: "deep1", sessionId: "d1", paymentHash: "0x" + "d1".repeat(32), amountShannons: "30000000" }));
+  ledger.settleAnswer("d1", 1, "deep1", { status: "Success" }, 3);
+  assert.equal(ledger.answersLeft("deep1"), 2);
+});
+
+test("worst case: a 3-answer reply with 2 left throws AND rolls back — no partial debit", () => {
+  ledger.creditAnswers("deep2", 2);
+  ledger.insertPending(row({ userId: "deep2", sessionId: "d2", paymentHash: "0x" + "d2".repeat(32), amountShannons: "30000000" }));
+  assert.throws(() => ledger.settleAnswer("d2", 1, "deep2", { status: "Success" }, 3));
+  assert.equal(ledger.getRow("d2", 1, "answer").status, "PENDING");
+  assert.equal(ledger.answersLeft("deep2"), 2);
+});

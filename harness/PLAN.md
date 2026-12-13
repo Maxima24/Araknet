@@ -34,6 +34,15 @@ under each day by the builder.
 - Parallel (human, ~1h/day): 72h validation — Telegram bot real-money test (target ≥5 payers),
   two-button pricing page, survey. Playbook: research_notes/Pay per thought AI execution/
 
+## Gate 4b — Amendment 1 features (builder, Dec 13–14, inside the freeze)
+Requested by the human on 2026-12-13; the human records Amendment 1 in harness/BRIEF.md
+(the guard makes the approved brief human-only).
+- [x] Price per model (answers), thinking switch, description — roster, billing, admin
+- [x] Reader: server-side fetch with SSRF guard, readable extraction, PDF pass-through
+- [x] Answers: styled links opening in the side panel; document blocks; model chip
+- [x] Side panel: reading view / live page / PDF / generated document
+- [x] Unit tests for pricing and the SSRF guard; locked checks 1–8 still pass
+
 ## Gate 5 — evidence & package (packager + breaker, Dec 15–16)
 - [ ] evidence/: funding-tx links, receipts export, latency, reconciliation proof
 - [ ] `scripts/verify.mjs` + tamper test (check 6)

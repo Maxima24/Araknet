@@ -1,0 +1,58 @@
+import { create } from "zustand";
+import { isPdfUrl } from "@/lib/links";
+
+/* The side panel's own history. Links, PDFs and documents the AI wrote all
+   open here instead of sending the user away; back and forward walk what was
+   opened in this panel, and closing it starts the next visit fresh. */
+
+export type ViewerEntry =
+  | { kind: "web"; url: string; live?: boolean }
+  | { kind: "pdf"; url: string; title?: string }
+  | { kind: "doc"; title: string; body: string };
+
+const MAX_HISTORY = 40;
+
+const same = (a: ViewerEntry | undefined, b: ViewerEntry) =>
+  !!a &&
+  a.kind === b.kind &&
+  (a.kind === "doc" && b.kind === "doc"
+    ? a.title === b.title && a.body === b.body
+    : a.kind !== "doc" && b.kind !== "doc" && a.url === b.url);
+
+interface ViewerState {
+  stack: ViewerEntry[];
+  index: number; // -1 = closed
+  open: (entry: ViewerEntry) => void;
+  /* a link: PDFs get the PDF view, everything else the reader */
+  openUrl: (url: string) => void;
+  /* swap the current entry in place (reader said "pdf", Reader/Live toggle) */
+  replace: (entry: ViewerEntry) => void;
+  back: () => void;
+  forward: () => void;
+  close: () => void;
+}
+
+export const useViewerStore = create<ViewerState>((set, get) => ({
+  stack: [],
+  index: -1,
+
+  open: (entry) => {
+    const { stack, index } = get();
+    if (same(stack[index], entry)) return;
+    const next = [...stack.slice(0, index + 1), entry].slice(-MAX_HISTORY);
+    set({ stack: next, index: next.length - 1 });
+  },
+
+  openUrl: (url) => get().open(isPdfUrl(url) ? { kind: "pdf", url } : { kind: "web", url }),
+
+  replace: (entry) =>
+    set((s) => (s.index < 0 ? s : { stack: s.stack.map((e, i) => (i === s.index ? entry : e)) })),
+
+  back: () => set((s) => (s.index > 0 ? { index: s.index - 1 } : s)),
+
+  forward: () => set((s) => (s.index < s.stack.length - 1 ? { index: s.index + 1 } : s)),
+
+  close: () => set({ stack: [], index: -1 }),
+}));
+
+export const currentEntry = (s: ViewerState): ViewerEntry | null => (s.index >= 0 ? s.stack[s.index] : null);

@@ -32,8 +32,26 @@ test("best case: activation switches the default", () => {
 
 test("worst case: users never see keys or URLs in the public list", () => {
   for (const m of llm.publicModels().models) {
-    assert.deepEqual(Object.keys(m).sort(), ["label", "name"]);
+    assert.deepEqual(Object.keys(m).sort(), ["description", "label", "name", "price", "thinking"]);
+    assert.ok(!JSON.stringify(m).includes("sk-") && !/https?:\/\//.test(JSON.stringify(m)));
   }
+});
+
+test("best case: a model carries its own price, and a pricier one can't be the default", () => {
+  llm.upsertProvider("quick", { provider: "openai", baseUrl: "https://api.example.org/v1", model: "m-small", apiKey: "sk-q" });
+  llm.upsertProvider("deep", { keyFrom: "quick", model: "m-small", label: "Deep", price: 3, thinking: true, description: "Thinks first" });
+  const deep = llm.publicModels().models.find((m) => m.name === "deep");
+  assert.deepEqual({ price: deep.price, thinking: deep.thinking, description: deep.description }, { price: 3, thinking: true, description: "Thinks first" });
+  assert.equal(llm.priceOf("deep"), 3);
+  assert.equal(llm.priceOf("quick"), 1);
+  assert.equal(llm.listProviders().providers.find((p) => p.name === "deep").keySet, true); // key copied server-side
+  assert.throws(() => llm.setActive("deep"), /must cost 1 answer/);
+  assert.throws(() => llm.upsertProvider("deep", { price: 0 }), /1 to 20/);
+  assert.throws(() => llm.upsertProvider("deep", { price: 2.5 }), /1 to 20/);
+  assert.throws(() => llm.upsertProvider("deep", { description: "x".repeat(121) }), /120/);
+  assert.throws(() => llm.upsertProvider("other", { keyFrom: "nobody", model: "m", baseUrl: "https://api.example.org/v1" }), /no stored key/);
+  llm.removeProvider("deep");
+  llm.removeProvider("quick");
 });
 
 test("worst case: junk slugs and incomplete providers are rejected", () => {

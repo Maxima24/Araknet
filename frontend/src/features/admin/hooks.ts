@@ -32,6 +32,10 @@ export interface ProviderDraft {
   baseUrl: string;
   apiKey: string;
   enabled: boolean;
+  price: number; // whole answers per reply, 1–20
+  thinking: boolean; // OpenRouter reasoning on/off
+  description: string; // ≤120 chars, shown to users
+  maxAnswerTokens?: number; // omitted = keep the stored value / server default
 }
 
 export const saveProvider = (draft: ProviderDraft) =>

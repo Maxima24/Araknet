@@ -7,6 +7,7 @@ import * as fiber from "./fiber.js";
 import * as ledger from "./ledger.js";
 import * as billing from "./billing.js";
 import * as llm from "./llm.js";
+import * as reader from "./reader.js";
 
 const app = express();
 app.use(express.json());
@@ -16,7 +17,7 @@ const wrap = (handler) => async (req, res) => {
   try {
     res.json(await handler(req));
   } catch (e) {
-    res.status(e.httpStatus ?? 500).json({ error: { class: e.httpClass ?? "transport", message: e.message } });
+    res.status(e.httpStatus ?? 500).json({ error: { class: e.httpClass ?? "transport", message: e.message, ...(e.details ?? {}) } });
   }
 };
 
@@ -39,9 +40,35 @@ app.post("/api/topup", wrap(({ body }) => billing.topUp(body?.userId, body?.answ
 
 app.post("/api/cashout", wrap(({ body }) => billing.cashOut(body?.userId)));
 
-app.get("/api/receipts", wrap(({ query }) => ({ receipts: ledger.receipts(query.userId || undefined) })));
+app.get("/api/receipts", wrap(({ query }) => ({ receipts: billing.receiptsWithAnswers(query.userId || undefined) })));
 
 app.get("/api/reconcile", wrap(() => billing.reconcile()));
+
+// --- Side-panel reader: links and PDFs from answers open inside Araknet. Free to use;
+// a shared budget of requests per minute keeps it from being used as a crawler. ---
+const READS_PER_MINUTE = 120;
+let readWindow = { start: Date.now(), count: 0 };
+function readBudget() {
+  if (Date.now() - readWindow.start > 60_000) readWindow = { start: Date.now(), count: 0 };
+  if (++readWindow.count > READS_PER_MINUTE)
+    throw Object.assign(new Error("the reader is busy — try again in a minute"), { httpStatus: 429, httpClass: "refusal" });
+}
+app.get("/api/reader", wrap(({ query }) => (readBudget(), reader.read(query.url))));
+app.get("/api/reader/file", async (req, res) => {
+  try {
+    readBudget();
+    const { name, bytes } = await reader.file(req.query.url);
+    res.set({
+      "content-type": "application/pdf",
+      "content-disposition": `inline; filename="${name.endsWith(".pdf") ? name : name + ".pdf"}"`,
+      "x-content-type-options": "nosniff",
+      "cache-control": "private, max-age=600",
+    });
+    res.end(bytes);
+  } catch (e) {
+    res.status(e.httpStatus ?? 500).json({ error: { class: e.httpClass ?? "transport", message: e.message } });
+  }
+});
 
 // --- Operator-only: LLM keys are set from the admin dashboard, never committed. ---
 function adminOnly(req) {

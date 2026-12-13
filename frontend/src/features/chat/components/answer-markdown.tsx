@@ -1,20 +1,40 @@
+"use client";
+
 import React from "react";
-import { Check } from "lucide-react";
+import { ArrowUpRight, Check, FileText } from "lucide-react";
+import { useViewerStore } from "@/features/viewer/store";
+import { hostOf, isPdfUrl, safeHttpUrl, shortUrl, trimBareUrl } from "@/lib/links";
+import { cn } from "@/utils/cn";
 
 /* A tiny hand-rolled markdown renderer for answers — headings, bold, inline
-   code, fenced code, ordered and unordered lists — styled to the reference:
-   serif headings with a red bar, red-outlined step numbers, red check chips. */
+   code, links, fenced code, ordered and unordered lists — styled to the
+   reference: serif headings with a red bar, red-outlined step numbers, red
+   check chips. Links are unmistakable and open in the side panel. A fenced
+   ```document block is not shown inline: it becomes a card that opens the
+   document in the panel. */
 
 type Block =
   | { kind: "h"; text: string }
   | { kind: "p"; text: string }
   | { kind: "ol"; items: string[] }
   | { kind: "ul"; items: string[] }
-  | { kind: "code"; text: string };
+  | { kind: "code"; text: string }
+  | { kind: "doc"; title: string; body: string };
 
 const OL = /^\s*\d+[.)]\s+/;
 const UL = /^\s*[-*•]\s+/;
 const HEAD = /^\s*#{1,4}\s+/;
+const FENCE = /^\s*```/;
+const DOC_OPEN = /^\s*```\s*document\b(.*)$/i;
+const FENCE_CLOSE = /^\s*```\s*$/;
+const FENCE_WITH_INFO = /^\s*```\s*\S/;
+
+/* ```document title="Cover letter" — the title is optional. */
+function docTitle(info: string): string {
+  const m = /title\s*=\s*(?:"([^"]*)"|'([^']*)'|“([^”]*)”|(\S+))/i.exec(info);
+  const t = (m?.[1] ?? m?.[2] ?? m?.[3] ?? m?.[4] ?? "").trim();
+  return t || "Document";
+}
 
 function parse(text: string): Block[] {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
@@ -22,10 +42,30 @@ function parse(text: string): Block[] {
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
-    if (/^\s*```/.test(line)) {
+    const doc = DOC_OPEN.exec(line);
+    if (doc) {
+      /* Runs to a bare closing fence. Code blocks inside the document (a
+         fence with a language) are part of it; with no closing fence at all,
+         the rest of the answer is the document. */
+      const buf: string[] = [];
+      let nested = false;
+      i++;
+      while (i < lines.length) {
+        const l = lines[i];
+        if (FENCE_CLOSE.test(l) && !nested) break;
+        if (FENCE_CLOSE.test(l)) nested = false;
+        else if (FENCE_WITH_INFO.test(l)) nested = true;
+        buf.push(l);
+        i++;
+      }
+      i++;
+      blocks.push({ kind: "doc", title: docTitle(doc[1]), body: buf.join("\n").replace(/^\n+|\s+$/g, "") });
+      continue;
+    }
+    if (FENCE.test(line)) {
       const buf: string[] = [];
       i++;
-      while (i < lines.length && !/^\s*```/.test(lines[i])) {
+      while (i < lines.length && !FENCE.test(lines[i])) {
         buf.push(lines[i]);
         i++;
       }
@@ -67,7 +107,7 @@ function parse(text: string): Block[] {
       !HEAD.test(lines[i]) &&
       !OL.test(lines[i]) &&
       !UL.test(lines[i]) &&
-      !/^\s*```/.test(lines[i])
+      !FENCE.test(lines[i])
     ) {
       buf.push(lines[i].trim());
       i++;
@@ -77,27 +117,168 @@ function parse(text: string): Block[] {
   return blocks;
 }
 
-/* Inline: **bold** and `code`. */
-function inline(text: string): React.ReactNode {
+/* Inline tokens, leftmost first: `code`, **bold**, [text](url "title"),
+   <https://autolink>, and bare https://… URLs. Code wins, so a URL inside
+   backticks stays literal. */
+const INLINE =
+  /(`[^`\n]+`)|(\*\*[^*]+\*\*)|(\[((?:[^[\]\n]|\[[^[\]\n]*\])+)\]\(\s*<?((?:[^\s()<>]|\([^\s()<>]*\))+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\))|(<(https?:\/\/[^\s<>]+)>)|(https?:\/\/[^\s<>]+)/gi;
+
+function inline(text: string, noLinks = false): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
-  const re = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  const re = new RegExp(INLINE.source, INLINE.flags);
   let last = 0;
   let k = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    if (m.index > last) parts.push(text.slice(last, m.index));
-    const tok = m[0];
-    if (tok.startsWith("**")) parts.push(<b key={k++}>{tok.slice(2, -2)}</b>);
-    else
-      parts.push(
+    let tok = m[0];
+    let tail = "";
+    let node: React.ReactNode;
+    if (m[1]) {
+      node = (
         <code key={k++} className="md-inlinecode">
           {tok.slice(1, -1)}
-        </code>,
+        </code>
       );
-    last = m.index + tok.length;
+    } else if (m[2]) {
+      node = <b key={k++}>{inline(tok.slice(2, -2), noLinks)}</b>;
+    } else if (m[3]) {
+      // [text](url): a link only if the url is http(s); otherwise just the text
+      const href = safeHttpUrl(m[5]);
+      const label = inline(m[4], true);
+      // no "where it leads" hint when the link text already says it
+      const named = !!href && m[4].toLowerCase().includes(hostOf(href).toLowerCase());
+      node =
+        href && !noLinks ? (
+          <MdLink key={k++} href={href} bare={named}>
+            {label}
+          </MdLink>
+        ) : (
+          <React.Fragment key={k++}>{label}</React.Fragment>
+        );
+    } else {
+      const raw = m[7] ?? trimBareUrl(m[8]);
+      if (m[8]) {
+        tail = m[8].slice(raw.length); // punctuation the URL gave back
+        tok = raw;
+      }
+      const href = safeHttpUrl(raw);
+      node =
+        href && !noLinks ? (
+          <MdLink key={k++} href={href} bare>
+            {shortUrl(href)}
+          </MdLink>
+        ) : (
+          raw
+        );
+    }
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    parts.push(node);
+    if (tail) parts.push(tail);
+    last = m.index + tok.length + tail.length;
   }
   if (last < text.length) parts.push(text.slice(last));
   return parts;
+}
+
+/* A link in an answer: an ember silk underline, a glyph, and where it leads
+   (unless its text already says — `bare`).
+   A plain click opens it in the side panel; ⌘/Ctrl-click, shift-click and
+   middle-click keep the browser's own new-tab behaviour. */
+function MdLink({ href, bare, children }: { href: string; bare?: boolean; children: React.ReactNode }) {
+  const pdf = isPdfUrl(href);
+  const host = hostOf(href);
+  return (
+    <a
+      className={cn("mdlink", pdf && "pdf")}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={href}
+      onClick={(ev) => {
+        if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+        ev.preventDefault();
+        useViewerStore.getState().openUrl(href);
+      }}
+    >
+      <span className="mdlink-text">{children}</span>
+      {pdf ? (
+        <span className="mdlink-tag" aria-label="(PDF)">
+          PDF
+        </span>
+      ) : (
+        <ArrowUpRight className="mdlink-glyph" aria-hidden="true" />
+      )}
+      {!bare && host && <span className="mdlink-host">{host}</span>}
+    </a>
+  );
+}
+
+/* ---------- plain text (copy, previews) ---------- */
+
+function plainInline(s: string, withUrls: boolean): string {
+  return s
+    .replace(/`([^`\n]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\[((?:[^[\]\n]|\[[^[\]\n]*\])+)\]\(\s*<?([^\s)>]+)>?[^)]*\)/g, (_, t: string, u: string) =>
+      withUrls && safeHttpUrl(u) ? `${t} (${u})` : t,
+    )
+    .replace(/<(https?:\/\/[^\s<>]+)>/g, "$1");
+}
+
+/* Markdown → readable plain text: no #, **, backticks or fences. Links keep
+   their address in brackets unless `withUrls` is off (previews). */
+export function toPlainText(md: string, withUrls = true): string {
+  return md
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .filter((l) => !FENCE.test(l))
+    .map((l) => {
+      if (HEAD.test(l)) return plainInline(l.replace(HEAD, "").trim(), withUrls);
+      if (UL.test(l)) return "• " + plainInline(l.replace(UL, "").trim(), withUrls);
+      return plainInline(l, withUrls);
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/* The first line that reads like prose — a document card's one-line preview. */
+function previewOf(body: string): string {
+  const lines = toPlainText(body, false)
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const prose = lines.find((l, i) => i > 0 || !body.trimStart().startsWith("#")) ?? lines[0] ?? "";
+  return prose.length > 160 ? prose.slice(0, 159) + "…" : prose;
+}
+
+export const wordCount = (body: string) => toPlainText(body, false).split(/\s+/).filter(Boolean).length;
+
+function DocumentCard({ title, body, style }: { title: string; body: string; style: React.CSSProperties }) {
+  const words = wordCount(body);
+  return (
+    <button
+      type="button"
+      className="doccard mdblk"
+      style={style}
+      aria-label={`Open document: ${title}`}
+      onClick={() => useViewerStore.getState().open({ kind: "doc", title, body })}
+    >
+      <span className="doccard-ic" aria-hidden="true">
+        <FileText />
+      </span>
+      <span className="doccard-body">
+        <span className="doccard-kicker">
+          Document · {words} word{words === 1 ? "" : "s"}
+        </span>
+        <span className="doccard-title">{title}</span>
+        {body && <span className="doccard-preview">{previewOf(body)}</span>}
+      </span>
+      <span className="doccard-open">
+        Open <ArrowUpRight aria-hidden="true" />
+      </span>
+    </button>
+  );
 }
 
 export function AnswerMarkdown({ text }: { text: string }) {
@@ -113,7 +294,7 @@ export function AnswerMarkdown({ text }: { text: string }) {
             return (
               <div className="md-h mdblk" style={d(i)} key={i}>
                 <span className="bar" />
-                {inline(b.text)}
+                <span>{inline(b.text)}</span>
               </div>
             );
           case "ol":
@@ -146,6 +327,8 @@ export function AnswerMarkdown({ text }: { text: string }) {
                 {b.text}
               </pre>
             );
+          case "doc":
+            return <DocumentCard key={i} title={b.title} body={b.body} style={d(i)} />;
           default:
             return (
               <p className="mdblk" style={d(i)} key={i}>

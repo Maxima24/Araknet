@@ -3,18 +3,23 @@
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Check, ShieldCheck, X } from "lucide-react";
 import { useBalance } from "@/features/account/hooks";
+import { answersText } from "@/features/chat/models";
 import type { Receipt } from "@/lib/data/types";
 
 interface AnswerDetailsProps {
   userId: string;
   receipt: Receipt;
+  /* answers this reply cost — its model's price */
+  used: number;
+  /* the model that answered, when known */
+  modelLabel?: string;
   onClose: () => void;
 }
 
 /* The opt-in "Answer Details" side panel from the reference — every figure
    is live: latency from the answer's own settlement, balance from the
    server. The full technical record lives in Proof & Receipts. */
-export function AnswerDetails({ userId, receipt, onClose }: AnswerDetailsProps) {
+export function AnswerDetails({ userId, receipt, used, modelLabel, onClose }: AnswerDetailsProps) {
   const router = useRouter();
   const { data: balance } = useBalance(userId);
 
@@ -37,13 +42,19 @@ export function AnswerDetails({ userId, receipt, onClose }: AnswerDetailsProps) 
         </div>
       </div>
 
+      {modelLabel && (
+        <div className="dp-row">
+          <span>Model</span>
+          <span>{modelLabel}</span>
+        </div>
+      )}
       <div className="dp-row">
         <span>Usage</span>
-        <span>1 answer used</span>
+        <span>Used {answersText(used)}</span>
       </div>
       <div className="dp-row">
         <span>Your balance</span>
-        <span>{balance ? `${balance.answersLeft} answers left` : "…"}</span>
+        <span>{balance ? `${answersText(balance.answersLeft)} left` : "…"}</span>
       </div>
       <button type="button" className="dp-row" onClick={() => router.push("/receipts")}>
         <span>Receipt</span>
