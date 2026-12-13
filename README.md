@@ -8,8 +8,8 @@ settles per answer over its own channel, and every charge carries a cryptographi
 
 Entry for the **Show Me the Use Case: Fiber Network Product Hackathon** (Dec 4–18, 2026).
 Built inside a check harness: `npm run check` reports PASS / FAIL / PENDING against the 8
-locked acceptance criteria in `checks/product/`. See `docs/SPEC.md` for the architecture and
-`AGENTS.md` for the harness rules.
+locked acceptance criteria in `checks/product/`. See `docs/SPEC.md` for the architecture,
+`docs/BUILD_LOG.md` for how it was built step by step, and `AGENTS.md` for the harness rules.
 
 ## REAL vs SIMULATED
 
