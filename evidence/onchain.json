@@ -1,0 +1,11 @@
+{
+  "channel_funding": [
+    "0x8fddc45e8f4dccd7fd1c24e908d3a76e333ab085e19cff634c902f112f8bfca9",
+    "0xb4b8633e4b313076e1da7daa84effbcb37240eca319a6419ba61ec0a638cd9c0",
+    "0xbaf85726820a798eacbda9941dfcc2cb5b1a9ebeb0181aab0fe1a45e14791ca3",
+    "0xb616a741904fa0a9019091bad3f2a727a545bf86647a029f5db6948f7df35ac2"
+  ],
+  "channel_close": [
+    "0xa709d9581b939b6b2079dfbcb2724c25fd9cc0ac258ba9e0cb56489c3c52cde8"
+  ]
+}

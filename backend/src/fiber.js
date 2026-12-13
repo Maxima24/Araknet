@@ -66,7 +66,7 @@ export const openChannel = (node, peerPubkey, fundingShannons) =>
     { pubkey: peerPubkey, funding_amount: toHexShannons(fundingShannons), public: false },
   ]);
 
-export const listChannels = (node) => rpc(node, "list_channels", [{}]);
+export const listChannels = (node, opts = {}) => rpc(node, "list_channels", [opts]);
 
 export async function waitChannelReady(node, { timeoutMs = 5 * 60_000 } = {}) {
   // Poll the PLAIN list and filter client-side (#1777/#1762).

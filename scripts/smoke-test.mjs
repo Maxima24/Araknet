@@ -62,7 +62,7 @@ const evidence = `# Settlement latency — smoke test burst
 - median: ${medianMs} ms
 - p95: ${pct(95)} ms · min: ${sorted[0] ?? "-"} ms · max: ${sorted[sorted.length - 1] ?? "-"} ms
 - failures: ${failures}
-- session: ${sessionId} (every payment hash is in the ledger and in evidence/receipts.json)
+- session: ${sessionId} (every payment hash is in the ledger; \`node scripts/export-receipts.mjs\` copies them to evidence/receipts.json)
 
 Latency is wall-clock from send_payment to get_payment == Success, polled at ${config.pollIntervalMs} ms.
 Reproduce: \`node scripts/smoke-test.mjs burst '{"n":${n}}'\`

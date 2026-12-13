@@ -135,9 +135,16 @@ export async function runReconciler() {
   return reconcilerClean;
 }
 
+// A channel's money stays in the books after a cooperative close: the node keeps the final
+// balances, and the closing transaction paid exactly those out on chain. Force-closed or
+// aborted channels are left out on purpose, so they show up as unbalanced, not hidden.
+const counts = (c) =>
+  ["ChannelReady", "ShuttingDown"].includes(c.state?.state_name) ||
+  (c.state?.state_name === "Closed" && String(c.state.state_flags ?? "").split(/[\s|,]+/).includes("COOPERATIVE"));
+
 async function channelSum(node) {
-  const { channels = [] } = await fiber.listChannels(node);
-  return channels.filter((c) => c.state?.state_name === "ChannelReady").reduce((s, c) => s + BigInt(c.local_balance), 0n);
+  const { channels = [] } = await fiber.listChannels(node, { include_closed: true });
+  return channels.filter(counts).reduce((s, c) => s + BigInt(c.local_balance), 0n);
 }
 
 export async function reconcile() {
