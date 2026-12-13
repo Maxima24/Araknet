@@ -6,7 +6,9 @@ import { NextRequest, NextResponse } from "next/server";
 
 const BACKEND = process.env.BACKEND_URL ?? "http://127.0.0.1:3001";
 const FORWARDED_HEADERS = ["content-type", "x-admin-token"];
-const TIMEOUT_MS = 10_000;
+// An ask waits on the model's full answer plus settlement; long answers from slower
+// models can take well over 10 s, and cutting them off shows a false failure.
+const TIMEOUT_MS = 90_000;
 
 async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;

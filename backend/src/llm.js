@@ -123,17 +123,32 @@ export async function answer(question, providerName) {
   }
 
   // openai-compatible driver (DeepSeek, Groq, OpenRouter, OpenAI, ...)
-  const res = await fetch(`${p.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${p.apiKey}` },
-    body: JSON.stringify({
-      model: p.model, max_tokens: maxTokens,
-      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: question }],
-    }),
-  });
+  const url = `${p.baseUrl.replace(/\/+$/, "")}/chat/completions`;
+  // OpenRouter reasoning models think before answering, and thinking shares the max_tokens
+  // budget, so a long question can return empty content. Ask for no thinking; models where
+  // thinking is mandatory reject "none" with a 400, so fall back to "low" once.
+  const efforts = isOpenRouter(url) ? ["none", "low"] : [null];
+  let res;
+  for (const effort of efforts) {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${p.apiKey}` },
+      body: JSON.stringify({
+        model: p.model, max_tokens: maxTokens,
+        messages: [{ role: "system", content: SYSTEM }, { role: "user", content: question }],
+        ...(effort ? { reasoning: { effort } } : {}),
+      }),
+    });
+    if (res.status !== 400 || effort !== "none") break;
+    await res.text(); // drain the rejected response before retrying
+  }
   if (!res.ok) throw new Error(`llm http ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
   const text = data.choices?.[0]?.message?.content?.trim();
-  if (!text) throw new Error("llm returned no content");
+  if (!text) throw new Error(`llm returned no content (finish_reason ${data.choices?.[0]?.finish_reason ?? "unknown"})`);
   return text;
+}
+
+function isOpenRouter(url) {
+  try { return /(^|\.)openrouter\.ai$/.test(new URL(url).hostname); } catch { return false; }
 }
