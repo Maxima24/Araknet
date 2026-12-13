@@ -28,15 +28,43 @@ Full research: `research_notes/Sponsored WiFi Pass winning strategy/competitive_
   $20 subscription fails most of the world, and proof the incumbent answers with cheaper
   subscriptions, not per-use (card rails prevent it).
 - **OpenRouter / API aggregators** — pay-per-token for developers with API keys; not consumer.
-- No consumer pay-per-answer AI chat app with hidden channel settlement found anywhere (verified
-  via competitive research, Dec 10 2026).
+- No consumer pay-per-answer AI chat app with hidden channel settlement found as of Dec 10 2026 —
+  **superseded Dec 13**: see Meter below.
+
+## Field scan Dec 13 2026 (CKBoost public filings: 177 registrants, 49 Quest 2, 22 Quest 3)
+
+Full table and sources: `research_notes/Fiber field and market Dec 13/field-scan.md`.
+- **Meterline** (AdminNull0/meterline, created Dec 11) — Araknet's exact pitch (pay per AI
+  answer, students/freelancers in SEA, LatAm, Africa), live 24/7 on real fnn 0.10.1 with a public
+  channel, filed both quests with a video. Small open models, CKB prices on screen, no refunds,
+  no reseller layer, ~0.5 s settle.
+- **Blitz** (Ritik200238/blitz) — AI agents paying people for micro-tasks; the most rigorous
+  Fiber build (public routing, browser nodes, crash-test reconciliation). Not filed yet.
+- **Fiber PayLink**, **Asklane**, **Handoff** — live demos with videos and on-chain evidence;
+  Asklane's judge-first 2-minute test and in-browser receipt check are worth matching.
+- No other entry has a per-answer reseller cut paid over Fiber.
+- **Araknet was absent from the public CKBoost filings on Dec 13.**
+
+## Direct rival found Dec 13 2026: Meter
+
+- **Meter** (https://meter.heclab.xyz; Product Hunt "Meter – Pay per thought AI") — live consumer
+  AI chat on Fiber testnet. Pays per ~100-token chunk while the answer streams, Stop button;
+  13 models via OpenRouter (4 free, no account); prices shown in CKB; web search 2.6 CKB.
+  Non-custodial: email sign-in via CKB KeyWay gives each user their own Fiber node, which opens
+  a channel to Meter's node — its payment node "meter-receiver" is on the public Fiber testnet
+  graph (seen from our service node, Dec 13). No public repo found; entry in this hackathon
+  unconfirmed. Screenshots and served code: session scratchpad `meter/`.
+- What it means: Araknet is **not** the first consumer pay-per-answer AI chat on Fiber. Never
+  claim "first". Compete on who it serves and what it proves (below).
 
 ## The one-sentence differentiation a judge would repeat
 
-"Five entries built the 402 pipe for developers; Araknet is the first consumer product on top of
-that pattern — ChatGPT with no subscription, each answer settling for a fraction of a cent over
-Fiber, with a reseller's commission split in the same second, sold to the 95% of daily AI users
-who have never paid a cent."
+Retired Dec 13 (it claimed "first"; Meter and Meterline exist). Proposed replacement — the
+human decides, see `knowledge/win-plan.md` §2:
+
+"Meter and Meterline sell AI by the CKB to people who run a Fiber node; Araknet sells top-model
+answers by the rupiah to people who never will — through the airtime resellers who already serve
+them, each paid per answer over Fiber."
 
 ## Differentiation discipline precedent
 
