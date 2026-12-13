@@ -2,9 +2,9 @@
 
 **Result: FRESH CLONE OK** — 14 checks PASS, 5 pending, none red.
 
-- Latest run: 2026-12-13, commit `91b5e10` (Amendment 1: price per model, side-panel reader,
-  documents; adds three backend libraries) — same result as the first passing run on
-  `679cbc0`. The gate clones committed HEAD; uncommitted work is ignored.
+- Latest run: 2026-12-13, commit `56b5dd9` (Amendment 2: adds pdfjs-dist to the frontend; also
+  passed on `91b5e10`, Amendment 1, and first on `679cbc0`). The gate clones committed HEAD;
+  uncommitted work is ignored.
 - Command: `npm run check:fresh` (clones HEAD into an empty temp directory, runs `npm install`
   as the README says, which installs `backend/` and `frontend/` from their lockfiles, then
   runs the unit tests and the full check suite)
