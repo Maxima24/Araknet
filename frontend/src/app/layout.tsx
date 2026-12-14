@@ -3,8 +3,8 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Araknet — Intelligence without commitment.",
-  description: "Ask anything. No subscription.",
+  title: "Araknet — Top AI, by the answer.",
+  description: "Use free AI every day. When an answer matters, buy just that one from a top model. No subscription.",
   icons: { icon: "/favicon.svg" },
 };
 

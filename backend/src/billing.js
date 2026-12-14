@@ -134,7 +134,60 @@ export async function payCommission(userId, sessionId, messageN) {
 // Receipts with the number of answers each row stands for (a 3-answer reply says 3), so
 // screens never have to guess it from amounts.
 export const receiptsWithAnswers = (userId) =>
-  ledger.receipts(userId).map((r) => ({ ...r, answers: Number(BigInt(r.amount_shannons) / PRICE) }));
+  ledger.receipts(userId).map((r) => ({
+    ...r,
+    answers: Number(BigInt(r.amount_shannons) / PRICE),
+    welcome: isWelcomeRow(r),
+  }));
+
+// Starter answers (Amendment 3): a brand-new visitor gets WELCOME_ANSWERS once, paid for by the
+// operator like any answer. "Once per user" is the ledger's primary key (session = the user,
+// message 0, role topup); fresh user ids are limited per network address and per day.
+export const WELCOME_ANSWERS = 3;
+const WELCOME_PER_ADDRESS_PER_DAY = 20; // carrier NAT puts many phones behind one address
+const WELCOME_PER_DAY = 500;
+const welcomeByAddress = new Map();
+let welcomeDay = { day: "", total: 0 };
+const isWelcomeRow = (r) => r.role === "topup" && Number(r.message_n) === 0;
+
+export function welcome(userId, address = "unknown", now = Date.now()) {
+  if (typeof userId !== "string" || !userId || userId.length > 100)
+    throw Object.assign(new Error("userId required"), { httpStatus: 400, httpClass: "refusal" });
+  // Only someone who has never had a balance or a payment is new.
+  if (ledger.receipts(userId).length > 0 || ledger.answersLeft(userId) > 0)
+    return { granted: 0, answersLeft: ledger.answersLeft(userId) };
+  const day = new Date(now).toISOString().slice(0, 10);
+  if (welcomeDay.day !== day) {
+    welcomeDay = { day, total: 0 };
+    welcomeByAddress.clear();
+  }
+  const fromHere = welcomeByAddress.get(address) ?? 0;
+  if (welcomeDay.total >= WELCOME_PER_DAY || fromHere >= WELCOME_PER_ADDRESS_PER_DAY)
+    throw Object.assign(new Error("starter answers are used up for today — top up to keep asking"), {
+      httpStatus: 429,
+      httpClass: "refusal",
+    });
+  const amount = (PRICE * BigInt(WELCOME_ANSWERS)).toString();
+  const fresh = ledger.insertPending({
+    userId, sessionId: userId, messageN: 0, role: "topup",
+    paymentHash: null, invoice: null, preimage: null, amountShannons: amount,
+  });
+  if (!fresh) return { granted: 0, answersLeft: ledger.answersLeft(userId) }; // a racing twin won
+  ledger.markTerminal(userId, 0, "topup", "SETTLED", { answers: WELCOME_ANSWERS, welcome: true });
+  welcomeDay.total += 1;
+  welcomeByAddress.set(address, fromHere + 1);
+  return { granted: WELCOME_ANSWERS, answersLeft: ledger.creditAnswers(userId, WELCOME_ANSWERS) };
+}
+
+// Starter answers are spent first and are never paid out as a refund. A refund zeroes the
+// balance, so after one there are none left to protect.
+function starterUnspent(userId) {
+  const rows = ledger.receipts(userId);
+  if (!rows.some(isWelcomeRow)) return 0;
+  if (rows.some((r) => r.role === "refund" && r.status === "SETTLED")) return 0;
+  const spent = rows.filter((r) => r.role === "answer" && r.status === "SETTLED").reduce((s, r) => s + answersIn(r), 0);
+  return Math.max(0, WELCOME_ANSWERS - spent);
+}
 
 export function topUp(userId, answers) {
   const n = Number(answers);
@@ -150,8 +203,10 @@ export function topUp(userId, answers) {
 export async function cashOut(userId) {
   const unused = ledger.answersLeft(userId);
   if (unused <= 0) throw new DomainRefusal("nothing to refund");
-  const amount = PRICE * BigInt(unused);
-  const row = await payRole({ userId, sessionId: userId, messageN: Date.now(), role: "refund", amount, description: `refund:${userId}:${unused} answers` });
+  const refundable = unused - Math.min(unused, starterUnspent(userId));
+  if (refundable <= 0) throw new DomainRefusal("starter answers can't be refunded");
+  const amount = PRICE * BigInt(refundable);
+  const row = await payRole({ userId, sessionId: userId, messageN: Date.now(), role: "refund", amount, description: `refund:${userId}:${refundable} answers` });
   return { refundedShannons: amount.toString(), receipt: { paymentHash: row.payment_hash, amountShannons: row.amount_shannons } };
 }
 
@@ -173,6 +228,50 @@ const counts = (c) =>
 async function channelSum(node) {
   const { channels = [] } = await fiber.listChannels(node, { include_closed: true });
   return channels.filter(counts).reduce((s, c) => s + BigInt(c.local_balance), 0n);
+}
+
+// Public, read-only status for the status panel (Amendment 3): are the nodes up, how many
+// channels are ready, how fast recent answers settled, and do the books balance. Cached for a
+// few seconds so a page polling it can't load the nodes.
+let statusCache = { at: 0, value: null };
+export async function status(now = Date.now()) {
+  if (statusCache.value && now - statusCache.at < 5000) return statusCache.value;
+  const nodes = await Promise.all(
+    ["paymaster", "service", "reseller"].map(async (role) => {
+      try {
+        const [info, { channels = [] }] = await Promise.all([
+          fiber.nodeInfo(config.nodes[role]),
+          fiber.listChannels(config.nodes[role]),
+        ]);
+        const ready = channels.filter((c) => c.state?.state_name === "ChannelReady").length;
+        return { role, online: true, name: info?.node_name || null, pubkey: info?.pubkey ?? null, channelsReady: ready };
+      } catch {
+        return { role, online: false, name: null, pubkey: null, channelsReady: 0 };
+      }
+    }),
+  );
+  let booksBalanced = null;
+  try {
+    booksBalanced = (await reconcile()).balanced;
+  } catch {
+    /* a node is down: the panel says the books can't be checked right now */
+  }
+  const recent = ledger.recentSettled("answer", 50);
+  const times = recent.map((r) => r.settled_at - r.created_at).filter((ms) => ms >= 0).sort((a, b) => a - b);
+  const value = {
+    nodes,
+    booksBalanced,
+    answers: {
+      settled: ledger.countSettled("answer"),
+      lastSettledAt: recent[0]?.settled_at ?? null,
+      lastSettleMs: recent[0] ? recent[0].settled_at - recent[0].created_at : null,
+      medianSettleMs: times.length ? times[Math.floor(times.length / 2)] : null,
+      sample: times.length,
+    },
+    checkedAt: now,
+  };
+  statusCache = { at: now, value };
+  return value;
 }
 
 export async function reconcile() {

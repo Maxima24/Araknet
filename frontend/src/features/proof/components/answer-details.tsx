@@ -1,10 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Check, ShieldCheck, X } from "lucide-react";
 import { useBalance } from "@/features/account/hooks";
 import { answersText } from "@/features/chat/models";
+import { useReceipts } from "@/features/proof/hooks";
+import { VERIFIED_LINE, verifyReceipt, type Verification } from "@/features/proof/verify";
 import type { Receipt } from "@/lib/data/types";
+import { cn } from "@/utils/cn";
 
 interface AnswerDetailsProps {
   userId: string;
@@ -61,15 +65,52 @@ export function AnswerDetails({ userId, receipt, used, modelLabel, onClose }: An
         <ArrowRight size={16} />
       </button>
 
-      <div className="dp-shield">
-        <h4>
-          <ShieldCheck /> Answer verified
-        </h4>
-        <p>This answer is cryptographically verified on-chain for authenticity and integrity.</p>
-        <button type="button" className="btn outline" onClick={() => router.push("/receipts")}>
-          View proof <ArrowUpRight size={15} />
-        </button>
-      </div>
+      <VerifyReceipt userId={userId} paymentHash={receipt.paymentHash} />
+      <button type="button" className="dp-proof" onClick={() => router.push("/receipts")}>
+        View all receipts <ArrowUpRight size={15} />
+      </button>
     </aside>
+  );
+}
+
+const bare = (h: string | null | undefined) => String(h ?? "").replace(/^0x/, "").toLowerCase();
+
+/* Check this answer's receipt right here: the browser recomputes
+   sha256(preimage) and compares it with the payment hash. */
+function VerifyReceipt({ userId, paymentHash }: { userId: string; paymentHash: string }) {
+  const { data: rows, isError } = useReceipts(userId);
+  const [result, setResult] = useState<Verification | "checking" | null>(null);
+  const row = rows?.find((r) => r.role === "answer" && r.preimage && bare(r.payment_hash) === bare(paymentHash));
+
+  async function check() {
+    if (!row) return;
+    setResult("checking");
+    setResult(await verifyReceipt(row.preimage, row.payment_hash));
+  }
+
+  const done = result && result !== "checking" ? result : null;
+  return (
+    <div className={cn("dp-shield", done?.verdict === "match" && "ok", done && done.verdict !== "match" && "bad")}>
+      <h4>
+        <ShieldCheck />{" "}
+        {done?.verdict === "match" ? "Receipt verified" : done ? "Receipt doesn't verify" : "Check this receipt"}
+      </h4>
+      <p role="status">
+        {done?.verdict === "match"
+          ? VERIFIED_LINE
+          : done?.verdict === "unavailable"
+            ? "Your browser can only run this check on a secure (https) page."
+            : done
+              ? "sha256(preimage) does not equal the payment hash — this receipt does not prove the answer was settled."
+              : isError
+                ? "Couldn't load this answer's receipt right now."
+                : "Your browser can recompute sha256 of this answer's preimage and compare it with the payment hash — no need to trust Araknet."}
+      </p>
+      {!done && (
+        <button type="button" className="btn outline" disabled={!row || result === "checking"} onClick={check}>
+          {result === "checking" ? "Checking…" : rows && !row ? "Receipt not found" : "Verify"}
+        </button>
+      )}
+    </div>
   );
 }

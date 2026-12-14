@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -23,9 +23,9 @@ import { SpiderMark } from "@/components/ui/spider-mark";
 import { WebBg } from "@/components/ui/web-bg";
 import { ask, modelsKey, useModels } from "@/features/chat/hooks";
 import { affordableAlternative, readStoredModel, storeModel } from "@/features/chat/models";
-import { getUserId, takeDraft } from "@/features/chat/session";
+import { getUserId, reducedMotion, takeDraft } from "@/features/chat/session";
 import { useChatsStore, nextTid, type Chat, type ChatTurn } from "@/features/chat/store";
-import { AnswerMarkdown } from "@/features/chat/components/answer-markdown";
+import { AnswerMarkdown, revealPlan, toPlainText } from "@/features/chat/components/answer-markdown";
 import { Composer, type ComposerHandle } from "@/features/chat/components/composer";
 import { ModelPopover } from "@/features/chat/components/model-popover";
 import { OutOfAnswersModal } from "@/features/chat/components/out-of-answers-modal";
@@ -75,6 +75,15 @@ export function ChatScreen() {
   const addUnread = useAppStore((s) => s.addUnread);
   const [short, setShort] = useState<Short | null>(null);
   const [panelTid, setPanelTid] = useState<number | null>(null);
+  /* a new answer, said once to screen readers — the reveal is visual only */
+  const [announced, setAnnounced] = useState("");
+  const announceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  function announce(text: string) {
+    setAnnounced("");
+    clearTimeout(announceTimer.current);
+    announceTimer.current = setTimeout(() => setAnnounced(text), 60);
+  }
+  useEffect(() => () => clearTimeout(announceTimer.current), []);
 
   const composerRef = useRef<ComposerHandle>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
@@ -202,11 +211,13 @@ export function ChatScreen() {
                   model: model?.label,
                   settledAt: Date.now(),
                   reveal: true,
+                  revealAt: Date.now(),
                 }
               : t,
           ),
       }));
       store().persist();
+      announce("Answer: " + toPlainText(r.answer));
       const before = getAnswersLeft(qc, userIdRef.current);
       const left =
         typeof r.answersLeft === "number" ? r.answersLeft : before !== null ? Math.max(0, before - used) : null;
@@ -422,7 +433,7 @@ export function ChatScreen() {
             What&rsquo;s on your <em>mind?</em>
           </h1>
           <div className="tagline">
-            ASK ANYTHING <i /> GET ANSWERS <i /> PAY PER THOUGHT
+            ASK ANYTHING <i /> TOP AI <i /> BY THE ANSWER
           </div>
           <Composer ref={composerRef} onSend={(q) => void handleSend(q)} tune={tune} />
           <div className="suggestions">
@@ -439,6 +450,9 @@ export function ChatScreen() {
           </div>
         </section>
       )}
+      <div className="sr-only" aria-live="polite">
+        {announced}
+      </div>
       {short && (
         <OutOfAnswersModal
           need={short.need}
@@ -558,6 +572,17 @@ function TurnView({
 }) {
   const busy = useAppStore((s) => s.busy);
   const isError = turn.state === "retry" || turn.state === "failed";
+  /* Reveal an answer that has just arrived — paid and complete — word by
+     word. Never for answers from history (no revealAt), never on a later
+     re-mount (the moment has passed), never with reduced motion. The layout
+     effect runs before paint, so the answer never flashes in full first. */
+  const [revealing, setRevealing] = useState(false);
+  useLayoutEffect(() => {
+    if (!turn.revealAt || Date.now() - turn.revealAt > 400 || reducedMotion()) return;
+    setRevealing(true);
+    const t = setTimeout(() => setRevealing(false), revealPlan(turn.a ?? "").total + 300);
+    return () => clearTimeout(t);
+  }, [turn.revealAt, turn.a]);
   const errorCopy =
     turn.state === "retry"
       ? "That one's on us — you weren't charged."
@@ -619,9 +644,7 @@ function TurnView({
             )}
             {turn.state === "done" && (
               <>
-                <div className={cn(turn.reveal && "reveal")}>
-                  <AnswerMarkdown text={turn.a ?? ""} />
-                </div>
+                <AnswerMarkdown text={turn.a ?? ""} reveal={revealing} />
                 <div className="answerfoot">
                   <div className="afoot">
                     <button type="button" className="iconbtn" aria-label="Copy answer" onClick={onCopy}>

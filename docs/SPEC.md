@@ -146,8 +146,10 @@ The frontend never parses error strings — status codes carry the class.
 | `POST /api/ask` | `{userId, sessionId, messageN, question, model?, pageUrl?}` | `{answer, answersLeft, answersUsed, receipt: {paymentHash, amountShannons, latencyMs, qaSha256}}` |
 | `GET /api/balance/:userId` | — | `{answersLeft}` |
 | `POST /api/topup` | `{userId, answers}` | `{answersLeft, receipt}` |
-| `POST /api/cashout` | `{userId}` | `{refundedShannons, receipt}` |
-| `GET /api/receipts?userId=` | — | `{receipts: [...payments rows]}` |
+| `POST /api/cashout` | `{userId}` | `{refundedShannons, receipt}` — pays back bought answers only; 402 "starter answers can't be refunded" when only those remain |
+| `POST /api/welcome` | `{userId}` | `{granted: 0\|3, answersLeft}` — 3 starter answers once per new user; 429 when today's quota (20 per address, 500 overall) is used |
+| `GET /api/status` | — (public, cached 5 s) | `{nodes: [{role, online, name, pubkey, channelsReady}], booksBalanced: bool\|null, answers: {settled, lastSettledAt, lastSettleMs, medianSettleMs, sample}, checkedAt}` |
+| `GET /api/receipts?userId=` | — | `{receipts: [...payments rows + answers, welcome]}` |
 | `GET /api/reconcile` | — | `{userSpend, serviceReceipts, resellerReceipts, channelDeltas, balanced: bool}` |
 | `GET /api/health` | — | `{nodes: {...ChannelReady bool}, reconcilerClean: bool}` |
 | `GET /api/models` | — (public) | `{models: [{name, label, description, price, thinking}], default}` — never keys/URLs; `price` in answers |
@@ -181,6 +183,16 @@ readable article (Mozilla Readability) and sanitized (DOMPurify: no scripts, sty
 forms, handlers, or non-http links); the frontend renders them only in a sandboxed
 `srcdoc` iframe. `framable` reports whether the site's own headers allow a live embed.
 Limits: 3 MB pages, 15 MB PDFs, 12 s, 5 redirects, 120 reads per minute.
+
+**Starter answers (Amendment 3).** `POST /api/welcome` credits 3 answers to a user with no
+prior payment or balance. The grant is a `topup` row at `(session = user, message 0)`, so the
+primary key makes it once-only even under races; fresh ids are limited to 20 per visitor address
+(the app's proxy forwards `x-forwarded-for`; Express trusts loopback only) and 500 per day.
+Starter answers are spent first and never paid out by `/api/cashout`.
+
+**Status (Amendment 3).** `GET /api/status` reads `node_info` and `list_channels` on the three
+nodes, runs the reconciliation, and reports payment times of the last 50 settled answers. Public
+and read-only; cached 5 s.
 
 **Ask about this page (Amendment 2).** `/api/ask` with `pageUrl`: after the balance gate and
 before the model, the server reads the page through the same guarded reader (articles only;

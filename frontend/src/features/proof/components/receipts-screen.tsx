@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { EmptyState, GlassSkeleton } from "@/components/ui/empty-state";
 import { useReveals } from "@/components/ui/motion";
 import { WebCorner } from "@/components/ui/web-bg";
 import { useProofData } from "@/features/proof/hooks";
+import { VERIFIED_LINE, verdictText, verifyReceipt, type Verification } from "@/features/proof/verify";
 import { getUserId } from "@/features/chat/session";
 import { useAppStore } from "@/stores/app-store";
 import { cn } from "@/utils/cn";
@@ -20,6 +23,30 @@ export function ReceiptsScreen() {
   useEffect(() => setUserId(getUserId()), []);
   const { data, isLoading, isError } = useProofData(userId);
   const recon = data?.recon;
+
+  /* Verification results by payment hash: one row at a time, or all of them. */
+  const [checks, setChecks] = useState<Record<string, Verification | "checking">>({});
+  const [allNote, setAllNote] = useState({ text: "", ok: true });
+  const checkable = (data?.receipts ?? []).filter((r) => r.preimage && r.payment_hash);
+  async function verifyRow(preimage: string, hash: string) {
+    setChecks((c) => ({ ...c, [hash]: "checking" }));
+    const v = await verifyReceipt(preimage, hash);
+    setChecks((c) => ({ ...c, [hash]: v }));
+    return v;
+  }
+  async function verifyAll() {
+    setAllNote({ text: "Checking…", ok: true });
+    const results = await Promise.all(checkable.map((r) => verifyRow(r.preimage as string, r.payment_hash as string)));
+    const ok = results.filter((v) => v.verdict === "match").length;
+    setAllNote(
+      results.some((v) => v.verdict === "unavailable")
+        ? { text: "Your browser can only check receipts on a secure (https) page.", ok: false }
+        : { text: `${ok}/${results.length} receipts verified in your browser.`, ok: ok === results.length },
+    );
+  }
+  const done = Object.values(checks).filter((v): v is Verification => v !== "checking");
+  const anyVerified = done.some((v) => v.verdict === "match");
+  const anyFailed = done.some((v) => v.verdict === "mismatch" || v.verdict === "malformed");
 
   return (
     <AppShell title="Proof & receipts">
@@ -38,8 +65,18 @@ export function ReceiptsScreen() {
           <h3 className="serif text-[26px]">Per-answer receipts</h3>
           <p className="my-3">
             Every answer&rsquo;s receipt proves itself — sha256(preimage) equals the payment hash
-            locked on the payee node. Click a value to copy it.
+            locked on the payee node. Click a value to copy it, or let your browser check it.
           </p>
+          {checkable.length > 0 && (
+            <div className="verifybar">
+              <button type="button" className="smallbtn" onClick={verifyAll}>
+                <ShieldCheck aria-hidden="true" /> Verify all
+              </button>
+              <span role="status" className={allNote.ok ? undefined : "statusbad"}>
+                {allNote.text}
+              </span>
+            </div>
+          )}
           {isLoading && <GlassSkeleton rows={3} />}
           {isError && <p className="muted">Couldn&rsquo;t load proof data right now.</p>}
           {data?.receipts.length === 0 && (
@@ -58,12 +95,13 @@ export function ReceiptsScreen() {
                     <th>status</th>
                     <th>payment hash</th>
                     <th>preimage</th>
+                    <th>check</th>
                   </tr>
                 </thead>
                 <tbody>
                   {(data?.receipts ?? []).map((r, i) => (
                     <tr key={i}>
-                      <td>{r.role ?? "—"}</td>
+                      <td>{r.welcome ? "topup · starter" : (r.role ?? "—")}</td>
                       <td className="serif text-[19px]">
                         {Number(r.amount_shannons).toLocaleString("en-US")}
                       </td>
@@ -72,17 +110,39 @@ export function ReceiptsScreen() {
                       </td>
                       <CopyCell full={r.payment_hash} />
                       <CopyCell full={r.preimage} />
+                      <td>
+                        {r.preimage && r.payment_hash ? (
+                          <VerifyCell
+                            state={checks[r.payment_hash]}
+                            onVerify={() => verifyRow(r.preimage as string, r.payment_hash as string)}
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
+          {anyFailed ? (
+            <p className="verifyline bad">
+              A receipt marked ✘ does not verify: sha256 of its preimage is not its payment hash.
+            </p>
+          ) : (
+            anyVerified && <p className="verifyline">{VERIFIED_LINE}</p>
+          )}
         </div>
 
         <div className="panel rev" style={{ "--rd": "100ms" } as React.CSSProperties}>
           <h3 className="serif text-[26px]">Reconciliation</h3>
-          <p className="my-3">Ledger balance versus node-measured channel balance, in shannon.</p>
+          <p className="my-3">
+            Ledger balance versus node-measured channel balance, in shannon.{" "}
+            <Link href="/status" className="prooflink">
+              Live status of the three nodes ↗
+            </Link>
+          </p>
           {recon ? (
             <>
               <div
@@ -137,6 +197,26 @@ function Line({ k, v }: { k: string; v: string }) {
       <span>{k}</span>
       <b>{v}</b>
     </div>
+  );
+}
+
+function VerifyCell({ state, onVerify }: { state?: Verification | "checking"; onVerify: () => void }) {
+  if (!state) {
+    return (
+      <button type="button" className="smallbtn" onClick={onVerify}>
+        Verify
+      </button>
+    );
+  }
+  if (state === "checking") return <span className="muted">Checking…</span>;
+  return (
+    <span
+      className={state.verdict === "match" ? "status" : "statusbad"}
+      title={state.computed ? "sha256(preimage) = " + state.computed : undefined}
+    >
+      {state.verdict === "match" ? "✔ " : "✘ "}
+      {verdictText[state.verdict]}
+    </span>
   );
 }
 

@@ -6,7 +6,8 @@ import { NextRequest, NextResponse } from "next/server";
    raw bytes, so binary responses (the reader's PDFs) arrive intact. */
 
 const BACKEND = process.env.BACKEND_URL ?? "http://127.0.0.1:3001";
-const FORWARDED_HEADERS = ["content-type", "x-admin-token"];
+// x-forwarded-for: the backend limits free starter answers per visitor address
+const FORWARDED_HEADERS = ["content-type", "x-admin-token", "x-forwarded-for"];
 // What the backend says about a body that the browser needs to hear verbatim.
 const RETURNED_HEADERS = ["content-type", "content-disposition", "x-content-type-options", "cache-control"];
 // An ask waits on the model's full answer plus settlement; long answers from slower

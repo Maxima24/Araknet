@@ -88,10 +88,43 @@ export interface ReceiptRow {
   status: string;
   created_at: number;
   settled_at: number | null;
+  /** The one-time starter grant (a topup row with message_n 0). */
+  welcome?: boolean;
 }
 
 export interface ReceiptsResponse {
   receipts: ReceiptRow[];
+}
+
+/* POST /api/welcome — granted is 0 for anyone who isn't new. */
+export interface WelcomeResponse {
+  granted: number;
+  answersLeft: number;
+}
+
+/* GET /api/status — public, read-only, cached a few seconds server-side. */
+export type NodeRole = "paymaster" | "service" | "reseller";
+
+export interface NodeStatus {
+  role: NodeRole;
+  online: boolean;
+  name: string | null;
+  pubkey: string | null;
+  channelsReady: number;
+}
+
+export interface StatusResponse {
+  nodes: NodeStatus[];
+  /** null: the books can't be checked right now (a node is unreachable) */
+  booksBalanced: boolean | null;
+  answers: {
+    settled: number;
+    lastSettledAt: number | null;
+    lastSettleMs: number | null;
+    medianSettleMs: number | null;
+    sample: number;
+  };
+  checkedAt: number;
 }
 
 export interface ChannelDeltas {

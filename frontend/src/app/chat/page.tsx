@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Araknet — What's on your mind?",
-  description: "Ask anything. Pay per thought.",
+  description: "Ask anything. Top AI, by the answer.",
 };
 
 import { ChatScreen } from "@/features/chat/components/chat-screen";

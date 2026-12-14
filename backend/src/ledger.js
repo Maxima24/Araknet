@@ -102,6 +102,17 @@ export const receipts = (userId) =>
     ? openLedger().prepare("SELECT * FROM payments WHERE user_id=? ORDER BY created_at").all(userId)
     : openLedger().prepare("SELECT * FROM payments ORDER BY created_at").all();
 
+// The latest settled payments of a role, newest first (for the public status panel).
+export const recentSettled = (role, limit) =>
+  openLedger()
+    .prepare(
+      "SELECT created_at, settled_at FROM payments WHERE role=? AND status='SETTLED' AND settled_at IS NOT NULL ORDER BY settled_at DESC LIMIT ?",
+    )
+    .all(role, limit);
+
+export const countSettled = (role) =>
+  openLedger().prepare("SELECT COUNT(*) AS n FROM payments WHERE role=? AND status='SETTLED'").get(role).n;
+
 // BigInt-safe sum of SETTLED amounts for a role.
 export const settledTotal = (role) =>
   openLedger()

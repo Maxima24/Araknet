@@ -10,6 +10,8 @@ import * as llm from "./llm.js";
 import * as reader from "./reader.js";
 
 const app = express();
+// The app's own proxy runs on this machine and passes the visitor's address along; trust only it.
+app.set("trust proxy", "loopback");
 app.use(express.json());
 app.use(express.static(new URL("../../public", import.meta.url).pathname));
 
@@ -39,6 +41,10 @@ app.get("/api/models", wrap(() => llm.publicModels()));
 app.get("/api/balance/:userId", wrap(({ params }) => ({ answersLeft: ledger.answersLeft(params.userId) })));
 
 app.post("/api/topup", wrap(({ body }) => billing.topUp(body?.userId, body?.answers)));
+
+app.post("/api/welcome", wrap((req) => billing.welcome(req.body?.userId, req.ip)));
+
+app.get("/api/status", wrap(() => billing.status()));
 
 app.post("/api/cashout", wrap(({ body }) => billing.cashOut(body?.userId)));
 

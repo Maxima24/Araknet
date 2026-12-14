@@ -11,7 +11,7 @@ import { cn } from "@/utils/cn";
 import { Toast } from "@/components/ui/toast";
 import { useHeroMotion, useReveals, useSectionCounter, useSilk } from "@/components/ui/motion";
 import { PackCards } from "@/features/account/components/pack-cards";
-import { useBalance } from "@/features/account/hooks";
+import { useBalance, useStarterAnswers } from "@/features/account/hooks";
 import { getUserId, stashDraft } from "@/features/chat/session";
 
 /* The landing page — seven numbered scenes. A question typed here rides
@@ -64,10 +64,15 @@ export function LandingScreen() {
       <ClosingSection />
       <footer className="footer">
         <Brand />
-        <span className="muted">Pay-per-thought AI</span>
-        <Link href="/admin" className="muted">
-          Operator console ↗
-        </Link>
+        <span className="muted">Top AI, by the answer.</span>
+        <span className="footlinks">
+          <Link href="/status" className="muted">
+            Live status ↗
+          </Link>
+          <Link href="/admin" className="muted">
+            Operator console ↗
+          </Link>
+        </span>
       </footer>
       <div className="pagecount" aria-hidden="true">
         <b>{String(sec).padStart(2, "0")}</b> / 07
@@ -130,15 +135,18 @@ function Hero({ heroRef }: { heroRef: React.RefObject<HTMLElement | null> }) {
     <section className="hero" data-sec="1" ref={heroRef}>
       <div className="heroart" aria-hidden="true" />
       <div className="hero-content">
-        <div className="tiny">✳ &nbsp; A new way to think</div>
+        <div className="tiny">✳ &nbsp; No subscription · No card · No crypto</div>
         <h1>
-          Intelligence
+          Top AI,
           <br />
-          without
+          by the
           <br />
-          <em>commitment.</em>
+          <em>answer.</em>
         </h1>
-        <p>Ask the thing you came to ask. Pay for that — and nothing else.</p>
+        <p>
+          Use free AI every day. When an answer matters, buy just that one from a top model —
+          Claude, GPT or Gemini.
+        </p>
         <Link href="/chat" className="btn">
           Start asking ↗
         </Link>{" "}
@@ -148,7 +156,7 @@ function Hero({ heroRef }: { heroRef: React.RefObject<HTMLElement | null> }) {
         </a>
       </div>
       <div className="hero-foot">
-        <span>Ask anything &nbsp; · &nbsp; Pay per thought</span>
+        <span>Ask anything &nbsp; · &nbsp; One answer at a time</span>
       </div>
     </section>
   );
@@ -204,6 +212,7 @@ function DemoBalance() {
   const [userId, setUserId] = useState("");
   useEffect(() => setUserId(getUserId()), []);
   const { data } = useBalance(userId);
+  useStarterAnswers(userId);
   return <span className="tiny">{data?.answersLeft ?? "…"} answers left</span>;
 }
 
@@ -244,7 +253,7 @@ function ExperienceSection() {
           <LandingComposer />
         </div>
       </div>
-      <div className="microtag">Pay per thought</div>
+      <div className="microtag">Top AI, by the answer</div>
       <div className="secnum">03 / 07</div>
     </section>
   );
@@ -300,7 +309,6 @@ function PacksSection() {
         renewal. No tier. They&rsquo;re your answers; they wait.
       </p>
       <PackCards />
-      <p className="mt-[18px] text-[12px]">demo: fiat payment simulated</p>
       <div className="microtag">No subscription</div>
       <div className="secnum">05 / 07</div>
     </section>

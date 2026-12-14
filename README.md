@@ -1,4 +1,4 @@
-# Araknet — pay-per-thought AI on Fiber
+# Araknet — Top AI, by the answer. Settled on Fiber
 
 ChatGPT without the subscription: every answer costs a fraction of a cent, settled instantly
 over a hidden [Fiber](https://github.com/nervosnetwork/fiber) payment channel on CKB testnet.
@@ -23,6 +23,9 @@ locked acceptance criteria in `checks/product/`. See `docs/SPEC.md` for the arch
 | Model choice, price per model | **REAL** — the user picks a model; one priced at 3 answers is a single channel payment of 3× the answer price, with a 3× commission |
 | Links and documents in the side panel | **REAL** — pages and PDFs are fetched and cleaned by Araknet's server (public addresses only); PDFs render in Araknet's own viewer (pdf.js); AI-written documents open in the same panel |
 | Ask about this page | **REAL** — the open page is read by Araknet's server and given to the model with the question; charged and settled over Fiber like any answer, with the page address bound into the receipt |
+| Top models by the answer | **REAL** — Claude Haiku (default, 1 answer), GPT-6.2 Sol and Claude Sonnet (5), Gemini 4 Neon (7), Claude Opus (10); prices set from measured cost per answer; a 10-answer reply is one Fiber payment |
+| Starter answers | **REAL** — a new visitor gets 3 answers once, paid by the operator; limited per address and per day; never refundable |
+| Verify and live status | **REAL** — the browser recomputes sha256(preimage) against each payment hash; a public status page reads the nodes and the books live |
 | Fiat top-up | **SIMULATED** — the "Top up" button credits answers without charging a card; everything after the button is real testnet settlement. This is the only simulated element. |
 
 ## Run

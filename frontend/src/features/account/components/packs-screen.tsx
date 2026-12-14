@@ -33,7 +33,6 @@ export function PacksScreen() {
           <b className="text-[44px]">{shown}</b>
         </div>
         <PackCards />
-        <p className="mt-6 text-[12px]">demo: fiat payment simulated</p>
       </section>
     </AppShell>
   );

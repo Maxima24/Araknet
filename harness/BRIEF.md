@@ -156,3 +156,33 @@ price of 1 answer.
 - **Panel refinements:** the side panel can be resized and expanded to the full width; sites
   open in the Live view when they allow embedding; a browser-style bar (address, reload,
   copy link, loading bar); PDFs render in Araknet's own viewer instead of the browser's.
+
+## Amendment 3 (2026-12-14, by the human)
+
+- **Position.** Araknet is "Top AI, by the answer.": top models (Claude, GPT, Gemini) one answer
+  at a time, bought like pulsa — no subscription, no card, no crypto on screen — with the reseller
+  paid per answer over Fiber. The tagline "Pay per thought" is retired. Prior art now includes
+  Meter and Meterline (consumer AI chats on Fiber that show CKB and need a Fiber node), so the
+  brief's "nobody built the consumer product on top" no longer holds; see
+  `knowledge/prior-art.md` and `knowledge/win-plan.md`.
+- **Top-model roster.** Premium models are added with prices in answers set from measured cost
+  per answer.
+- **Starter answers.** A new visitor gets 3 free answers, paid by the operator and rate-limited.
+- **Proof in the app.** A Verify button checks a receipt in the browser (sha256(preimage) =
+  payment hash), and a public read-only status panel shows the nodes, channels, the last settle
+  time and whether the books balance.
+- **Local prices and reveal.** Answer packs show rupiah and rupee prices (the top-up stays
+  simulated fiat and says so), and a paid answer is revealed progressively on screen.
+- **Ways into CKB (decided 2026-12-14, built after the Dec 14 freeze, before submission).**
+  The consumer still never needs crypto; these are optional doors into the ecosystem.
+  - *Pay with your own Fiber wallet:* a crypto user can buy answers by paying a Fiber invoice
+    from their own node or wallet; the answers are credited when the invoice is paid.
+  - *Take your balance with you:* a user can cash out unused bought answers to their own Fiber
+    wallet by giving an invoice for the exact amount (a plain CKB address can't work: an
+    on-chain cell needs at least 61 CKB). Because rupiah top-ups are simulated on testnet,
+    these payouts are capped per user and per day. Starter answers are never paid out.
+  - *A real outside reseller:* at least one reseller node is run by someone outside the team on
+    their own machine and earns its commission per answer over Fiber (keysend, so no access to
+    their node is needed).
+  - These need the paymaster node to be public (a hosted server). The books check is extended
+    so money that leaves or enters through outside channels is accounted for, never hidden.

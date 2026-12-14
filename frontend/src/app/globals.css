@@ -2332,11 +2332,6 @@ h2,
   }
 }
 
-/* answer markdown cascades in after settlement */
-.reveal .mdblk {
-  animation: reveal 0.4s ease-out both;
-  animation-delay: var(--d, 0s);
-}
 
 /* route transitions: a quiet fade-rise on every app page */
 .routefade {
@@ -3800,6 +3795,9 @@ body {
   bottom: calc(100% + 12px);
   z-index: 6;
   width: min(360px, 88vw);
+  max-height: min(var(--pop-room, 68vh), 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 8px;
   border: 1px solid #64333e;
   border-radius: 16px;
@@ -4601,7 +4599,8 @@ html[data-vw-resizing] * {
 }
 
 /* ============ the PDF view: sheets hung in the web ============ */
-.pdf {
+/* the viewer's root only: an answer's link to a PDF is a.mdlink.pdf */
+div.pdf {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -4974,5 +4973,406 @@ html[data-vw-resizing] * {
   .pdf-ghost,
   .pdf-silk.wait .fill {
     animation: none;
+  }
+}
+
+/* ============ Amendment 3: starter answers, verify, status, prices, reveal ============ */
+
+/* a paid answer, revealed word by word: ink catching the light as it lands */
+.inkreveal .w {
+  animation: inkin 0.28s ease-out both;
+  animation-delay: calc(var(--i, 0) * var(--step, 20ms));
+}
+@keyframes inkin {
+  from {
+    opacity: 0;
+    text-shadow: 0 0 12px #ff5a74;
+  }
+  to {
+    opacity: 1;
+    text-shadow: 0 0 0 #ff5a7400;
+  }
+}
+
+/* receipts: let the browser check them */
+.verifybar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 4px 0 8px;
+  font-size: 13px;
+  color: #b1d2b8;
+}
+.verifybar .smallbtn,
+td .smallbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.verifybar .smallbtn svg {
+  width: 15px;
+  height: 15px;
+  color: var(--color-ember);
+}
+.verifyline {
+  margin-top: 14px;
+  font-size: 13px;
+  color: #b1d2b8 !important;
+}
+.verifyline.bad {
+  color: #e98598 !important;
+}
+.dp-shield.ok {
+  border-color: #3fcf8055;
+  background: #0f1a1499;
+}
+.dp-shield.ok h4 svg {
+  color: #7fdca4;
+}
+.dp-shield.ok p {
+  color: #b1d2b8;
+}
+.dp-shield.bad {
+  border-color: #e5485f99;
+}
+.dp-proof {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  color: #cc8997;
+}
+.dp-proof:hover {
+  color: var(--color-rose);
+}
+
+/* answer packs: the price in the visitor's money, and the currency switch */
+.currencytoggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  margin-top: 26px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: #140c10;
+}
+.currencytoggle button {
+  min-width: 42px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #a8939a;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+.currencytoggle button.on {
+  background: linear-gradient(135deg, #a7172c, #580d1b);
+  color: #fff;
+  box-shadow: 0 0 14px #c51f3944;
+}
+.monoliths + .simline,
+.simline {
+  margin-top: 22px;
+  font-size: 12.5px;
+  color: #a8939a;
+}
+.packprice {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 14px;
+}
+.packprice b {
+  font: 30px/1 var(--font-serif);
+  letter-spacing: -0.03em;
+  font-weight: 400;
+  color: #f1c4cc;
+}
+.packprice span {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9c7f87;
+}
+.checkoutprice b {
+  font: 26px/1 var(--font-serif);
+  font-weight: 400;
+  color: #f1c4cc;
+}
+
+/* model picker: everyday and top models, with a rough price in money */
+.mp-group + .mp-group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #3a242c;
+}
+.mp-cap {
+  padding: 6px 12px 4px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #9c7f87;
+}
+.mp-money {
+  display: block;
+  margin-top: 5px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: #b79ba2;
+  white-space: nowrap;
+}
+
+/* landing footer links */
+.footlinks {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+/* ============ /status — the live web ============ */
+.statuspage {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  isolation: isolate;
+}
+.st-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 6%;
+}
+.st-navlinks {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  font-size: 14px;
+}
+.st-navlinks .btn {
+  padding: 10px 18px;
+}
+.st-body {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 26px 6% 70px;
+}
+.st-body h1 {
+  font-size: clamp(42px, 5.4vw, 72px);
+  line-height: 1.05;
+  margin: 12px 0 14px;
+}
+.st-lede {
+  max-width: 560px;
+  color: var(--color-muted);
+}
+.st-nodes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 40px;
+}
+.st-silk {
+  position: absolute;
+  inset: 34px 0 auto;
+  width: 100%;
+  height: 90px;
+  z-index: -1;
+  fill: none;
+  stroke: #a63348;
+  stroke-width: 1.2;
+  opacity: 0.55;
+}
+.st-node {
+  border: 1px solid #3f2a33;
+  border-radius: 16px;
+  padding: 22px 22px 16px;
+  background: linear-gradient(180deg, #170e13, #0d080bf2);
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+.st-node.up {
+  border-color: #3fcf8040;
+  box-shadow: 0 0 40px #3fcf800d;
+}
+.st-node.down {
+  border-color: #e5485f99;
+  box-shadow: 0 0 40px #c51f3926;
+}
+.st-node-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.st-node h2 {
+  margin: 0;
+  font-size: 30px;
+  letter-spacing: -0.03em;
+}
+.st-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #5b4a50;
+}
+.st-node.up .st-dot {
+  background: #3fcf80;
+  box-shadow: 0 0 0 4px #3fcf801f, 0 0 14px #3fcf80aa;
+  animation: dewpulse 2.6s ease-in-out infinite;
+}
+.st-node.down .st-dot {
+  background: #e5485f;
+  box-shadow: 0 0 0 4px #e5485f26;
+}
+@keyframes dewpulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px #3fcf801f, 0 0 10px #3fcf8066;
+  }
+  50% {
+    box-shadow: 0 0 0 6px #3fcf8014, 0 0 18px #3fcf80bb;
+  }
+}
+.st-job {
+  margin: 4px 0 14px;
+  font-style: italic;
+  color: #d99aa6;
+}
+.st-node dl {
+  margin: 0;
+}
+.st-node dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid #241419;
+}
+.st-node dt {
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.st-node dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+.st-key {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #e0c6cc;
+  cursor: copy;
+}
+.st-key:hover {
+  color: var(--color-rose);
+}
+.st-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 22px;
+  margin-top: 22px;
+}
+.st-card {
+  margin: 0;
+}
+.st-card h3 {
+  margin: 0;
+  font-size: 26px;
+}
+.st-note {
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--color-muted);
+}
+.seal.unknown {
+  border-color: #6d4650;
+  color: #cdbdc3;
+}
+.st-ago {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #9c7f87;
+  text-align: right;
+}
+.st-updated {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 26px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.st-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #5b4a50;
+}
+.st-pulse.on {
+  background: var(--color-ember);
+  animation: pulse 2s ease-in-out infinite;
+}
+@media (max-width: 860px) {
+  .st-nodes,
+  .st-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-silk {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .st-navlinks > a:first-child {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inkreveal .w {
+    animation: none;
+  }
+  .st-node.up .st-dot,
+  .st-pulse.on {
+    animation: none;
+  }
+}
+
+/* a long seal label (can't check) stays inside the ring */
+.seal.unknown .big {
+  font-size: 18px;
+  line-height: 1.25;
+  padding: 0 24px;
+}
+
+/* phones: the roster spans the composer's width, rising from its top edge,
+   so it is never cut off at the side */
+@media (max-width: 620px) {
+  .tunewrap.modelpick {
+    position: static;
+  }
+  .modelpop {
+    left: 0;
+    right: 0;
+    width: auto;
+    z-index: 30;
+    animation-name: sheetin;
   }
 }

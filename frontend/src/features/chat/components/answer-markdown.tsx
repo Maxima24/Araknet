@@ -117,17 +117,60 @@ function parse(text: string): Block[] {
   return blocks;
 }
 
+/* ---------- the reveal ----------
+   A freshly paid answer is already complete; it is revealed word by word in a
+   fixed window (0.6–1.5 s, whatever its length) so it reads as arriving. The
+   whole text is in the page from the first frame — only its opacity moves —
+   so links, document cards and screen readers see the full answer at once.
+   Long answers reveal a few words per step, never more than MAX_STEPS steps. */
+
+const MAX_STEPS = 220;
+export const REVEAL_FADE_MS = 280; // each word's own fade
+
+export function revealPlan(text: string): { group: number; step: number; total: number } {
+  const count = Math.max(1, text.split(/\s+/).filter(Boolean).length);
+  const group = Math.ceil(count / MAX_STEPS);
+  const steps = Math.ceil(count / group);
+  const total = Math.min(1500, Math.max(600, 300 + steps * 12));
+  return { group, step: (total - REVEAL_FADE_MS) / Math.max(1, steps - 1), total };
+}
+
+/* Hands out reveal positions in reading order while an answer renders. */
+interface RevealClock {
+  n: number;
+  group: number;
+}
+
+function at(clock: RevealClock | undefined): React.CSSProperties | undefined {
+  if (!clock) return undefined;
+  return { "--i": Math.floor(clock.n++ / clock.group) } as React.CSSProperties;
+}
+
+function words(text: string, clock: RevealClock | undefined, key: () => number): React.ReactNode[] {
+  if (!clock || !text) return text ? [text] : [];
+  return text.split(/(\s+)/).map((tok) =>
+    tok && !/^\s+$/.test(tok) ? (
+      <span className="w" style={at(clock)} key={key()}>
+        {tok}
+      </span>
+    ) : (
+      tok
+    ),
+  );
+}
+
 /* Inline tokens, leftmost first: `code`, **bold**, [text](url "title"),
    <https://autolink>, and bare https://… URLs. Code wins, so a URL inside
    backticks stays literal. */
 const INLINE =
   /(`[^`\n]+`)|(\*\*[^*]+\*\*)|(\[((?:[^[\]\n]|\[[^[\]\n]*\])+)\]\(\s*<?((?:[^\s()<>]|\([^\s()<>]*\))+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\))|(<(https?:\/\/[^\s<>]+)>)|(https?:\/\/[^\s<>]+)/gi;
 
-function inline(text: string, noLinks = false): React.ReactNode[] {
+function inline(text: string, noLinks = false, clock?: RevealClock): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
   const re = new RegExp(INLINE.source, INLINE.flags);
   let last = 0;
   let k = 0;
+  const key = () => k++;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     let tok = m[0];
@@ -135,25 +178,25 @@ function inline(text: string, noLinks = false): React.ReactNode[] {
     let node: React.ReactNode;
     if (m[1]) {
       node = (
-        <code key={k++} className="md-inlinecode">
+        <code key={k++} className={cn("md-inlinecode", clock && "w")} style={at(clock)}>
           {tok.slice(1, -1)}
         </code>
       );
     } else if (m[2]) {
-      node = <b key={k++}>{inline(tok.slice(2, -2), noLinks)}</b>;
+      node = <b key={k++}>{inline(tok.slice(2, -2), noLinks, clock)}</b>;
     } else if (m[3]) {
       // [text](url): a link only if the url is http(s); otherwise just the text
       const href = safeHttpUrl(m[5]);
-      const label = inline(m[4], true);
       // no "where it leads" hint when the link text already says it
       const named = !!href && m[4].toLowerCase().includes(hostOf(href).toLowerCase());
+      // a link arrives whole; plain bracketed text arrives word by word
       node =
         href && !noLinks ? (
-          <MdLink key={k++} href={href} bare={named}>
-            {label}
+          <MdLink key={k++} href={href} bare={named} reveal={at(clock)}>
+            {inline(m[4], true)}
           </MdLink>
         ) : (
-          <React.Fragment key={k++}>{label}</React.Fragment>
+          <React.Fragment key={k++}>{inline(m[4], true, clock)}</React.Fragment>
         );
     } else {
       const raw = m[7] ?? trimBareUrl(m[8]);
@@ -164,19 +207,19 @@ function inline(text: string, noLinks = false): React.ReactNode[] {
       const href = safeHttpUrl(raw);
       node =
         href && !noLinks ? (
-          <MdLink key={k++} href={href} bare>
+          <MdLink key={k++} href={href} bare reveal={at(clock)}>
             {shortUrl(href)}
           </MdLink>
         ) : (
-          raw
+          <React.Fragment key={k++}>{words(raw, clock, key)}</React.Fragment>
         );
     }
-    if (m.index > last) parts.push(text.slice(last, m.index));
+    if (m.index > last) parts.push(...words(text.slice(last, m.index), clock, key));
     parts.push(node);
-    if (tail) parts.push(tail);
+    if (tail) parts.push(...words(tail, clock, key));
     last = m.index + tok.length + tail.length;
   }
-  if (last < text.length) parts.push(text.slice(last));
+  if (last < text.length) parts.push(...words(text.slice(last), clock, key));
   return parts;
 }
 
@@ -184,12 +227,24 @@ function inline(text: string, noLinks = false): React.ReactNode[] {
    (unless its text already says — `bare`).
    A plain click opens it in the side panel; ⌘/Ctrl-click, shift-click and
    middle-click keep the browser's own new-tab behaviour. */
-function MdLink({ href, bare, children }: { href: string; bare?: boolean; children: React.ReactNode }) {
+function MdLink({
+  href,
+  bare,
+  reveal,
+  children,
+}: {
+  href: string;
+  bare?: boolean;
+  /* its place in a reveal, when the answer is being revealed */
+  reveal?: React.CSSProperties;
+  children: React.ReactNode;
+}) {
   const pdf = isPdfUrl(href);
   const host = hostOf(href);
   return (
     <a
-      className={cn("mdlink", pdf && "pdf")}
+      className={cn("mdlink", pdf && "pdf", reveal && "w")}
+      style={reveal}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
@@ -254,12 +309,12 @@ function previewOf(body: string): string {
 
 export const wordCount = (body: string) => toPlainText(body, false).split(/\s+/).filter(Boolean).length;
 
-function DocumentCard({ title, body, style }: { title: string; body: string; style: React.CSSProperties }) {
+function DocumentCard({ title, body, style }: { title: string; body: string; style?: React.CSSProperties }) {
   const words = wordCount(body);
   return (
     <button
       type="button"
-      className="doccard mdblk"
+      className={cn("doccard mdblk", style && "w")}
       style={style}
       aria-label={`Open document: ${title}`}
       onClick={() => useViewerStore.getState().open({ kind: "doc", title, body })}
@@ -281,58 +336,63 @@ function DocumentCard({ title, body, style }: { title: string; body: string; sty
   );
 }
 
-export function AnswerMarkdown({ text }: { text: string }) {
+export function AnswerMarkdown({ text, reveal = false }: { text: string; reveal?: boolean }) {
   const blocks = parse(text);
-  /* Inside a freshly settled answer (.reveal) the blocks cascade in with a
-     40ms stagger; reduced-motion renders them instantly. */
-  const d = (i: number) => ({ "--d": `${Math.min(i, 12) * 40}ms` }) as React.CSSProperties;
+  const plan = reveal ? revealPlan(text) : null;
+  const clock: RevealClock | undefined = plan ? { n: 0, group: plan.group } : undefined;
+  const unit = (base: string) => cn(base, clock && "w");
   return (
-    <div className="md">
+    <div
+      className={cn("md", plan && "inkreveal")}
+      style={plan ? ({ "--step": `${plan.step}ms` } as React.CSSProperties) : undefined}
+    >
       {blocks.map((b, i) => {
         switch (b.kind) {
           case "h":
             return (
-              <div className="md-h mdblk" style={d(i)} key={i}>
-                <span className="bar" />
-                <span>{inline(b.text)}</span>
+              <div className="md-h mdblk" key={i}>
+                <span className={unit("bar")} style={at(clock)} />
+                <span>{inline(b.text, false, clock)}</span>
               </div>
             );
           case "ol":
             return (
-              <ol className="md-ol mdblk" style={d(i)} key={i}>
+              <ol className="md-ol mdblk" key={i}>
                 {b.items.map((item, j) => (
                   <li key={j}>
-                    <span className="num">{j + 1}</span>
-                    <span>{inline(item)}</span>
+                    <span className={unit("num")} style={at(clock)}>
+                      {j + 1}
+                    </span>
+                    <span>{inline(item, false, clock)}</span>
                   </li>
                 ))}
               </ol>
             );
           case "ul":
             return (
-              <ul className="md-ul mdblk" style={d(i)} key={i}>
+              <ul className="md-ul mdblk" key={i}>
                 {b.items.map((item, j) => (
                   <li key={j}>
-                    <span className="check">
+                    <span className={unit("check")} style={at(clock)}>
                       <Check />
                     </span>
-                    <span>{inline(item)}</span>
+                    <span>{inline(item, false, clock)}</span>
                   </li>
                 ))}
               </ul>
             );
           case "code":
             return (
-              <pre className="md-code mdblk" style={d(i)} key={i}>
+              <pre className={unit("md-code mdblk")} style={at(clock)} key={i}>
                 {b.text}
               </pre>
             );
           case "doc":
-            return <DocumentCard key={i} title={b.title} body={b.body} style={d(i)} />;
+            return <DocumentCard key={i} title={b.title} body={b.body} style={at(clock)} />;
           default:
             return (
-              <p className="mdblk" style={d(i)} key={i}>
-                {inline(b.text)}
+              <p className="mdblk" key={i}>
+                {inline(b.text, false, clock)}
               </p>
             );
         }

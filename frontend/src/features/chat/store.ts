@@ -31,6 +31,7 @@ export interface ChatTurn {
   at?: number; // when the question was sent (real clock)
   settledAt?: number; // when the answer arrived (real clock)
   reveal?: boolean; // animate only freshly arrived answers
+  revealAt?: number; // when a fresh answer arrived this session (never stored)
   errorText?: string; // fixed humanized copy, in-memory only
   attempts?: number; // how many real tries this failed turn stands for
 }

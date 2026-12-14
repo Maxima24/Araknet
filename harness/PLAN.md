@@ -53,6 +53,16 @@ harness/BRIEF.md.
       charged like any answer, page address bound into the receipt hash; refusals cost nothing
 - [x] Tests: unreadable page and short balance refuse at no cost; locked checks 1–8 still pass
 
+## Gate 4d — Amendment 3: position and proof (builder, Dec 14, before the freeze)
+Decided by the human on 2026-12-14 from `knowledge/win-plan.md`; recorded in harness/BRIEF.md.
+- [x] Tagline "Top AI, by the answer." everywhere; landing copy on the new position
+- [x] Top-model roster: Claude Haiku (default, 1), GPT-6.2 Sol and Claude Sonnet (5),
+      Gemini 4 Neon (7), Claude Opus (10) — priced from 36 measured answers
+- [x] Starter answers: 3 once per new visitor, limited per address and per day, never refunded
+- [x] Verify in the browser (6/6 on real receipts, tamper shows a mismatch) and a public /status page
+- [x] Rupiah / rupee pack prices (top-up still simulated, labelled); progressive answer reveal
+- [x] Tests: 51 backend unit tests; full suite 15 pass / 0 fail with the new default model
+
 ## Proposed — after the Meter review (builder, Dec 13; human decides)
 Meter (meter.heclab.xyz) is a live consumer AI chat on Fiber: pay per ~100-token chunk while the
 answer streams, Stop button, 13 models via OpenRouter (4 free, no account), user-owned Fiber node

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Zap } from "lucide-react";
+import { priceOfAnswers, useCurrency } from "@/features/account/currency";
 import { answersText } from "@/features/chat/models";
 import type { ModelChoice } from "@/lib/data/types";
 import { cn } from "@/utils/cn";
@@ -29,16 +30,26 @@ function ThinkMark() {
   );
 }
 
+/* Everyday models cost one or two answers; the top models cost more. */
+const GROUPS = [
+  { label: "Everyday", fits: (price: number) => price <= 2 },
+  { label: "Top models", fits: (price: number) => price >= 3 },
+] as const;
+
 /* The composer's model chip: what you're asking with and what it costs, in
    plain sight ("Quick · 1 answer"). It opens the full roster — each model
-   with its description and price. With no roster it is just the price. */
+   with its description, its price in answers, and roughly what that is in
+   the visitor's currency. With no roster it is just the price. */
 export function ModelPopover({ models, value, onChange, have }: ModelPopoverProps) {
   const [open, setOpen] = useState(false);
+  /* the room above the chip, below the top bar: a long roster scrolls inside it */
+  const [room, setRoom] = useState<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const chipRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const current = models.find((m) => m.name === value) ?? null;
   const short = (price: number) => have !== null && have < price;
+  const code = useCurrency();
 
   useEffect(() => {
     if (!open) return;
@@ -46,6 +57,12 @@ export function ModelPopover({ models, value, onChange, have }: ModelPopoverProp
       if (!wrapRef.current?.contains(ev.target as Node)) setOpen(false);
     };
     document.addEventListener("click", onDoc);
+    // on a phone the roster rises from the composer's top edge, elsewhere from the chip
+    const phone = matchMedia("(max-width: 620px)").matches;
+    const anchor = phone ? chipRef.current?.closest(".composer") : chipRef.current;
+    const anchorTop = anchor?.getBoundingClientRect().top ?? 0;
+    const barBottom = document.querySelector(".top")?.getBoundingClientRect().bottom ?? 0;
+    setRoom(Math.round(anchorTop - barBottom - 24));
     // land on the current choice so arrows start from where you are
     const items = listRef.current?.querySelectorAll<HTMLButtonElement>("[role=menuitemradio]");
     const checked = listRef.current?.querySelector<HTMLButtonElement>("[aria-checked=true]");
@@ -101,42 +118,61 @@ export function ModelPopover({ models, value, onChange, have }: ModelPopoverProp
         <ChevronDown className="mc-caret" aria-hidden="true" />
       </button>
       {open && (
-        <div className="modelpop" role="menu" aria-label="Choose a model" ref={listRef} onKeyDown={onMenuKey}>
+        <div
+          className="modelpop"
+          role="menu"
+          aria-label="Choose a model"
+          ref={listRef}
+          onKeyDown={onMenuKey}
+          style={room ? ({ "--pop-room": `${Math.max(220, room)}px` } as React.CSSProperties) : undefined}
+        >
           <div className="mp-head">
             <span>Choose a model</span>
             {have !== null && <span className="mp-have">You have {answersText(have)}</span>}
           </div>
-          {models.map((m) => (
-            <button
-              key={m.name}
-              type="button"
-              role="menuitemradio"
-              aria-checked={m.name === value}
-              className="mp-item"
-              onClick={() => {
-                onChange(m.name);
-                setOpen(false);
-                chipRef.current?.focus();
-              }}
-            >
-              <span className="mp-radio" aria-hidden="true" />
-              <span className="mp-main">
-                <span className="mp-top">
-                  <b>{m.label}</b>
-                  {m.thinking && (
-                    <span className="mp-think">
-                      <ThinkMark /> thinks first
+          {GROUPS.map((g) => {
+            const list = models.filter((m) => g.fits(m.price));
+            if (list.length === 0) return null;
+            return (
+              <div role="group" aria-label={g.label} className="mp-group" key={g.label}>
+                <div className="mp-cap" aria-hidden="true">
+                  {g.label}
+                </div>
+                {list.map((m) => (
+                  <button
+                    key={m.name}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={m.name === value}
+                    className="mp-item"
+                    onClick={() => {
+                      onChange(m.name);
+                      setOpen(false);
+                      chipRef.current?.focus();
+                    }}
+                  >
+                    <span className="mp-radio" aria-hidden="true" />
+                    <span className="mp-main">
+                      <span className="mp-top">
+                        <b>{m.label}</b>
+                        {m.thinking && (
+                          <span className="mp-think">
+                            <ThinkMark /> thinks first
+                          </span>
+                        )}
+                      </span>
+                      {m.description && <span className="mp-desc">{m.description}</span>}
                     </span>
-                  )}
-                </span>
-                {m.description && <span className="mp-desc">{m.description}</span>}
-              </span>
-              <span className={cn("mp-price", short(m.price) && "short")}>
-                {m.price}
-                <small>{m.price === 1 ? "answer" : "answers"}</small>
-              </span>
-            </button>
-          ))}
+                    <span className={cn("mp-price", short(m.price) && "short")}>
+                      {m.price}
+                      <small>{m.price === 1 ? "answer" : "answers"}</small>
+                      <span className="mp-money">≈ {priceOfAnswers(code, m.price)}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

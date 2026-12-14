@@ -7,6 +7,8 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Cobweb, SpiderGhost } from "@/components/ui/web-bg";
 import { Toast } from "@/components/ui/toast";
 import { BalancePill } from "@/features/account/components/balance-pill";
+import { useStarterAnswers } from "@/features/account/hooks";
+import { getUserId } from "@/features/chat/session";
 import { useChatsStore } from "@/features/chat/store";
 import { useAppStore } from "@/stores/app-store";
 import { cn } from "@/utils/cn";
@@ -30,6 +32,11 @@ export function AppShell({ title, headerLeft, children }: AppShellProps) {
   const clearUnread = useAppStore((s) => s.clearUnread);
 
   useEffect(() => load(), [load]);
+
+  /* a brand-new visitor's starter answers, asked for once */
+  const [userId, setUserId] = useState("");
+  useEffect(() => setUserId(getUserId()), []);
+  useStarterAnswers(userId);
 
   /* ⌘K / Ctrl+K: jump to a fresh chat with the composer focused. */
   useEffect(() => {
