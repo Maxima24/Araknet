@@ -2,8 +2,8 @@
 
 **Result: FRESH CLONE OK** — 15 checks PASS, 4 pending (event items), none red.
 
-- Latest run: 2026-12-14, commit `6c963ab` (Amendment 3: top-model roster, starter answers,
-  Verify and the status page; also passed on `56b5dd9`, Amendment 2, on `91b5e10`,
+- Latest run: 2026-12-14, commit `0fa1896` (the ways into CKB, their screens and the
+  deployment kit; also passed on `6c963ab`, Amendment 3, on `56b5dd9`, Amendment 2, on `91b5e10`,
   Amendment 1, and first on `679cbc0`). The gate clones committed HEAD;
   uncommitted work is ignored.
 - Command: `npm run check:fresh` (clones HEAD into an empty temp directory, runs `npm install`

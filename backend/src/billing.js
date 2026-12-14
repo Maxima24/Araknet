@@ -327,6 +327,12 @@ export async function status(now = Date.now()) {
   let booksBalanced = null;
   try {
     booksBalanced = (await reconcile()).balanced;
+    // A payment caught halfway (the node has moved the money, the ledger row isn't marked yet)
+    // reads as a mismatch for a moment: look once more before the public page says so.
+    if (!booksBalanced) {
+      await fiber.sleep(1500);
+      booksBalanced = (await reconcile()).balanced;
+    }
   } catch {
     /* a node is down: the panel says the books can't be checked right now */
   }
