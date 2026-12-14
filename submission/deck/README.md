@@ -1,0 +1,21 @@
+# Pitch deck source
+
+`deck.html` is the designed version of `../pitch-deck.md`: 12 slides at 1280×720, in the
+app's colours (from `frontend/src/app/globals.css`), with screenshots of the app in `assets/`.
+
+**Before the final build,** set the three constants at the bottom of `deck.html`:
+- `DEMO`: the public link
+- `TEAM`: the team line
+- `DOORS_CONFIRMED`: set to `true` once the ways into CKB (own-wallet pay and cash-out, the
+  outside reseller) work on the live link. Until then, slide 10 calls them "Next".
+
+**Build the PDF** (macOS, from the repo root):
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
+  --no-pdf-header-footer --allow-file-access-from-files \
+  --print-to-pdf="$PWD/submission/pitch-deck.pdf" "file://$PWD/submission/deck/deck.html"
+```
+
+Each slide becomes one 16:9 page (960×540 pt). The page size comes from the `@page` rule in
+`deck.html`.

@@ -1,15 +1,37 @@
+<!-- To fill in before submitting: <DEMO_URL> (the public link, 3 places in this file). -->
 # Araknet — Top AI, by the answer. Settled on Fiber
 
-ChatGPT without the subscription: every answer costs a fraction of a cent, settled instantly
-over a hidden [Fiber](https://github.com/nervosnetwork/fiber) payment channel on CKB testnet.
-The user sees "answers left" — never a wallet, never a seed phrase. A reseller commission
-settles per answer over its own channel, and every charge carries a cryptographic receipt
-(`sha256(preimage) == payment_hash`) verifiable offline by anyone.
+Top models (Claude, GPT, Gemini), one answer at a time, bought in rupiah the way people buy
+pulsa. Use free AI every day, and when an answer matters, buy just that one: no subscription,
+no card, no crypto on screen. Each answer is paid for separately over a
+[Fiber](https://github.com/nervosnetwork/fiber) payment channel on CKB testnet. The user sees
+"answers left", never a wallet or a seed phrase. The reseller who sold the pack earns 10% of
+every answer as its own Fiber payment. Every charge carries a receipt anyone can check
+(`sha256(preimage) == payment_hash`), offline or in the browser.
 
 Entry for the **Show Me the Use Case: Fiber Network Product Hackathon** (Dec 4–18, 2026).
 Built inside a check harness: `npm run check` reports PASS / FAIL / PENDING against the 8
 locked acceptance criteria in `checks/product/`. See `docs/SPEC.md` for the architecture,
 `docs/BUILD_LOG.md` for how it was built step by step, and `AGENTS.md` for the harness rules.
+The business case, with measured cost per answer for each model, is in
+`knowledge/business-case.md`.
+
+## For judges: 2 minutes
+
+Open **<DEMO_URL>**. No sign-up is needed.
+
+| # | Do this | What it proves |
+|---|---|---|
+| 1 | Click **Start asking**. A note says "3 answers on us". | A new user starts with no wallet, card or account. The 3 starter answers are paid by the operator |
+| 2 | Ask anything with **Claude Haiku** (1 answer). Watch "answers left" go 3 → 2 | The answer was paid for over Fiber before it was shown: one channel payment from the paymaster node to the AI-service node |
+| 3 | Click **Verified response** under the answer, then **Verify** | Answer Details: how fast the payment settled ("Paid in … ms"), the model and the answers used. Verify checks this answer's receipt in your browser |
+| 4 | Open **Answer Packs**, choose a pack, then **Add answers** (simulated top-up, labelled). Pick **Claude Opus** (10 answers) and ask | A top-model price is a whole number of answers. A 10-answer reply is **one** Fiber payment of 10× the answer price |
+| 5 | Open **Proof & Receipts** and click **Verify all** | Every answer has a second row: the reseller's 10% commission, a separate Fiber payment. Your browser recomputes `sha256(preimage)` for every receipt and compares it with the payment hash, so nothing here relies on trusting our server |
+| 6 | Open **<DEMO_URL>/status** | The three Fiber nodes are live, with channels ready, the last settle time, and **Books: Balanced** (the ledger equals the channel movements the nodes report) |
+| 7 | **Activity → Request refund → Return answers** | Unused bought answers go back as a real Fiber payment. Starter answers are not refundable |
+
+On chain: the channel funding transactions and a cooperative close that paid out exactly what
+the books say are in [On-chain proof](#on-chain-proof).
 
 ## REAL vs SIMULATED
 
@@ -27,6 +49,34 @@ locked acceptance criteria in `checks/product/`. See `docs/SPEC.md` for the arch
 | Starter answers | **REAL** — a new visitor gets 3 answers once, paid by the operator; limited per address and per day; never refundable |
 | Verify and live status | **REAL** — the browser recomputes sha256(preimage) against each payment hash; a public status page reads the nodes and the books live |
 | Fiat top-up | **SIMULATED** — the "Top up" button credits answers without charging a card; everything after the button is real testnet settlement. This is the only simulated element. |
+
+## How Araknet compares
+
+Other Fiber entries closest to Araknet, as of a read-only scan on 2026-12-13. Rival facts come
+from their public READMEs and live pages, which are linked. Their numbers are their own. Ours
+come from the files cited.
+
+| | **Araknet** | [Meterline](https://github.com/AdminNull0/meterline) | [Meter](https://meter.heclab.xyz) | [Blitz](https://github.com/Ritik200238/blitz) | [Fiber PayLink](https://github.com/masboyalexandria/fiber-paylink) |
+|---|---|---|---|---|---|
+| What it is | Top-model AI answers for people who don't use crypto, sold through resellers | Pay per AI answer, for freelancers and students | Consumer AI chat, paid while it streams | AI agents pay people for micro-tasks | Payment links for Indonesian sellers |
+| What the user sees | "Answers left", prices in rupiah or rupees | Prices in CKB | Prices in CKB, their own node | Stablecoin amounts (RUSD), a browser node | A browser Fiber node |
+| Models | Claude Haiku / Sonnet / Opus, GPT-6.2 Sol, Gemini 4 Neon, DeepSeek | Small open models (Llama-3.2-3B, Nemotron) | 13 routes, 4 free | — | — |
+| Price | Fixed per model, shown before asking; one Fiber payment per answer | Per answer (Quick / Deep) | Per ~100-token chunk while streaming | Per task | Per link |
+| Reseller / platform cut over Fiber | **10% per answer, automatic, its own payment** (check 05) | No | No | — | 1% platform fee as its own payment, pasted by the merchant |
+| Refund of unused balance | **Yes, a real Fiber payment** (check 07) | Not in README | — (the money stays in the user's own channel) | Refund after a forced close | — |
+| Books checked against the nodes | **Yes, live on /status** (`backend/src/billing.js`) | Not documented | Not documented | Yes, every 30 s, plus a chaos test | Not documented |
+| Receipt check in the browser | Yes, Verify all | Public receipts ledger | Receipts with hash and amount | Yes | Evidence manifest of tx hashes |
+| Settle time | **Median 108 ms, p95 251 ms** (`evidence/latency.md`) | ~0.5 s | Not published | 70–207 ms | Not published |
+| Who holds the keys | The operator (prepaid credit, like airtime); own-wallet options: see REAL vs SIMULATED | One server-side payer node | **The user** (email sign-in, own node) | **The user** (browser nodes) | **The user** (browser nodes) |
+| Public Fiber network | Private channels between our nodes; the public node comes with the hosted deploy | **Public channel** | **Payment node on the public graph** | **Routes over the public network** | **Routes via a public hub** |
+| Live link | <DEMO_URL> | **Yes, 24/7** | **Yes** | Not yet (Dec 13) | **Yes** |
+
+**Where we lead:** a consumer never touches crypto; top models at a price known before
+asking; a reseller paid per answer automatically; refunds; books proven against the nodes;
+settlement in a median of 108 ms; on-chain funding and a cooperative close with an exact payout.
+**Where they lead:** Meter, Blitz and PayLink give users their own keys and route over the
+public Fiber network. Meter streams with a Stop button and has free models. Meterline is filed
+with a video and has been live 24/7. Blitz has the most engineering (445 commits).
 
 ## Run
 

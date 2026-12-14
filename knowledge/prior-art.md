@@ -59,12 +59,17 @@ Full table and sources: `research_notes/Fiber field and market Dec 13/field-scan
 
 ## The one-sentence differentiation a judge would repeat
 
-Retired Dec 13 (it claimed "first"; Meter and Meterline exist). Proposed replacement — the
-human decides, see `knowledge/win-plan.md` §2:
+The old sentence was retired on Dec 13 because it claimed "first", and Meter and Meterline
+exist. The replacement was adopted on Dec 14 with the position in Amendment 3 (tagline "Top AI,
+by the answer."):
 
 "Meter and Meterline sell AI by the CKB to people who run a Fiber node; Araknet sells top-model
 answers by the rupiah to people who never will — through the airtime resellers who already serve
 them, each paid per answer over Fiber."
+
+Amendment 3 also adds optional ways into CKB: pay from your own Fiber wallet, cash out to it, and
+an outside reseller node. These widen the door for crypto users without changing the default
+customer, who still never needs a node.
 
 ## Differentiation discipline precedent
 

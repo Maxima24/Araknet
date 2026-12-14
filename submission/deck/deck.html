@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Araknet — Top AI, by the answer.</title>
+<!-- Fill in before building the final PDF: DEMO (the public link) and TEAM, both in the
+     two constants at the bottom of this file. Content mirrors submission/pitch-deck.md. -->
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --bg: #0c080a; --surface: #160f12; --line: #36262b; --red: #c51f39;
+    --rose: #df8c99; --ember: #e5485f; --text: #f3eae3; --muted: #ab9da1;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); font-family: var(--sans);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { position: relative; width: 1280px; height: 720px; overflow: hidden;
+    padding: 64px 80px 56px; page-break-after: always; break-after: page;
+    background: radial-gradient(1200px 600px at 100% 0%, rgba(197,31,57,.10), transparent 60%), var(--bg); }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .eyebrow { font-size: 13px; letter-spacing: .22em; text-transform: uppercase; color: var(--rose);
+    margin-bottom: 18px; }
+  h1, h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.01em; line-height: 1.05; }
+  h1 { font-size: 92px; }
+  h2 { font-size: 50px; margin-bottom: 30px; }
+  em.a { font-style: italic; color: var(--ember); }
+  p, li { font-size: 21px; line-height: 1.45; color: var(--text); }
+  .muted { color: var(--muted); }
+  ul.list { list-style: none; }
+  ul.list li { position: relative; padding-left: 26px; margin-bottom: 14px; }
+  ul.list li::before { content: ""; position: absolute; left: 0; top: 12px; width: 9px; height: 9px;
+    border: 1.5px solid var(--ember); transform: rotate(45deg); }
+  b, strong { color: #fff; font-weight: 600; }
+  .foot { position: absolute; left: 80px; right: 80px; bottom: 26px; display: flex;
+    justify-content: space-between; font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: #6f6064; border-top: 1px solid var(--line); padding-top: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  .shot { border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(229,72,95,.08); }
+  .shot img { display: block; width: 100%; }
+  .cap { font-size: 13px; color: var(--muted); margin-top: 8px; letter-spacing: .04em; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+  .big { font-family: var(--serif); font-size: 54px; color: #fff; line-height: 1; }
+  .big small { font-size: 22px; color: var(--muted); }
+  .src { font-size: 12.5px; color: #7d6e72; margin-top: 6px; font-family: ui-monospace, Menlo, monospace; }
+  table { width: 100%; border-collapse: collapse; font-size: 19px; }
+  th { text-align: left; font-weight: 500; font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--rose); padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  td { padding: 11px 12px; border-bottom: 1px solid #241a1e; color: var(--text); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  td.hi { color: #fff; font-weight: 600; }
+  .tag { display: inline-block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    border: 1px solid var(--ember); color: var(--ember); border-radius: 999px; padding: 3px 10px; }
+  /* title slide */
+  .title { padding: 0; display: grid; grid-template-columns: 1.05fr .95fr; }
+  .title .l { padding: 78px 0 0 80px; }
+  .title .r { background: url(assets/araknet-hero.jpg) center/cover no-repeat;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 600; margin-bottom: 64px; }
+  .brand img { width: 40px; height: 40px; border-radius: 8px; }
+  /* flow diagram */
+  .flow { display: grid; grid-template-columns: 1fr 60px 1fr 60px 1fr; align-items: center; gap: 0; margin: 6px 0 24px; }
+  .node { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; text-align: center; min-height: 112px;
+    display: flex; flex-direction: column; justify-content: center; }
+  .node .t { font-family: var(--serif); font-size: 26px; color: #fff; }
+  .node .s { font-size: 15px; color: var(--muted); margin-top: 4px; }
+  .node.fiber { border-color: rgba(229,72,95,.55); box-shadow: 0 0 0 1px rgba(229,72,95,.15) inset; }
+  .arrow { height: 2px; background: linear-gradient(90deg, var(--line), var(--ember)); position: relative; }
+  .arrow::after { content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left: 9px solid var(--ember); }
+  .pays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .pays .card p { font-size: 17px; }
+  .pays .card .k { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--rose); margin-bottom: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .stats .card p { font-size: 16.5px; color: var(--muted); margin-top: 8px; }
+  .market { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 26px; }
+  .market .card .k { font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--rose); margin-bottom: 12px; }
+  .market .card p { font-size: 17px; color: var(--muted); margin-top: 10px; }
+  .road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .road .card .k { font-family: var(--serif); font-size: 28px; color: var(--ember); margin-bottom: 10px; }
+  .road .card p { font-size: 17px; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide title">
+  <div class="l">
+    <div class="brand"><img src="assets/araknet-logo.jpeg" alt="">Araknet</div>
+    <div class="eyebrow">No subscription · No card · No crypto</div>
+    <h1>Top AI,<br>by the <em class="a">answer.</em></h1>
+    <p style="margin-top:30px; max-width:520px" class="muted">Top-model AI answers, one at a time, bought in rupiah like pulsa. Each answer is settled over Fiber, and the shop that sold it earns 10%.</p>
+    <p style="margin-top:40px; font-size:18px"><span class="tag">Live</span>&nbsp;&nbsp;<span id="demo1"></span></p>
+    <p class="cap" style="margin-top:18px">Show Me the Use Case: Fiber Network Product Hackathon · December 2026</p>
+  </div>
+  <div class="r"></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="eyebrow">The problem</div>
+  <h2>Free AI is everywhere.<br>The <em class="a">best</em> AI is a monthly bill.</h2>
+  <div class="grid2" style="grid-template-columns: 1.25fr 1fr;">
+    <ul class="list">
+      <li>Everyday AI is free: ChatGPT made text chat <b>unlimited</b> for free users in Aug 2026.</li>
+      <li>Top models are not. ChatGPT Plus is <b>Rp349,000</b> a month in Indonesia, <b>7.8×</b> what a Telkomsel customer spends on their phone (Rp44,900).</li>
+      <li>Most people need a top model only sometimes: <b>7%</b> of free and <b>24%</b> of paying ChatGPT users used reasoning models daily.</li>
+    </ul>
+    <div class="card" style="text-align:left">
+      <div class="big">243M</div>
+      <p class="muted" style="font-size:18px; margin-top:8px">people in SEA-6 use generative AI</p>
+      <div class="big" style="margin-top:26px">1–2%</div>
+      <p class="muted" style="font-size:18px; margin-top:8px">of the population pays for it</p>
+      <div class="src">Bain e-Conomy SEA 2026 · OpenAI · Kompas · Bisnis.com · Altman (Aug 2025)</div>
+    </div>
+  </div>
+  <div class="foot"><span>Araknet</span><span>2</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="eyebrow">Who it's for</div>
+  <h2>Two customers, one <em class="a">counter.</em></h2>
+  <div class="grid2">
+    <div class="card">
+      <p class="eyebrow" style="margin-bottom:10px">The user</p>
+      <p>Students and freelancers in Indonesia (India next) who use free AI daily, buy prepaid airtime, and need the <b>best answer a few times a week</b>: a CV, a contract, homework.</p>
+    </div>
+    <div class="card">
+      <p class="eyebrow" style="margin-bottom:10px">The reseller</p>
+      <p>The pulsa shop, BRILink agent or Toko SRC store: <b>1.06M + 250k</b> counters in Indonesia. They sell answer packs like airtime and <b>earn 10% of every answer</b>, paid over Fiber.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:28px; display:grid; grid-template-columns: repeat(3, 1fr); gap: 24px;">
+    <div><p class="eyebrow" style="margin-bottom:6px">One answer</p><p style="font-size:18px">A student polishes a CV with <b>Claude Sonnet</b>: 5 answers, <b>Rp450</b>.</p></div>
+    <div><p class="eyebrow" style="margin-bottom:6px">Over Fiber</p><p style="font-size:18px">The AI seller is paid <b>0.5 CKB</b> in one payment, once the answer exists.</p></div>
+    <div><p class="eyebrow" style="margin-bottom:6px">The counter</p><p style="font-size:18px">The shop that sold the pack earns <b>Rp45</b>, paid to its node at once.</p></div>
+  </div>
+  <p class="muted" style="margin-top:26px; font-size:18px">Not for: heavy daily top-model users (a subscription is cheaper), or developers (APIs exist).</p>
+  <div class="foot"><span>Araknet</span><span>3</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="eyebrow">The product</div>
+  <h2 style="margin-bottom:24px">The price is in <em class="a">answers</em>, shown before you ask.</h2>
+  <div class="grid2" style="grid-template-columns: 1.35fr 1fr; gap: 40px;">
+    <div>
+      <div class="shot"><img src="assets/picker.jpg" alt="Model picker with prices in answers and rupiah"></div>
+      <div class="cap">The model picker: Everyday and Top models, priced in answers and rupiah</div>
+    </div>
+    <ul class="list" style="margin-top:6px">
+      <li>Open the link: <b>3 answers on us</b>. No sign-up, wallet or card.</li>
+      <li>Claude Haiku: <b>1 answer (Rp90)</b>. GPT-6.2 Sol, Claude Sonnet, Gemini 4 Neon and Claude Opus: <b>5–10 answers</b> (up to Rp900).</li>
+      <li>Packs: Rp2,250 · Rp9,000 · Rp45,000. Unused answers can be refunded.</li>
+      <li>Read links and PDFs in the app, and ask about the page that's open.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Araknet</span><span>4</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="eyebrow">How Fiber is used</div>
+  <h2 style="margin-bottom:22px">Every answer is <em class="a">two</em> Fiber payments.</h2>
+  <div class="flow">
+    <div class="node"><div class="t">Consumer</div><div class="s">pays rupiah, sees "answers left"</div></div>
+    <div class="arrow"></div>
+    <div class="node fiber"><div class="t">Operator node</div><div class="s">holds the prepaid float</div></div>
+    <div class="arrow"></div>
+    <div class="node fiber"><div class="t">AI seller · Reseller</div><div class="s">paid per answer, over Fiber</div></div>
+  </div>
+  <div class="pays">
+    <div class="card"><div class="k">1 · The answer</div><p>Price × answers in <b>one payment</b> to the AI seller. It is made only once the answer exists, and tied to <span style="font-family:ui-monospace,Menlo,monospace;font-size:15px">sha256(question + answer)</span>.</p></div>
+    <div class="card"><div class="k">2 · The reseller</div><p><b>10% as its own payment</b> to the counter's node, the moment the answer settles. No invoices, and no trust in our books.</p></div>
+    <div class="card"><div class="k">3 · The receipt</div><p><span style="font-family:ui-monospace,Menlo,monospace;font-size:15px">sha256(preimage) = payment hash</span>, checked by anyone. Unused answers are refunded as a Fiber payment.</p></div>
+  </div>
+  <p class="muted" style="margin-top:22px; font-size:18px"><b>Remove Fiber and it breaks:</b> the seller and the reseller would wait for payouts and trust our books, and a card can't charge Rp90. Three fnn v0.10.1 nodes, CKB testnet.</p>
+  <div class="foot"><span>Araknet</span><span>5</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="eyebrow">Proof, not promises</div>
+  <h2 style="margin-bottom:24px">Everything a judge can <em class="a">check.</em></h2>
+  <div class="grid2" style="grid-template-columns: 1fr 1.1fr; gap: 36px;">
+    <div class="stats">
+      <div class="card"><div class="big">108<small> ms</small></div><p>median settle · p95 251 ms · 20/20</p><div class="src">evidence/latency.md</div></div>
+      <div class="card"><div class="big">313</div><p>real payments, every receipt verifies</p><div class="src">evidence/receipts.json</div></div>
+      <div class="card"><div class="big">8/8</div><p>locked checks pass from a clean clone, including no double charge after a crash</p><div class="src">evidence/fresh-clone.md</div></div>
+      <div class="card"><div class="big">100.23</div><p>CKB paid to the reseller by a cooperative close: exactly what the books said</p><div class="src">evidence/onchain.md</div></div>
+    </div>
+    <div>
+      <div class="shot"><img src="assets/status.jpg" alt="Live status page"></div>
+      <div class="cap">/status: three live nodes, settle times, Books: Balanced. Receipts: Verify all in the browser.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Araknet</span><span>6</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="eyebrow">Market</div>
+  <h2 style="margin-bottom:26px">Start with the <em class="a">counters</em> that already sell pulsa.</h2>
+  <div class="market">
+    <div class="card"><div class="k">TAM</div><div class="big">243M</div><p>generative-AI users in SEA-6. ~US$6.4B a year at the light-user spend (an upper bound).</p></div>
+    <div class="card"><div class="k">SAM · Indonesia</div><div class="big">1.31M</div><p>counters (BRILink + Toko SRC). At 30 buyers each*: ~39M buyers, ~US$1.0B a year.</p></div>
+    <div class="card"><div class="k">SOM · Year 1</div><div class="big">30,000</div><p>buyers through 1,000 counters*: ~US$0.79M in sales, ~US$0.45M gross margin.</p></div>
+  </div>
+  <p style="font-size:19px">A light user asks <b>3 Sonnet-class answers a day</b>, which is <b>Rp40,500 a month</b>: one ninth of ChatGPT Plus, and less than a month of phone spend.</p>
+  <p class="src" style="margin-top:14px">* our assumptions, tested in validation · Bain e-Conomy SEA 2026 · katadata · indotelko · FX Rp18,387/US$ (JISDOR)</p>
+  <div class="foot"><span>Araknet</span><span>7</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="eyebrow">Business model</div>
+  <h2 style="margin-bottom:20px">Measured, not <em class="a">guessed.</em></h2>
+  <div class="grid2" style="grid-template-columns: 1.45fr 1fr; gap: 40px;">
+    <div>
+      <table>
+        <tr><th>Model</th><th class="n">Price</th><th class="n">Typical margin</th><th class="n">At token cap</th></tr>
+        <tr><td>Claude Haiku</td><td class="n">1</td><td class="n hi">84%</td><td class="n">72%</td></tr>
+        <tr><td>GPT-6.2 Sol</td><td class="n">5</td><td class="n hi">76%</td><td class="n">17%</td></tr>
+        <tr><td>Claude Sonnet</td><td class="n">5</td><td class="n hi">56%</td><td class="n">17%</td></tr>
+        <tr><td>Gemini 4 Neon</td><td class="n">7</td><td class="n hi">55%</td><td class="n">12%</td></tr>
+        <tr><td>Claude Opus</td><td class="n">10</td><td class="n hi">51%</td><td class="n">17%</td></tr>
+      </table>
+      <p class="src" style="margin-top:10px">36 answers through Araknet's own code, Dec 14 · after the reseller's 10% · 1 answer = Rp90 ≈ US$0.0049</p>
+    </div>
+    <ul class="list">
+      <li><b>No per-answer settlement fee</b>: payments inside a channel cost nothing on chain.</li>
+      <li>A trial (3 starter answers) costs <b>&lt; US$0.003</b>.</li>
+      <li>The reseller's 10% <b>is</b> the acquisition cost, paid per answer sold.</li>
+      <li>Prepaid float and unspent balances, as with airtime.</li>
+    </ul>
+  </div>
+  <div class="card" style="margin-top:26px; display:flex; gap:48px; align-items:center;">
+    <div><div class="big">Rp40,500<small> / month</small></div><p class="muted" style="font-size:16px; margin-top:6px">a light user: 3 Sonnet-class answers a day</p></div>
+    <div><div class="big">~$1.24</div><p class="muted" style="font-size:16px; margin-top:6px">our margin per light user a month</p></div>
+    <div><div class="big">~$0.22</div><p class="muted" style="font-size:16px; margin-top:6px">the counter's 10% per customer a month</p></div>
+  </div>
+  <div class="foot"><span>Araknet</span><span>8</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="eyebrow">Competition</div>
+  <h2 style="margin-bottom:22px; font-size:44px">Not the first AI chat on Fiber. <em class="a">The one for everyone else.</em></h2>
+  <table>
+    <tr><th></th><th>Araknet</th><th>Meter · Meterline</th><th>Subscriptions</th></tr>
+    <tr><td class="muted">The user sees</td><td class="hi">Rupiah, "answers left"</td><td>CKB</td><td>A monthly bill</td></tr>
+    <tr><td class="muted">The user needs</td><td class="hi">Nothing</td><td>A Fiber node or wallet</td><td>A card</td></tr>
+    <tr><td class="muted">Top models</td><td class="hi">Yes, by the answer</td><td>Meter yes · Meterline small models</td><td>Yes, monthly</td></tr>
+    <tr><td class="muted">Reseller paid per answer</td><td class="hi">Yes, over Fiber</td><td>No</td><td>No</td></tr>
+    <tr><td class="muted">Refunds · books vs nodes</td><td class="hi">Yes · yes</td><td>Not documented</td><td>—</td></tr>
+  </table>
+  <p class="muted" style="margin-top:22px; font-size:18px"><b>Where they lead:</b> Meter streams and has free models; Meter, Blitz and PayLink give users their own keys on the public Fiber network; Meterline is live 24/7 and filed with a video.</p>
+  <div class="foot"><span>Araknet</span><span>9</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="eyebrow">Growing the Fiber ecosystem</div>
+  <h2 style="margin-bottom:28px">Consumers bring the volume. <em class="a">Shops become nodes.</em></h2>
+  <div class="pays">
+    <div class="card"><div class="k">Volume</div><p>Rupiah spend becomes Fiber payments, <b>two per answer</b>, without anyone touching crypto.</p></div>
+    <div class="card"><div class="k">Nodes that earn</div><p>Every reseller is a Fiber node with <b>income in CKB per answer</b>. Shops join the network because it pays them.</p></div>
+    <div class="card"><div class="k">Demand for CKB</div><p>Channels must be funded, so <b>more answers means more CKB</b> locked as working capital.</p></div>
+  </div>
+  <div class="card" style="margin-top:24px; display:flex; gap:56px; align-items:center;">
+    <div><div class="big">1 pack</div><p class="muted" style="font-size:16px; margin-top:6px">Rp9,000 · 100 answers</p></div>
+    <div><div class="big">up to 200</div><p class="muted" style="font-size:16px; margin-top:6px">Fiber payments: one per answer, plus the reseller's cut</p></div>
+    <div><div class="big">0</div><p class="muted" style="font-size:16px; margin-top:6px">wallets the consumer had to install</p></div>
+  </div>
+  <p style="margin-top:24px; font-size:19px" class="muted" id="doors">Doors in for crypto users: pay from your own Fiber wallet, take your balance with you, and an outside reseller paid by keysend.</p>
+  <div class="foot"><span>Araknet</span><span>10</span></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="eyebrow">Roadmap</div>
+  <h2 style="margin-bottom:30px">From testnet to the <em class="a">counter.</em></h2>
+  <div class="road">
+    <div class="card"><div class="k">Dec 18</div><p>Live link, ways into CKB, user validation, demo video.</p></div>
+    <div class="card"><div class="k">Q1</div><p>A reseller app: sell packs, see earnings per answer. Reprice page questions on top models.</p></div>
+    <div class="card"><div class="k">Q2</div><p>A public channel with stablecoin pricing. Fiber's hosted LSP so resellers run light nodes.</p></div>
+    <div class="card"><div class="k">Then</div><p>A licensed fiat partner for real rupiah top-ups. Mainnet. India.</p></div>
+  </div>
+  <div class="foot"><span>Araknet</span><span>11</span></div>
+</section>
+
+<!-- 12 -->
+<section class="slide title">
+  <div class="l">
+    <div class="brand"><img src="assets/araknet-logo.jpeg" alt="">Araknet</div>
+    <div class="eyebrow">The ask</div>
+    <h2 style="font-size:56px">Help us put top AI<br>at the <em class="a">counter.</em></h2>
+    <ul class="list" style="margin-top:8px; max-width:600px">
+      <li><b>A pilot:</b> one counter network or agent partner, in one Indonesian city.</li>
+      <li><b>Advice:</b> stored-value and e-money rules for prepaid AI credit.</li>
+      <li><b>From the Fiber team:</b> a hosted LSP and stablecoin channels for resellers' light nodes.</li>
+      <li><b>Team:</b> <span id="team"></span></li>
+    </ul>
+    <p style="margin-top:22px; font-size:19px">Try it: <b id="demo2"></b></p>
+  </div>
+  <div class="r"></div>
+</section>
+
+<script>
+  // Fill in before building the final PDF:
+  const DEMO = "<DEMO_URL>";
+  const TEAM = "[TEAM]";
+  const DOORS_CONFIRMED = false; // true once the ways into CKB work on the live link
+  for (const id of ["demo1", "demo2"]) document.getElementById(id).textContent = DEMO;
+  document.getElementById("team").textContent = TEAM;
+  if (!DOORS_CONFIRMED) document.getElementById("doors").textContent =
+    "Next: doors in for crypto users — pay from your own Fiber wallet, take your balance with you, and an outside reseller paid by keysend.";
+</script>
+</body>
+</html>

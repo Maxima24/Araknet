@@ -151,6 +151,94 @@ passed again.
 the export was out of date. The receipts were re-exported and the script reworded so it
 never states that before it is true.
 
+## Day 3 (evening) — Dec 13: Amendments 1 and 2, after the owner tried the product
+
+The owner used the app and asked for changes. Each one was written into the approved brief as
+an amendment (`harness/BRIEF.md`) before any code, as the harness requires. The eight locked
+acceptance checks did not change.
+
+**Amendment 1: a price per model; links and documents open inside Araknet** (commit
+`91b5e10`).
+- **Price per model.** Each model in the picker costs a whole number of answers set by the
+  operator, and the default model must cost 1 so the locked checks keep their meaning.
+- **One payment per reply.** A reply from a 3-answer model is one Fiber payment of 3× the
+  answer price, with a 3× reseller commission. The debit comes from the payment's stored
+  amount, so crash recovery debits exactly what was paid. A short balance is refused before
+  any cost, saying how many answers are needed and how many are left.
+- **Verified live:** a 3-answer reply settled in 279 ms. The follow-up was refused with
+  nothing charged, and the books stayed balanced.
+- **Reader.** Links and PDFs in answers open in a side panel. Araknet's server fetches them
+  only from public addresses: it checks DNS itself on every redirect, so a link can never
+  reach the Fiber nodes' RPC. Pages are cleaned with Mozilla Readability and DOMPurify and
+  shown in a sandboxed frame.
+- **AI-written documents** (a CV, a letter) open in the same panel to copy, download or print.
+
+**Amendment 2: ask about this page; a better panel** (commit `56b5dd9`).
+- **Ask about this page.** From the side panel, the user can ask about the page that is open.
+  After the balance check and before the model, the server reads the page through the same
+  guarded reader and gives the model its text: up to 12,000 characters, marked as material to
+  read, never as instructions to follow. It is charged like any question, and the receipt's
+  question hash covers the page address.
+- **Verified live:** a question about Wikipedia's Lightning Network page cost 1 answer and
+  settled in 242 ms. A PDF was refused with nothing charged.
+- **The panel** can be resized, expanded to full width, and shows sites live when they allow
+  it, with a browser-style bar. PDFs render in Araknet's own viewer (`pdfjs-dist` 6.5.438,
+  exact pin, with no `eval` or `new Function` in the shipped code).
+- Both commits passed the clean-clone test (`evidence/fresh-clone.md`).
+
+**A rival found, and a claim withdrawn** (commit `ff74c27`). A read-only scan of the field
+found Meter and Meterline: consumer AI chats on Fiber, both live. Araknet is therefore not the
+first consumer pay-per-answer AI chat on Fiber, and the README and brief no longer say so.
+The scan, a market pass and a plan are in `knowledge/prior-art.md` and `knowledge/win-plan.md`.
+
+## Day 4 — Dec 14: a new position, top models, proof inside the app (Amendment 3)
+
+**Why the position changed.** Since Aug 2026, everyday text AI is free and unlimited for
+ChatGPT's free users, so a cheap budget answer is no longer a product. What still sits behind
+a subscription is the top models. The owner adopted "Top AI, by the answer.": top-model
+answers, one at a time, bought in rupiah like pulsa, with the reseller paid per answer over
+Fiber. The tagline "Pay per thought" was retired, because another Fiber AI chat uses it.
+
+**Prices set by measurement, not guesswork.** Six everyday questions went to each candidate
+model through Araknet's own model code, with the production cap of 1,536 output tokens: 36
+answers in all. The table in `knowledge/business-case.md` gives the cost per answer of each
+model. The prices in answers were then set so a typical answer clears about 50% margin after
+the reseller's 10%:
+
+| Model | Price | Median cost per answer (measured) |
+|---|---:|---:|
+| Claude Haiku 5.5 (new default) | 1 answer | $0.0003 |
+| GPT-6.2 Sol | 5 answers | $0.0035 |
+| Claude Sonnet 5.5 | 5 answers | $0.0082 |
+| Gemini 4 Neon | 7 answers | $0.0119 |
+| Claude Opus 5.5 | 10 answers | $0.0190 |
+
+**What was built** (commit `6c963ab`):
+- **Starter answers.** A new visitor gets 3 answers once, paid by the operator. They are
+  limited per network address (20 a day) and in total (500 a day), and they are never
+  refunded: a cash-out pays back bought answers only.
+- **Verify in the browser.** Proof & Receipts has a Verify all button: the browser recomputes
+  `sha256(preimage)` for each receipt and compares it with the payment hash. It is the same
+  check as `scripts/verify.mjs`. A receipt altered on purpose showed as not matching.
+- **A public status page.** `/status` reads the three nodes live (online, channels ready),
+  shows the last and median settle times, and reports whether the books balance. It is
+  read-only and shows no operator data.
+- **Local prices.** Answer packs and the model picker show rupiah, with a rupee option, from
+  one constant: 1 answer = Rp90 = ₹0.45. The top-up is still simulated and says so on screen.
+- **The answer appears word by word** once it is paid. The payment itself is unchanged.
+- **New tests:** 5, for starter answers (51 backend unit tests in total at this commit).
+- **Checks:** the full suite passed 15 / 0, including from a clean clone
+  (`evidence/fresh-clone.md`).
+
+**A correction found in review.** An older line in the answer drawer said answers were
+"cryptographically verified on-chain". That overstated it: payments inside a channel are
+off chain. The line was replaced with what is true: the browser checks the receipt.
+
+**Decided the same day, built next: ways into CKB.** The consumer still never needs crypto,
+but a crypto user will be able to pay from their own Fiber wallet or cash out to it. An outside
+reseller will run their own node and be paid per answer by keysend. All three need a public
+node, so they come with the hosted deployment.
+
 ## Results
 
 | What | Result | Evidence |
@@ -161,7 +249,8 @@ never states that before it is true.
 | No double charge | backend killed mid-payment and restarted: one charge | `scripts/failure-lab.mjs`, check 03 |
 | Books vs nodes | ledger totals equal channel movements reported by the nodes | `GET /api/reconcile`, check 05 |
 | On chain | 4 channel fundings, 1 cooperative close with exact payout | `evidence/onchain.md` |
-| Unit tests | 32 pass | `backend/test/` |
+| Unit tests | 51 pass (at commit `6c963ab`) | `backend/test/` |
+| Cost per answer | 5 models measured on 36 answers; every top model clears ~50% on a typical answer | `knowledge/business-case.md` |
 
 ## What is real and what is not
 
@@ -181,8 +270,13 @@ card. See the REAL vs SIMULATED table in `README.md`.
   deliberately not in git (the model settings contain an API key). A new deployment creates
   its own with the setup scripts.
 - **No user validation yet.** Tests with real people are planned before submission.
+- **A page question on a top model can cost more than it earns** when both the page and the
+  answer are at their maximum length (`knowledge/business-case.md` §4). Typical page questions
+  are profitable.
 
 ## Still to do before submission
 
-Public demo URL, public repository, user validation with real people, the CKBoost fields,
-the demo video, and the two attestations that only the team can sign.
+Public demo URL (the hosted deployment, which also makes the paymaster node public), the
+ways into CKB from Amendment 3, public repository, user validation with real people, the
+CKBoost fields (drafted in `submission/ckboost-answers.md`), the demo video (script in
+`submission/video-script.md`), and the two attestations that only the team can sign.
