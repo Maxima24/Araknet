@@ -1,9 +1,10 @@
 # Fresh-clone gate
 
-**Result: FRESH CLONE OK** — 14 checks PASS, 5 pending, none red.
+**Result: FRESH CLONE OK** — 15 checks PASS, 4 pending (event items), none red.
 
-- Latest run: 2026-12-13, commit `56b5dd9` (Amendment 2: adds pdfjs-dist to the frontend; also
-  passed on `91b5e10`, Amendment 1, and first on `679cbc0`). The gate clones committed HEAD;
+- Latest run: 2026-12-14, commit `6c963ab` (Amendment 3: top-model roster, starter answers,
+  Verify and the status page; also passed on `56b5dd9`, Amendment 2, on `91b5e10`,
+  Amendment 1, and first on `679cbc0`). The gate clones committed HEAD;
   uncommitted work is ignored.
 - Command: `npm run check:fresh` (clones HEAD into an empty temp directory, runs `npm install`
   as the README says, which installs `backend/` and `frontend/` from their lockfiles, then
@@ -24,7 +25,7 @@
 ✔ PASS     product: 05-reseller-reconcile
 ✔ PASS     product: 06-verify-script
 ✔ PASS     product: 07-refund
-… PENDING  product: 08-fresh-clone        (this file is what completes it)
+✔ PASS     product: 08-fresh-clone
 … PENDING  event: live demo link          (needs the VPS deploy)
 … PENDING  event: public repo             (needs the owner's go-ahead to publish)
 … PENDING  event: registered on the platform     (human attestation)
