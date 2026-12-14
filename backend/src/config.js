@@ -57,6 +57,8 @@ export const config = {
   // people who pay from their own Fiber wallet so their node can connect or open a channel.
   publicNodeAddress: process.env.PUBLIC_NODE_ADDRESS || "",
   port: Number(process.env.PORT || 3001),
+  // Only the web frontend on the same machine talks to the backend; never listen publicly.
+  host: process.env.HOST || "127.0.0.1",
 };
 
 export const SHANNONS_PER_CKB = 100_000_000n;

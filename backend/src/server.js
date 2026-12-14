@@ -135,4 +135,4 @@ app.get("/api/health", async (_req, res) => {
 ledger.openLedger();
 await billing.runReconciler().catch((e) => console.error("reconciler:", e.message));
 billing.startWatchers(); // outside channels' opening balances, wallet invoices, outside commissions
-app.listen(config.port, () => console.log(`araknet backend on :${config.port}`));
+app.listen(config.port, config.host, () => console.log(`araknet backend on ${config.host}:${config.port}`));
