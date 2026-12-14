@@ -100,6 +100,24 @@ export const sendPayment = (node, invoiceAddress) =>
   // u64 params are hex strings in this RPC (a bare JSON number is "Invalid params")
   rpc(node, "send_payment", [{ invoice: invoiceAddress, timeout: toHexShannons(config.paymentTimeoutSecs) }]);
 
+// Keysend: no invoice; the paying node makes the preimage, and the hash comes back in the result
+// (fnn refuses a payment_hash together with keysend).
+export const sendKeysend = (node, targetPubkey, amountShannons) =>
+  rpc(node, "send_payment", [
+    {
+      target_pubkey: targetPubkey,
+      amount: toHexShannons(amountShannons),
+      keysend: true,
+      timeout: toHexShannons(config.paymentTimeoutSecs),
+    },
+  ]);
+
+export const parseInvoice = (node, invoice) => rpc(node, "parse_invoice", [{ invoice }]);
+
+export const cancelInvoice = (node, paymentHash) => rpc(node, "cancel_invoice", [{ payment_hash: paymentHash }]);
+
+export const listPeers = (node) => rpc(node, "list_peers");
+
 export const getPayment = (node, paymentHash) => rpc(node, "get_payment", [{ payment_hash: paymentHash }]);
 
 export const getInvoice = (node, paymentHash) => rpc(node, "get_invoice", [{ payment_hash: paymentHash }]);

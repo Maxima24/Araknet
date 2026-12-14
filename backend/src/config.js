@@ -47,6 +47,15 @@ export const config = {
   pollDeadlineMs: 15_000,
 
   dbPath: process.env.ARAKNET_DB || new URL("../araknet.db", import.meta.url).pathname,
+  // Channel balances when the books started (written by scripts/open-channels.mjs).
+  baselinePath: process.env.ARAKNET_BASELINE || new URL("../../infra/channel-baseline.json", import.meta.url).pathname,
+
+  // Outside resellers (Amendment 3): nodes run by other people, paid their commission by keysend.
+  // A gitignored JSON file: [{ "code": "warung-sari", "name": "Warung Sari", "pubkey": "02…" }].
+  resellersPath: process.env.ARAKNET_RESELLERS || new URL("../resellers.local.json", import.meta.url).pathname,
+  // The paymaster's public address (/ip4/…/tcp/…/p2p/…) once it is on a public server, shown to
+  // people who pay from their own Fiber wallet so their node can connect or open a channel.
+  publicNodeAddress: process.env.PUBLIC_NODE_ADDRESS || "",
   port: Number(process.env.PORT || 3001),
 };
 

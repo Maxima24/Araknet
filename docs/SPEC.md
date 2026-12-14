@@ -147,10 +147,14 @@ The frontend never parses error strings — status codes carry the class.
 | `GET /api/balance/:userId` | — | `{answersLeft}` |
 | `POST /api/topup` | `{userId, answers}` | `{answersLeft, receipt}` |
 | `POST /api/cashout` | `{userId}` | `{refundedShannons, receipt}` — pays back bought answers only; 402 "starter answers can't be refunded" when only those remain |
+| `POST /api/cashout` (to your wallet) | `{userId, invoice}` — a Fibt invoice from the user's own Fiber node or wallet, for a whole number of answers | `{paidOutShannons, answers, answersLeft, receipt: {paymentHash, amountShannons, feeShannons}}` — 402 wrong amount (`maxAnswers`), expired, not testnet, not CKB, one of our own nodes, invoice reused; 429 over the testnet cap (`maxAnswers`); 502 payment failed (answers given back) or still in flight (answers stay reserved) |
+| `POST /api/wallet/invoice` | `{userId, answers: 1–500}` | `{invoice, paymentHash, answers, amountShannons, expiresAt, payee, nodeAddress\|null}` — a paymaster invoice, 15 min |
+| `GET /api/wallet/invoice/:paymentHash?userId=` | — | `{status: "waiting"\|"paid"\|"expired", answers, answersLeft}` — 404 for anyone but the invoice's user |
+| `POST /api/referral` | `{userId, code}` | `{code, name, applied}` — 404 unknown code; the first code a user brings stays (`applied: false` for a later, different one) |
 | `POST /api/welcome` | `{userId}` | `{granted: 0\|3, answersLeft}` — 3 starter answers once per new user; 429 when today's quota (20 per address, 500 overall) is used |
-| `GET /api/status` | — (public, cached 5 s) | `{nodes: [{role, online, name, pubkey, channelsReady}], booksBalanced: bool\|null, answers: {settled, lastSettledAt, lastSettleMs, medianSettleMs, sample}, checkedAt}` |
-| `GET /api/receipts?userId=` | — | `{receipts: [...payments rows + answers, welcome]}` |
-| `GET /api/reconcile` | — | `{userSpend, serviceReceipts, resellerReceipts, channelDeltas, balanced: bool}` |
+| `GET /api/status` | — (public, cached 5 s) | `{nodes: [{role, online, name, pubkey, channelsReady, outsideChannels}], outsideResellers: [{name, pubkey, online, channelReady}], booksBalanced: bool\|null, answers: {settled, lastSettledAt, lastSettleMs, medianSettleMs, sample}, checkedAt}` |
+| `GET /api/receipts?userId=` | — | `{receipts: [...payments rows + answers, welcome]}` — roles also `wallet_in`, `wallet_out`, `commission_ext`; `preimage` is null until a row settled |
+| `GET /api/reconcile` | — | `{userSpend, serviceReceipts, resellerReceipts, refunds, smokeTestSpend, channelDeltas, balancedInternal, outside: {walletIn, walletOut, commissionsOutside, feesPaid, channels: {paymaster\|service\|reseller: {channels, delta, expected}}, lateChannels, balanced}, balanced: bool}` |
 | `GET /api/health` | — | `{nodes: {...ChannelReady bool}, reconcilerClean: bool}` |
 | `GET /api/models` | — (public) | `{models: [{name, label, description, price, thinking}], default}` — never keys/URLs; `price` in answers |
 | `GET /api/reader?url=` | — (public) | `{kind: "article", url, title, siteName, byline, excerpt, lang, contentHtml, framable}` or `{kind: "pdf", url, title, framable}` |
@@ -193,6 +197,32 @@ Starter answers are spent first and never paid out by `/api/cashout`.
 **Status (Amendment 3).** `GET /api/status` reads `node_info` and `list_channels` on the three
 nodes, runs the reconciliation, and reports payment times of the last 50 settled answers. Public
 and read-only; cached 5 s.
+
+**Ways into CKB (Amendment 3).** Three optional doors for people who already use Fiber; the
+consumer path never needs them. *Pay with your own Fiber wallet*: the paymaster issues an
+invoice (our preimage, sha256) for N answers; `wallet_in` stays PENDING until `get_invoice` says
+Paid, then SETTLED and the answers are credited in one transaction, once — however many pollers
+ask. An invoice past its time is cancelled on the node before it is marked FAILED. *Take your
+balance with you*: `/api/cashout` with an invoice parses it on the paymaster, checks testnet,
+CKB, not expired, not one of our nodes, and a whole number of answers ≤ the refundable ones
+(starter answers excluded); caps of 100 answers per user and 1,000 overall per day (rupiah
+top-ups are simulated on testnet). The answers leave the balance when the `wallet_out` row is
+written, the paymaster pays the invoice, and a refused or failed payment gives them back, once.
+A plain CKB address can't be used: an on-chain cell needs at least 61 CKB. *Outside resellers*:
+operator config `backend/resellers.local.json` (gitignored; `ARAKNET_RESELLERS`)
+`[{code, name, pubkey}]`; `POST /api/referral` links a user to a code, and each later answer's
+commission is a keysend from the paymaster to that node (`commission_ext`), instead of the
+invoice to our reseller node. The row is written before sending and the hash recorded when the
+node accepts; a row left without a hash by a crash is marked `NeedsCheck` and never sent again;
+a refused or failed keysend moved no money and is tried again every 5 minutes.
+**Books.** Internal channels (peer is one of our three nodes) keep the original formula against
+`infra/channel-baseline.json`. A channel to any other node is recorded in `external_channels`
+by a watcher every 3 s while it is still opening (no payment can cross it before ready, so that
+reading is its exact opening balance; one first seen already ready is marked `late`). Outside
+check: Σ (local now − opening) on the paymaster's outside channels = wallet_in − wallet_out −
+commission_ext − routing fees; on the other two nodes it must be 0. `balanced` requires both.
+`PUBLIC_NODE_ADDRESS` (the paymaster's public multiaddr, once hosted) is returned with wallet
+invoices so a payer's node can connect or open a channel.
 
 **Ask about this page (Amendment 2).** `/api/ask` with `pageUrl`: after the balance gate and
 before the model, the server reads the page through the same guarded reader (articles only;

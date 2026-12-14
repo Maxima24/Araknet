@@ -63,6 +63,26 @@ Decided by the human on 2026-12-14 from `knowledge/win-plan.md`; recorded in har
 - [x] Rupiah / rupee pack prices (top-up still simulated, labelled); progressive answer reveal
 - [x] Tests: 51 backend unit tests; full suite 15 pass / 0 fail with the new default model
 
+## Gate 4e — Amendment 3: ways into CKB (builder, Dec 14–16)
+Decided by the human on 2026-12-14; recorded in harness/BRIEF.md (Amendment 3, "Ways into CKB").
+- [x] Books split: internal channels keep the original formula; outside channels are measured
+      from opening balances recorded while they open (`external_channels`); `balanced` needs both
+- [x] Pay with your own Fiber wallet: `POST /api/wallet/invoice`, `GET /api/wallet/invoice/:hash`;
+      credited once however many pollers ask; expired invoices cancelled on the node
+- [x] Take your balance with you: `/api/cashout` with an invoice; whole answers ≤ refundable,
+      starter answers excluded, 100/user and 1,000/day caps; answers reserved, given back on failure
+- [x] Outside resellers: `POST /api/referral`, commission by keysend (`commission_ext`); a crash
+      before the hash is known → NeedsCheck, never re-sent; refused/failed → retried every 5 min
+- [x] Status: outside channels per node, outside resellers (name, key, online, channel ready)
+- [x] Tests: 14 new (65 backend unit tests)
+- [x] Live on our nodes (Dec 14): ledger migrated in place (692 rows); a real stand-in invoice
+      parsed and refused "no path found" with the answers given back; wallet invoice issued on the
+      paymaster; a referred user's answer settled and its keysend refused → retryable; books balanced
+- [ ] Live payments with the stand-in node (`node scripts/ways-into-ckb-live.mjs`) — needs the
+      stand-in's address funded with ~110 testnet CKB (it must put 100 CKB into the channel)
+- [ ] On the public server: a real outside reseller's node and a real outside wallet
+- [ ] Frontend: wallet invoice + QR, payout by invoice, referral code from the link, status rows
+
 ## Proposed — after the Meter review (builder, Dec 13; human decides)
 Meter (meter.heclab.xyz) is a live consumer AI chat on Fiber: pay per ~100-token chunk while the
 answer streams, Stop button, 13 models via OpenRouter (4 free, no account), user-owned Fiber node

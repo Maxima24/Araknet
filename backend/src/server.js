@@ -46,7 +46,16 @@ app.post("/api/welcome", wrap((req) => billing.welcome(req.body?.userId, req.ip)
 
 app.get("/api/status", wrap(() => billing.status()));
 
-app.post("/api/cashout", wrap(({ body }) => billing.cashOut(body?.userId)));
+// With an invoice from the user's own Fiber wallet, unused bought answers are paid out to it
+// (capped on testnet); without one, the original refund path.
+app.post("/api/cashout", wrap(({ body }) => billing.cashOut(body?.userId, body?.invoice)));
+
+// Pay with your own Fiber wallet: an invoice for N answers, then poll until it is paid.
+app.post("/api/wallet/invoice", wrap(({ body }) => billing.walletInvoice(body?.userId, body?.answers)));
+app.get("/api/wallet/invoice/:paymentHash", wrap(({ params, query }) => billing.walletInvoiceStatus(query.userId, params.paymentHash)));
+
+// Arrived through an outside reseller: their node earns the commission on this user's answers.
+app.post("/api/referral", wrap(({ body }) => billing.referral(body?.userId, body?.code)));
 
 app.get("/api/receipts", wrap(({ query }) => ({ receipts: billing.receiptsWithAnswers(query.userId || undefined) })));
 
@@ -125,4 +134,5 @@ app.get("/api/health", async (_req, res) => {
 
 ledger.openLedger();
 await billing.runReconciler().catch((e) => console.error("reconciler:", e.message));
+billing.startWatchers(); // outside channels' opening balances, wallet invoices, outside commissions
 app.listen(config.port, () => console.log(`araknet backend on :${config.port}`));

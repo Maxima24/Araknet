@@ -17,3 +17,4 @@ reports/
 infra/channel-baseline.json
 backend/llm.local.json
 infra/peers.json
+backend/resellers.local.json
