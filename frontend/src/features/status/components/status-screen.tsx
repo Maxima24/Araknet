@@ -6,7 +6,7 @@ import { SpiderMark } from "@/components/ui/spider-mark";
 import { Toast } from "@/components/ui/toast";
 import { Cobweb } from "@/components/ui/web-bg";
 import { STATUS_POLL_MS, useStatus } from "@/features/status/hooks";
-import type { NodeRole, NodeStatus, StatusResponse } from "@/lib/data/types";
+import type { NodeRole, NodeStatus, OutsideReseller, StatusResponse } from "@/lib/data/types";
 import { useAppStore } from "@/stores/app-store";
 import { cn } from "@/utils/cn";
 
@@ -110,6 +110,8 @@ export function StatusScreen() {
           <SettleCard data={data} now={now} loading={isLoading} />
         </div>
 
+        {Boolean(data?.outsideResellers?.length) && <OutsideResellersCard resellers={data?.outsideResellers ?? []} />}
+
         <p className="st-updated" role="status">
           <span className={cn("st-pulse", data && !isError && "on")} aria-hidden="true" />
           {data
@@ -144,6 +146,12 @@ function NodeCard({ role, node, loading }: { role: NodeRole; node?: NodeStatus; 
           <dt>Channels ready</dt>
           <dd>{node ? node.channelsReady : "…"}</dd>
         </div>
+        {node?.outsideChannels !== undefined && (
+          <div>
+            <dt>To outside nodes</dt>
+            <dd>{node.outsideChannels}</dd>
+          </div>
+        )}
         <div>
           <dt>Name</dt>
           <dd>{node?.name ?? "—"}</dd>
@@ -225,6 +233,60 @@ function SettleCard({ data, now, loading }: { data?: StatusResponse; now: number
         </div>
       </div>
       {a && a.settled === 0 && <p className="st-note">No answers have settled yet.</p>}
+    </div>
+  );
+}
+
+/* Resellers who run their own node, outside the team: each answer they sold
+   pays them 10% straight to that node. Name and node key only — never where
+   their node lives. */
+function OutsideResellersCard({ resellers }: { resellers: OutsideReseller[] }) {
+  const showToast = useAppStore((s) => s.showToast);
+  return (
+    <div className="panel st-card st-outside">
+      <h3 className="serif">Outside resellers</h3>
+      <p className="st-note">
+        Shops that run their own Fiber node. Their 10% of every answer they sold goes straight to it.
+      </p>
+      <div className="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>reseller</th>
+              <th>node key</th>
+              <th>connected</th>
+              <th>channel</th>
+            </tr>
+          </thead>
+          <tbody>
+            {resellers.map((r) => (
+              <tr key={r.pubkey}>
+                <td>{r.name}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="st-key mono"
+                    title={r.pubkey}
+                    aria-label={`Copy ${r.name}'s node key`}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(r.pubkey);
+                        showToast("Copied.");
+                      } catch {
+                        showToast("Clipboard unavailable.");
+                      }
+                    }}
+                  >
+                    {shortKey(r.pubkey)}
+                  </button>
+                </td>
+                <td className={r.online ? "status" : "statusbad"}>{r.online ? "Online" : "Not connected"}</td>
+                <td className={r.channelReady ? "status" : "muted"}>{r.channelReady ? "Ready" : "Not yet"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

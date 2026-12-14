@@ -12,6 +12,7 @@ import { Toast } from "@/components/ui/toast";
 import { useHeroMotion, useReveals, useSectionCounter, useSilk } from "@/components/ui/motion";
 import { PackCards } from "@/features/account/components/pack-cards";
 import { useBalance, useStarterAnswers } from "@/features/account/hooks";
+import { useReferral } from "@/features/account/referral";
 import { getUserId, stashDraft } from "@/features/chat/session";
 
 /* The landing page — seven numbered scenes. A question typed here rides
@@ -213,6 +214,7 @@ function DemoBalance() {
   useEffect(() => setUserId(getUserId()), []);
   const { data } = useBalance(userId);
   useStarterAnswers(userId);
+  useReferral(userId);
   return <span className="tiny">{data?.answersLeft ?? "…"} answers left</span>;
 }
 

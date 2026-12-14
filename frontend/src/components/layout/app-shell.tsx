@@ -8,6 +8,7 @@ import { Cobweb, SpiderGhost } from "@/components/ui/web-bg";
 import { Toast } from "@/components/ui/toast";
 import { BalancePill } from "@/features/account/components/balance-pill";
 import { useStarterAnswers } from "@/features/account/hooks";
+import { useReferral } from "@/features/account/referral";
 import { getUserId } from "@/features/chat/session";
 import { useChatsStore } from "@/features/chat/store";
 import { useAppStore } from "@/stores/app-store";
@@ -37,6 +38,7 @@ export function AppShell({ title, headerLeft, children }: AppShellProps) {
   const [userId, setUserId] = useState("");
   useEffect(() => setUserId(getUserId()), []);
   useStarterAnswers(userId);
+  useReferral(userId); // a shop's code, sent before the first question
 
   /* ⌘K / Ctrl+K: jump to a fresh chat with the composer focused. */
   useEffect(() => {

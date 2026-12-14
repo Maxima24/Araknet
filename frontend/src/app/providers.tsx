@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
+import { useReferralCapture } from "@/features/account/referral";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   /* One client per browser tab. Data is pushed into the cache by the flows
@@ -15,5 +16,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       }),
   );
+  useReferralCapture(); // a shop's ?r= code, kept on whichever page it lands
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

@@ -14,6 +14,7 @@ import {
   PanelLeft,
 } from "lucide-react";
 import { SpiderMark } from "@/components/ui/spider-mark";
+import { useSoldByStore } from "@/features/account/referral";
 import { useChatsStore } from "@/features/chat/store";
 import { useAppStore } from "@/stores/app-store";
 import { cn } from "@/utils/cn";
@@ -21,6 +22,7 @@ import { cn } from "@/utils/cn";
 export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
+  const soldBy = useSoldByStore((s) => s.name); // the shop whose link brought this visitor
   const chats = useChatsStore((s) => s.chats);
   const activeId = useChatsStore((s) => s.activeId);
   const openChat = useChatsStore((s) => s.openChat);
@@ -149,7 +151,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
         <div className="uavatar">A</div>
         <div>
           <div className="uname">Araknet User</div>
-          <div className="usub">Standard</div>
+          <div className="usub">{soldBy ? `Sold by ${soldBy}` : "Standard"}</div>
         </div>
         <button type="button" className="usermenu" aria-label="Account menu" onClick={() => go("/settings")}>
           <MoreHorizontal size={18} />

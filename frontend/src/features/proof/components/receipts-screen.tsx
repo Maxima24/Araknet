@@ -8,7 +8,14 @@ import { EmptyState, GlassSkeleton } from "@/components/ui/empty-state";
 import { useReveals } from "@/components/ui/motion";
 import { WebCorner } from "@/components/ui/web-bg";
 import { useProofData } from "@/features/proof/hooks";
-import { VERIFIED_LINE, verdictText, verifyReceipt, type Verification } from "@/features/proof/verify";
+import {
+  VERIFIED_LINE,
+  noProofNote,
+  roleLabel,
+  verdictText,
+  verifyReceipt,
+  type Verification,
+} from "@/features/proof/verify";
 import { getUserId } from "@/features/chat/session";
 import { useAppStore } from "@/stores/app-store";
 import { cn } from "@/utils/cn";
@@ -101,7 +108,7 @@ export function ReceiptsScreen() {
                 <tbody>
                   {(data?.receipts ?? []).map((r, i) => (
                     <tr key={i}>
-                      <td>{r.welcome ? "topup · starter" : (r.role ?? "—")}</td>
+                      <td>{roleLabel(r.role, r.welcome)}</td>
                       <td className="serif text-[19px]">
                         {Number(r.amount_shannons).toLocaleString("en-US")}
                       </td>
@@ -116,6 +123,8 @@ export function ReceiptsScreen() {
                             state={checks[r.payment_hash]}
                             onVerify={() => verifyRow(r.preimage as string, r.payment_hash as string)}
                           />
+                        ) : noProofNote(r.role, r.status) ? (
+                          <span className="muted nowrapnote">{noProofNote(r.role, r.status)}</span>
                         ) : (
                           "—"
                         )}
@@ -178,6 +187,18 @@ export function ReceiptsScreen() {
                 <Line k="reseller receipts" v={recon.resellerReceipts} />
                 <Line k="refunds" v={recon.refunds} />
                 {recon.smokeTestSpend != null && <Line k="self-test spend" v={recon.smokeTestSpend} />}
+                {recon.outside && (
+                  <>
+                    <Line k="from users' own wallets" v={recon.outside.walletIn} />
+                    <Line k="to users' own wallets" v={recon.outside.walletOut} />
+                    <Line k="outside resellers' 10%" v={recon.outside.commissionsOutside} />
+                    <Line k="routing fees paid" v={recon.outside.feesPaid} />
+                    <Line
+                      k="channels to outside nodes"
+                      v={recon.outside.balanced ? "balanced" : "not balanced"}
+                    />
+                  </>
+                )}
               </div>
             </>
           ) : isError ? (

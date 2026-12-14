@@ -10,16 +10,19 @@ export class ApiError extends Error {
   cls?: ErrorClass;
   status?: number;
   shortfall?: Shortfall;
-  constructor(message: string, cls?: ErrorClass, status?: number, shortfall?: Shortfall) {
+  /** the most answers a wallet payout may carry, when the server says */
+  maxAnswers?: number;
+  constructor(message: string, cls?: ErrorClass, status?: number, shortfall?: Shortfall, maxAnswers?: number) {
     super(message);
     this.cls = cls;
     this.status = status;
     this.shortfall = shortfall;
+    this.maxAnswers = maxAnswers;
   }
 }
 
 export interface ErrorBody {
-  error?: { class?: ErrorClass; message?: string; need?: unknown; have?: unknown };
+  error?: { class?: ErrorClass; message?: string; need?: unknown; have?: unknown; maxAnswers?: unknown };
 }
 
 interface CallInit {
@@ -35,7 +38,8 @@ export function apiErrorFrom(status: number, data: ErrorBody): ApiError {
   const e = data.error;
   const shortfall =
     e && wholeNumber(e.need) && wholeNumber(e.have) ? { need: e.need, have: e.have } : undefined;
-  return new ApiError(e?.message || "HTTP " + status, e?.class, status, shortfall);
+  const maxAnswers = e && wholeNumber(e.maxAnswers) ? e.maxAnswers : undefined;
+  return new ApiError(e?.message || "HTTP " + status, e?.class, status, shortfall, maxAnswers);
 }
 
 export async function araknet<T>(path: string, init: CallInit = {}): Promise<T> {
@@ -69,6 +73,11 @@ export function errorMessage(e: unknown): string {
 
 export function errorStatus(e: unknown): number | undefined {
   return e instanceof ApiError ? e.status : undefined;
+}
+
+/* The most answers a wallet payout may carry, when the server refused one. */
+export function errorMaxAnswers(e: unknown): number | undefined {
+  return e instanceof ApiError ? e.maxAnswers : undefined;
 }
 
 /* {need, have} when the server refused because the balance is short. */

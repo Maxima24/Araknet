@@ -81,7 +81,13 @@ Decided by the human on 2026-12-14; recorded in harness/BRIEF.md (Amendment 3, "
 - [ ] Live payments with the stand-in node (`node scripts/ways-into-ckb-live.mjs`) — needs the
       stand-in's address funded with ~110 testnet CKB (it must put 100 CKB into the channel)
 - [ ] On the public server: a real outside reseller's node and a real outside wallet
-- [ ] Frontend: wallet invoice + QR, payout by invoice, referral code from the link, status rows
+- [x] Frontend (Dec 14): Answer Packs "Already use Fiber? Pay from your own wallet" (invoice,
+      copy, CKB amount, expiry countdown, 1.5 s polling, paid/expired states; no QR — copy only, no
+      new dependency); refund modal "Send to my Fiber wallet" (402 amount / 429 cap / 502 answers
+      back vs in flight); `?r=` code kept and sent before the first question, "Sold by" in the
+      sidebar; status "Outside resellers" card and outside channel counts; receipt and activity
+      labels for the new roles. Live on our nodes: waiting → expired (invoice cancelled unpaid),
+      wrong amount, cap, no route with answers back, unknown code dropped, referral applied
 
 ## Proposed — after the Meter review (builder, Dec 13; human decides)
 Meter (meter.heclab.xyz) is a live consumer AI chat on Fiber: pay per ~100-token chunk while the

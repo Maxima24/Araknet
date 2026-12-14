@@ -5376,3 +5376,131 @@ td .smallbtn {
     animation-name: sheetin;
   }
 }
+
+/* ways into CKB: the "Already use Fiber?" doors — quieter than the packs */
+.walletdoor {
+  margin-top: 34px;
+  max-width: 760px;
+}
+.walletdoor h3 {
+  margin: 8px 0 10px;
+  font-size: 26px;
+  font-weight: 400;
+}
+.walletdoor p {
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.walletchoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.walletchoices .smallbtn {
+  padding: 8px 14px;
+}
+.walletmodal {
+  max-width: 520px;
+}
+.walletamount b {
+  font: 26px/1 var(--font-serif);
+  font-weight: 400;
+  color: #f1c4cc;
+}
+.invoicebox {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.invoicebox textarea,
+.invoicepaste {
+  width: 100%;
+  resize: none;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: #120b0e;
+  color: #e0c6cc;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-all;
+}
+.invoicepaste {
+  resize: vertical;
+  margin-bottom: 6px;
+}
+.invoicebox textarea:focus,
+.invoicepaste:focus {
+  outline: 1px solid #64333e;
+}
+.copybtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.walletfacts {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+.walletfacts div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+.walletfacts dt {
+  color: var(--color-muted);
+  letter-spacing: 0.04em;
+}
+.walletfacts dd .smallbtn {
+  padding: 3px 9px;
+  font-size: 12px;
+}
+.modal p.walletwait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #cdbdc3;
+}
+.modal .walletswitch {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  font-size: 13px;
+  color: #cc8997;
+  text-align: center;
+}
+.modal .walletswitch:hover {
+  color: var(--color-rose);
+}
+.modal p.walletnote {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.modal p.walletreceipt {
+  font-size: 13px;
+}
+.nowrapnote {
+  font-size: 12px;
+}
+.st-outside {
+  margin-top: 22px;
+}
+.st-outside .st-note {
+  text-align: left;
+  margin: 8px 0 4px;
+}

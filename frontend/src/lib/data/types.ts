@@ -74,6 +74,43 @@ export interface CashoutResponse {
   receipt: unknown;
 }
 
+/* ---------- ways into CKB: for people who already use Fiber ---------- */
+
+/* POST /api/wallet/invoice — an invoice on Araknet's paymaster node. */
+export interface WalletInvoiceResponse {
+  invoice: string;
+  paymentHash: string;
+  answers: number;
+  amountShannons: string;
+  expiresAt: number; // ms since epoch
+  /** the paymaster's node key, hex without 0x (null if the node couldn't be read) */
+  payee: string | null;
+  /** how to reach the paymaster from outside, once it is public */
+  nodeAddress: string | null;
+}
+
+/* GET /api/wallet/invoice/:paymentHash?userId= */
+export interface WalletInvoiceStatus {
+  status: "waiting" | "paid" | "expired";
+  answers: number;
+  answersLeft: number;
+}
+
+/* POST /api/cashout with an invoice from the user's own wallet. */
+export interface WalletCashoutResponse {
+  paidOutShannons: string;
+  answers: number;
+  answersLeft: number;
+  receipt: { paymentHash: string; amountShannons: string; feeShannons: string };
+}
+
+/* POST /api/referral — the first reseller code a user brings stays. */
+export interface ReferralResponse {
+  code: string;
+  name: string;
+  applied: boolean;
+}
+
 export interface ReceiptRow {
   user_id: string;
   session_id: string;
@@ -111,10 +148,22 @@ export interface NodeStatus {
   name: string | null;
   pubkey: string | null;
   channelsReady: number;
+  /** ready channels to nodes that aren't Araknet's own */
+  outsideChannels?: number;
+}
+
+/* A reseller who runs their own node, outside the team. Never an address. */
+export interface OutsideReseller {
+  name: string;
+  pubkey: string;
+  /** their node is connected to Araknet's paymaster right now */
+  online: boolean;
+  channelReady: boolean;
 }
 
 export interface StatusResponse {
   nodes: NodeStatus[];
+  outsideResellers?: OutsideReseller[];
   /** null: the books can't be checked right now (a node is unreachable) */
   booksBalanced: boolean | null;
   answers: {
@@ -141,6 +190,17 @@ export interface ReconcileResponse {
   smokeTestSpend?: string;
   channelDeltas: ChannelDeltas | null;
   balanced: boolean;
+  /** the original three-node books alone */
+  balancedInternal?: boolean;
+  /** money through channels to outside nodes: wallets and outside resellers */
+  outside?: {
+    walletIn: string;
+    walletOut: string;
+    commissionsOutside: string;
+    feesPaid: string;
+    lateChannels: number;
+    balanced: boolean;
+  };
 }
 
 export interface HealthResponse {

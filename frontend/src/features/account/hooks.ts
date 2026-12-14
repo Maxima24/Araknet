@@ -121,7 +121,7 @@ export async function fetchActivity(userId: string): Promise<ActivityRow[]> {
   const { receipts } = await araknet<ReceiptsResponse>(
     "/api/receipts?userId=" + encodeURIComponent(userId),
   );
-  const rows = receipts.filter((r) => ["answer", "topup", "refund"].includes(r.role));
+  const rows = receipts.filter((r) => ["answer", "topup", "refund", "wallet_in", "wallet_out"].includes(r.role));
   rows.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
 
   /* The server states how many answers each row stands for (models cost
@@ -136,6 +136,24 @@ export async function fetchActivity(userId: string): Promise<ActivityRow[]> {
       return { event: "Answer pack added", detail: when(r.created_at), change: n ? `+${plural(n)}` : "+pack" };
     if (r.role === "refund")
       return { event: "Refund issued", detail: when(r.created_at), change: n ? `−${plural(n)}` : "balance returned" };
+    if (r.role === "wallet_in") {
+      if (r.status === "SETTLED")
+        return { event: "Paid from your wallet", detail: when(r.created_at), change: n ? `+${plural(n)}` : "+answers" };
+      return {
+        event: r.status === "PENDING" ? "Wallet invoice waiting" : "Wallet invoice expired",
+        detail: when(r.created_at),
+        change: "—",
+      };
+    }
+    if (r.role === "wallet_out") {
+      if (r.status === "SETTLED")
+        return { event: "Sent to your wallet", detail: when(r.created_at), change: n ? `−${plural(n)}` : "sent" };
+      return {
+        event: r.status === "PENDING" ? "Sending to your wallet" : "Wallet payout didn't go through",
+        detail: when(r.created_at),
+        change: r.status === "PENDING" ? (n ? `−${plural(n)} set aside` : "set aside") : "answers back",
+      };
+    }
     return {
       event: r.status === "SETTLED" ? "Answer received" : "Answer " + String(r.status).toLowerCase(),
       detail: when(r.created_at),

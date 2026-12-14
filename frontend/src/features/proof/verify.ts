@@ -37,3 +37,24 @@ export const verdictText: Record<Verdict, string> = {
   malformed: "Can't be read",
   unavailable: "Needs a secure page",
 };
+
+/* What each ledger row is, in words, for the receipts table. */
+const ROLE_LABEL: Record<string, string> = {
+  answer: "answer",
+  commission: "commission",
+  commission_ext: "outside reseller's 10%",
+  topup: "topup",
+  refund: "refund",
+  wallet_in: "from your wallet",
+  wallet_out: "to your wallet",
+};
+export const roleLabel = (role: string | null | undefined, welcome?: boolean) =>
+  welcome ? "topup · starter" : (ROLE_LABEL[String(role)] ?? String(role ?? "—"));
+
+/* A settled row with nothing for the browser to check, and why. */
+export function noProofNote(role: string | null | undefined, status: string | null | undefined): string | null {
+  if (status !== "SETTLED") return null;
+  if (role === "wallet_out") return "Paid to your wallet: the preimage is theirs";
+  if (role === "commission_ext") return "Keysend: the proof is on the reseller's node";
+  return null;
+}
