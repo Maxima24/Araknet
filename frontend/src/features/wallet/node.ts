@@ -115,13 +115,6 @@ export function bothSigned(stateName: string, stateFlags = ""): boolean {
   return f.has("TX_SIGNATURES_SENT") || (f.has("OUR_TX_SIGNATURES_SENT") && f.has("THEIR_TX_SIGNATURES_SENT"));
 }
 
-/* The other node has accepted the channel. Fiber stays in NegotiatingFunding while this side
-   builds its half of the funding transaction (several seconds); acceptance shows in its flags. */
-export function channelAccepted(stateName: string, stateFlags = ""): boolean {
-  if (stateName !== "NegotiatingFunding") return true;
-  const f = flagSet(stateFlags);
-  return f.has("INIT_SENT") || (f.has("OUR_INIT_SENT") && f.has("THEIR_INIT_SENT"));
-}
 
 export const OPENING_STATES = new Set([
   "NegotiatingFunding",

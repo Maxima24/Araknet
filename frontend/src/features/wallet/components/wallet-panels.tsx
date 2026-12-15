@@ -11,7 +11,7 @@ import { getUserId } from "@/features/chat/session";
 import { EXPLORER_ADDRESS, EXPLORER_TX, FAUCET_URL, ckb } from "@/features/wallet/chain";
 import { FIBER_CONFIRMATIONS, fundingTxHash, useFundingProgress } from "@/features/wallet/funding-progress";
 import { randomPreimage } from "@/features/wallet/keys";
-import { PRICE_SHANNONS, SHANNONS_PER_CKB, bothSigned, channelAccepted, fromHex, hex } from "@/features/wallet/node";
+import { PRICE_SHANNONS, SHANNONS_PER_CKB, bothSigned, fromHex, hex } from "@/features/wallet/node";
 import type { Channel, WalletState } from "@/features/wallet/use-wallet";
 import { ApiError, araknet, errorMessage, errorStatus } from "@/lib/data/araknet/client";
 import type { WalletInvoiceStatus } from "@/lib/data/types";
@@ -180,7 +180,7 @@ function useFirstSeen(channelId: string, done: boolean[]): (number | null)[] {
 type StepState = "done" | "now" | "todo";
 
 /* The opening, as checkpoints a person can watch tick by: Fiber's own channel states for the
-   first two, then CKB testnet's view of the funding transaction (read through /ckb-rpc), down to
+   first three, then CKB testnet's view of the funding transaction (read through /ckb-rpc), down to
    each of the blocks Fiber waits for. The chain's latest block shows underneath, so even a slow
    testnet block reads as waiting, not broken. */
 export function OpeningPanel({ channel, ckbRpcUrl }: { channel: Channel; ckbRpcUrl: string | null }) {
@@ -188,7 +188,10 @@ export function OpeningPanel({ channel, ckbRpcUrl }: { channel: Channel; ckbRpcU
   const created = createdRaw > 1e14 ? createdRaw / 1000 : createdRaw; // fiber reports ms (or µs)
   const now = useNow();
   const name = channel.state.state_name;
-  const agreed = channelAccepted(name, channel.state.state_flags);
+  /* Fiber saves a channel's state when it has finished handling a message (channel.rs, end of
+     handle), and handling Araknet's acceptance includes building this side's half of the funding
+     transaction. So the node reports "request sent" until that half is built, then moves on. */
+  const ourHalf = name !== "NegotiatingFunding";
   const signed = bothSigned(name, channel.state.state_flags);
   // the transaction's hash settles once both sides have signed
   const txHash = signed ? fundingTxHash(channel.channel_outpoint) : null;
@@ -199,7 +202,7 @@ export function OpeningPanel({ channel, ckbRpcUrl }: { channel: Channel; ckbRpcU
   const confs =
     p.block !== null && p.tip !== null ? Math.min(FIBER_CONFIRMATIONS, Math.max(0, p.tip - p.block)) : ready ? FIBER_CONFIRMATIONS : 0;
   const confirmed = ready || (inBlock && confs >= FIBER_CONFIRMATIONS);
-  const done = [agreed, signed, seen, inBlock, confirmed, ready];
+  const done = [true, ourHalf, signed, seen, inBlock, confirmed, ready];
   const at = useFirstSeen(channel.channel_id, done);
   const current = done.indexOf(false);
   const state = (i: number): StepState => (done[i] ? "done" : i === current ? "now" : "todo");
@@ -210,10 +213,14 @@ export function OpeningPanel({ channel, ckbRpcUrl }: { channel: Channel; ckbRpcU
     </a>
   ) : null;
   const steps: { label: string; detail?: ReactNode }[] = [
-    { label: "Channel agreed with Araknet’s node", detail: !agreed ? "Araknet’s node is checking your request." : undefined },
+    { label: "Request sent to Araknet’s node" },
     {
-      label: "Funding transaction signed by both sides",
-      detail: agreed && !signed ? "Your CKB and Araknet’s reserve go into one transaction, which both nodes sign." : undefined,
+      label: "Your CKB added to the funding transaction",
+      detail: !ourHalf ? "Your node gathers your CKB for the channel. This takes a few seconds." : undefined,
+    },
+    {
+      label: "Araknet’s reserve added, signed by both sides",
+      detail: ourHalf && !signed ? "Araknet’s node adds its 100 CKB reserve, then both nodes sign." : undefined,
     },
     {
       label: "Received by CKB testnet",
