@@ -106,14 +106,21 @@ export const fromHex = (h: string | undefined | null): bigint => {
    Fiber keeps the channel in AwaitingTxSignatures until that transaction is confirmed, so from here
    the wait is for CKB, not for signing. Flags come as names joined by "|" (fiber-json-types
    define_rpc_flags). */
+const flagSet = (stateFlags: string) => new Set(stateFlags.split("|").map((f) => f.trim()));
+
 export function bothSigned(stateName: string, stateFlags = ""): boolean {
   if (stateName === "AwaitingChannelReady" || stateName === "ChannelReady") return true;
   if (stateName !== "AwaitingTxSignatures") return false;
-  const flags = stateFlags.split("|").map((f) => f.trim());
-  return (
-    flags.includes("TX_SIGNATURES_SENT") ||
-    (flags.includes("OUR_TX_SIGNATURES_SENT") && flags.includes("THEIR_TX_SIGNATURES_SENT"))
-  );
+  const f = flagSet(stateFlags);
+  return f.has("TX_SIGNATURES_SENT") || (f.has("OUR_TX_SIGNATURES_SENT") && f.has("THEIR_TX_SIGNATURES_SENT"));
+}
+
+/* The other node has accepted the channel. Fiber stays in NegotiatingFunding while this side
+   builds its half of the funding transaction (several seconds); acceptance shows in its flags. */
+export function channelAccepted(stateName: string, stateFlags = ""): boolean {
+  if (stateName !== "NegotiatingFunding") return true;
+  const f = flagSet(stateFlags);
+  return f.has("INIT_SENT") || (f.has("OUR_INIT_SENT") && f.has("THEIR_INIT_SENT"));
 }
 
 export const OPENING_STATES = new Set([

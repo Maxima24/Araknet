@@ -11,7 +11,7 @@ import { getUserId } from "@/features/chat/session";
 import { EXPLORER_ADDRESS, EXPLORER_TX, FAUCET_URL, ckb } from "@/features/wallet/chain";
 import { FIBER_CONFIRMATIONS, fundingTxHash, useFundingProgress } from "@/features/wallet/funding-progress";
 import { randomPreimage } from "@/features/wallet/keys";
-import { PRICE_SHANNONS, SHANNONS_PER_CKB, bothSigned, fromHex, hex } from "@/features/wallet/node";
+import { PRICE_SHANNONS, SHANNONS_PER_CKB, bothSigned, channelAccepted, fromHex, hex } from "@/features/wallet/node";
 import type { Channel, WalletState } from "@/features/wallet/use-wallet";
 import { ApiError, araknet, errorMessage, errorStatus } from "@/lib/data/araknet/client";
 import type { WalletInvoiceStatus } from "@/lib/data/types";
@@ -188,7 +188,7 @@ export function OpeningPanel({ channel, ckbRpcUrl }: { channel: Channel; ckbRpcU
   const created = createdRaw > 1e14 ? createdRaw / 1000 : createdRaw; // fiber reports ms (or µs)
   const now = useNow();
   const name = channel.state.state_name;
-  const agreed = name !== "NegotiatingFunding";
+  const agreed = channelAccepted(name, channel.state.state_flags);
   const signed = bothSigned(name, channel.state.state_flags);
   // the transaction's hash settles once both sides have signed
   const txHash = signed ? fundingTxHash(channel.channel_outpoint) : null;
