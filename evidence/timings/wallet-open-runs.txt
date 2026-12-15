@@ -1,0 +1,177 @@
+# Channel openings from the browser wallet, hosted site, 2026-12-15 (UTC)
+# Headless Chrome on a Mac over home internet; the same funded test wallet each time; each channel closed after.
+# Page timeline: what the opening panel showed, seconds after the click (scripts/timing/wallet-open-trace.mjs).
+# fiber-js: the page node's own log (LOG=debug), seconds after the click.
+
+## Run 1 — 17:24 UTC, code 66114fc: before: public CKB RPC (testnet.ckbapp.dev) direct, 4 s chain checks
+page timeline: not kept from this run; the channel was ready in Araknet's node at +82.9 s
+fiber-js:
+     0.0 s  open requested
+     0.6 s  browser: balancing its funding inputs
+     4.3 s  browser: building the funding cell
+     8.9 s  browser: its half done, sent to Araknet
+    21.0 s  browser: Araknet's half received (its 100 CKB reserve added)
+    21.9 s  both halves complete
+    24.4 s  funding transaction signed by both, sent to CKB
+    25.3 s  CKB node accepted it
+    78.9 s  Fiber: 4 confirmations reached
+    79.4 s  channel ready in the browser's node
+
+## Run 2 — 18:07 UTC, code 9749b8d: cache v1: genesis block from memory; nodes and wallet check the chain every 1 s
+page timeline:
+  0.5 s Agreeing on the channel with Araknet's node
+  13.5 s Signing the funding transaction
+  71.0 s Confirming on CKB testnet — usually 1–3 minutes
+  74.3 s channel ready (10-answer button enabled)
+fiber-js:
+     0.0 s  open requested
+     0.5 s  browser: balancing its funding inputs
+     8.4 s  browser: building the funding cell
+    13.4 s  browser: its half done, sent to Araknet
+    22.3 s  browser: Araknet's half received (its 100 CKB reserve added)
+    23.2 s  both halves complete
+    26.4 s  funding transaction signed by both, sent to CKB
+    70.2 s  Fiber: 4 confirmations reached
+    70.7 s  channel ready in the browser's node
+
+## Run 3 — 18:14 UTC, code fac6138: cache v1
+page timeline:
+  0.5 s Agreeing on the channel with Araknet's node
+  11.4 s Signing the funding transaction
+  72.3 s channel ready (10-answer button enabled)
+fiber-js:
+     0.0 s  open requested
+     0.2 s  browser: balancing its funding inputs
+     3.3 s  browser: building the funding cell
+     7.9 s  browser: its half done, sent to Araknet
+    14.6 s  browser: Araknet's half received (its 100 CKB reserve added)
+    15.5 s  both halves complete
+    18.7 s  funding transaction signed by both, sent to CKB
+    19.7 s  CKB node accepted it
+    70.6 s  Fiber: 4 confirmations reached
+    71.1 s  channel ready in the browser's node
+
+## Run 4 — 18:21 UTC, code 62e0658: cache v1 (call list kept)
+page timeline:
+  1.3 s Agreeing on the channel with Araknet's node
+  9.1 s Signing the funding transaction
+  117.5 s channel ready (10-answer button enabled)
+fiber-js:
+     0.8 s  open requested
+     1.0 s  browser: balancing its funding inputs
+     4.1 s  browser: building the funding cell
+     9.0 s  browser: its half done, sent to Araknet
+    15.8 s  browser: Araknet's half received (its 100 CKB reserve added)
+    16.7 s  both halves complete
+    19.9 s  funding transaction signed by both, sent to CKB
+    20.9 s  CKB node accepted it
+   114.0 s  Fiber: 4 confirmations reached
+   114.5 s  channel ready in the browser's node
+
+## Run 5 — 18:32 UTC, code 1ab730a: cache v2: fixed facts and the tip from memory; testnet.ckb.dev first
+page timeline:
+  0.5 s Agreeing on the channel with Araknet's node
+  9.1 s Signing the funding transaction
+  106.3 s channel ready (10-answer button enabled)
+fiber-js:
+     0.0 s  open requested
+     0.4 s  browser: balancing its funding inputs
+     2.4 s  browser: building the funding cell
+     5.5 s  browser: its half done, sent to Araknet
+     7.7 s  browser: Araknet's half received (its 100 CKB reserve added)
+     8.5 s  both halves complete
+    11.2 s  funding transaction signed by both, sent to CKB
+   103.0 s  Fiber: 4 confirmations reached
+   103.4 s  channel ready in the browser's node
+
+## Run 6 — 18:35 UTC, code 1ab730a: cache v2
+page timeline:
+  0.5 s Agreeing on the channel with Araknet's node
+  9.4 s Signing the funding transaction
+  94.0 s channel ready (10-answer button enabled)
+fiber-js:
+     0.1 s  open requested
+     0.3 s  browser: balancing its funding inputs
+     3.0 s  browser: building the funding cell
+     5.8 s  browser: its half done, sent to Araknet
+     7.9 s  browser: Araknet's half received (its 100 CKB reserve added)
+     8.7 s  both halves complete
+    12.0 s  funding transaction signed by both, sent to CKB
+    90.0 s  Fiber: 4 confirmations reached
+    90.6 s  channel ready in the browser's node
+
+## Run 7 — 18:50 UTC, code 66e3940: cache v2; the page checks its node every 1 s while opening (was 3 s)
+page timeline:
+  0.3 s Agreeing on the channel with Araknet's node
+  6.8 s Signing the funding transaction
+  71.0 s Confirming on CKB testnet — usually 1–3 minutes
+  73.0 s channel ready (10-answer button enabled)
+fiber-js:
+     0.0 s  open requested
+     0.3 s  browser: balancing its funding inputs
+     2.6 s  browser: building the funding cell
+     5.6 s  browser: its half done, sent to Araknet
+     7.8 s  browser: Araknet's half received (its 100 CKB reserve added)
+     8.5 s  both halves complete
+    11.0 s  funding transaction signed by both, sent to CKB
+    70.7 s  Fiber: 4 confirmations reached
+    71.1 s  channel ready in the browser's node
+
+## Run 8 — 18:53 UTC, code 66e3940: as run 7
+page timeline:
+  0.3 s Agreeing on the channel with Araknet's node
+  6.3 s Signing the funding transaction
+  85.7 s channel ready (10-answer button enabled)
+fiber-js:
+     0.0 s  open requested
+     0.2 s  browser: balancing its funding inputs
+     2.5 s  browser: building the funding cell
+     5.2 s  browser: its half done, sent to Araknet
+     7.4 s  browser: Araknet's half received (its 100 CKB reserve added)
+     8.1 s  both halves complete
+    10.6 s  funding transaction signed by both, sent to CKB
+    84.9 s  Fiber: 4 confirmations reached
+    85.5 s  channel ready in the browser's node
+
+## Run 9 — 18:59 UTC, code 4731218: as run 7; 'Confirming on CKB' as soon as both sides have signed
+page timeline:
+  1.0 s Agreeing on the channel with Araknet's node
+  8.1 s Signing the funding transaction
+  12.7 s Confirming on CKB testnet — usually about a minute
+  79.7 s channel ready (10-answer button enabled)
+fiber-js:
+     0.8 s  open requested
+     1.1 s  browser: balancing its funding inputs
+     3.7 s  browser: building the funding cell
+     7.0 s  browser: its half done, sent to Araknet
+     9.2 s  browser: Araknet's half received (its 100 CKB reserve added)
+    10.0 s  both halves complete
+    12.5 s  funding transaction signed by both, sent to CKB
+    78.0 s  Fiber: 4 confirmations reached
+    78.6 s  channel ready in the browser's node
+
+## Run 10 — 19:04 UTC, code 094e4a5: as run 9; the opening shown as checkpoints
+page timeline:
+  1.0 s 0/6 ticked · now: Channel agreed with Araknet’s node
+  8.7 s 1/6 ticked · now: Funding transaction signed by both sides
+  13.7 s 2/6 ticked · now: Received by CKB testnet
+  16.4 s 3/6 ticked · now: In a CKB block
+  23.6 s 4/6 ticked · now: Confirmations: 0 of 4
+  42.5 s 4/6 ticked · now: Confirmations: 1 of 4
+  72.4 s 4/6 ticked · now: Confirmations: 3 of 4
+  77.6 s 5/6 ticked · now: Channel open for payments
+  78.3 s channel ready (10-answer button enabled)
+fiber-js:
+     0.8 s  open requested
+     1.0 s  browser: balancing its funding inputs
+     4.2 s  browser: building the funding cell
+     7.7 s  browser: its half done, sent to Araknet
+    10.3 s  browser: Araknet's half received (its 100 CKB reserve added)
+    11.1 s  both halves complete
+    13.5 s  funding transaction signed by both, sent to CKB
+    77.6 s  Fiber: 4 confirmations reached
+    78.0 s  channel ready in the browser's node
+
+## Closing after each run: "Close the channel" clicked → page back to "Ready to open a channel"
+run 2: 46 s · run 3: 26 s · run 4: 32 s · run 5: 36 s · run 6: 27 s · run 7: 66 s · run 8: 23 s · run 9: 13 s · run 10: 29 s
+(run 1's close was not timed)

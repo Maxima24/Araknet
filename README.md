@@ -145,13 +145,19 @@ scripts are in `scripts/timing/`.
 | Get 5 answers back into the browser wallet | **0.8 s** |
 | Pay for 30 answers from an outside Fiber node | **753 ms** |
 | Open the browser wallet: node up and connected to Araknet | **9–12 s** the first time, **6.5–7 s** after |
-| Open a channel, once per wallet | **89–105 s**: ~26 s Fiber setup, ~28 s for CKB to commit the funding transaction, then Fiber's wait of 5–6 more blocks |
-| Close the channel | **15–41 s** |
+| Open a channel, once per wallet | **73–86 s** in the latest runs (was 83–105 s). It takes **~11 s** to build and sign the funding transaction (was 19–26 s). The rest is seven CKB blocks: CKB proposes the transaction and commits it 2 blocks later, then Fiber waits 4 more blocks. The page ticks off each checkpoint as it happens |
+| Close the channel | **13–66 s**, median 29 s |
 | Open a link or PDF in the side panel | **0.7–4.3 s** |
 
 The step a consumer repeats, paying for an answer, takes milliseconds. Opening a channel is
-once per wallet, and most of it is CKB block time and Fiber's confirmation wait, which no
-setting in fnn 0.10.1 shortens.
+once per wallet. Araknet's part of it, building and signing the funding transaction, halved once
+the paymaster and the browser wallet read the chain through `infra/ckb-rpc-cache`. Most of the
+rest is CKB block time and Fiber's fixed 4-confirmation wait, which no setting in fnn 0.10.1
+shortens. So the page shows each checkpoint with proof from the chain: the transaction, its
+block, each confirmation as it lands, and CKB's latest block. A slow testnet block then reads
+as waiting, not broken.
+
+![The channel opening's checkpoints](evidence/timings/opening-checkpoints-confirming.png)
 
 ## On-chain proof
 

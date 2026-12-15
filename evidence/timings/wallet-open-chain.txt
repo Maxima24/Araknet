@@ -1,0 +1,18 @@
+# The funding transactions of runs 1-10 (wallet-open-runs.txt), lined up against CKB testnet
+# python3 scripts/timing/funding-chain.py <hashes> --sends <CKB RPC cache call lists>; times UTC, from block timestamps.
+# 'sent' is the browser's send_transaction as logged by the CKB RPC cache (runs 3-10 only).
+# Every one was proposed in the next block after sending and committed 2 blocks later, the fastest CKB allows;
+# Fiber then waits until the chain is 4 blocks past that (CKB_TX_TRACING_CONFIRMATIONS = 4).
+# Mean block time at the time: 7.93 s over the last 5000 blocks, 8.36 s over the last 500.
+
+funding tx      proposed in            committed in            +4 blocks (Fiber's wait)   sent → proposed / committed / +4
+0x9c3a46a5…  23397423 17:24:48   23397425 17:25:01 (+2 blocks)   23397429 17:25:38 (+36 s)
+0xac6b7c8e…  23397723 18:08:19   23397725 18:08:28 (+2 blocks)   23397729 18:08:55 (+27 s)
+0x2ce13be5…  23397771 18:14:38   23397773 18:15:05 (+2 blocks)   23397777 18:15:18 (+13 s)   18:14:30: 8 s / 35 s / 48 s
+0x63b49a57…  23397826 18:21:33   23397828 18:21:49 (+2 blocks)   23397832 18:22:53 (+64 s)   18:21:27: 7 s / 22 s / 86 s
+0x4db24916…  23397903 18:32:35   23397905 18:32:46 (+2 blocks)   23397909 18:33:55 (+69 s)   18:32:29: 7 s / 17 s / 86 s
+0x00340022…  23397919 18:35:27   23397921 18:35:58 (+2 blocks)   23397925 18:36:26 (+28 s)   18:35:12: 15 s / 46 s / 74 s
+0x7598bafb…  23398037 18:50:42   23398039 18:50:49 (+2 blocks)   23398043 18:51:32 (+43 s)   18:50:39: 3 s / 10 s / 54 s
+0x41d66f5e…  23398051 18:53:10   23398053 18:53:33 (+2 blocks)   23398057 18:54:18 (+45 s)   18:53:10: 0 s / 23 s / 68 s
+0xbde5d357…  23398098 18:59:58   23398100 19:00:17 (+2 blocks)   23398104 19:00:52 (+35 s)   18:59:51: 7 s / 26 s / 62 s
+0xda7a212d…  23398149 19:05:00   23398151 19:05:05 (+2 blocks)   23398155 19:06:00 (+55 s)   19:05:00: 0 s / 5 s / 60 s

@@ -17,34 +17,87 @@ wall-clock, from the click to the result shown on screen, unless stated otherwis
 | Browser wallet, first visit: Create → node up → connected to Araknet's node | **9.0 s**, **12.2 s** (before the speed-up: 11.4 s, 10.7 s) | `timings/wallet-connect.jsonl` |
 | Browser wallet, return visit, no channel: reload → connected | **7.2 s**, **6.5 s** (before: 8.3 s, 8.3 s) | `timings/wallet-connect.jsonl` |
 | Browser wallet, return visit with a channel open: navigate → connected and ready to buy | **9.6 s** | `timings/wallet-hold-10min.txt` |
-| Open a channel, once per wallet: click → ready | **89 s**, **105 s** | `timings/wallet-open-trace.txt`, `timings/wallet-open-buy-sendback.txt` |
-| Close a channel: click → page back to "Ready to open a channel" | **15 s**, **41 s** | `timings/wallet-open-trace.txt`, `timings/wallet-hold-10min.txt` |
+| Open a channel, once per wallet: click → ready on the page | **73.0 s**, **78.3 s**, **79.7 s**, **85.7 s** in the four runs after all the changes below; 72–117 s over all ten traced runs (before: 83 s, 89 s, 105 s) | `timings/wallet-open-runs.txt` |
+| …of which: click → funding transaction signed by both sides and sent to CKB | **10.6–13.5 s** (before: 18.7–26.4 s) | `timings/wallet-open-runs.txt`, `timings/ckb-rpc-calls.txt` |
+| …of which: sent → CKB 4 blocks past the block it is in (the rest is chain time) | **48–86 s**, median 65 s (8 runs) | `timings/wallet-open-chain.txt` |
+| …and: the node knows the channel is ready → the page shows it | **0.2–1.9 s** (before: 1.2–3.6 s) | `timings/wallet-open-runs.txt` |
+| Close a channel: click → page back to "Ready to open a channel" | **13–66 s**, median 29 s, over the nine closes after runs 2–10 (earlier: 15 s, 41 s) | `timings/wallet-open-runs.txt`, `timings/wallet-open-trace.txt`, `timings/wallet-hold-10min.txt` |
 | A channel held open 10 minutes | 20 checks, **0** disconnects, **0** Reconnect prompts | `timings/wallet-hold-10min.txt` |
 | A link or PDF in the side panel (reader API call) | **0.7–4.3 s** | `timings/reader-live.txt` |
 
 The step a consumer repeats, paying for an answer, takes milliseconds. Opening a channel happens
-once per wallet and is bounded by CKB block times and Fiber's confirmation wait (below). After
-that the channel is reused, and a return visit only reconnects.
+once per wallet. Most of it is seven CKB blocks: CKB's propose-then-commit and Fiber's fixed wait
+of 4 confirmations (below). The page ticks off each checkpoint as it happens. After that the
+channel is reused, and a return visit only reconnects.
 
 ## Where the channel-opening time goes
 
-Two openings on the hosted site, lined up against CKB testnet block timestamps
-(`timings/ckb-block-times.txt`) and the nodes' own logs. Click times are derived from the ready
-time minus the measured duration, so they are within about 2 s.
+Ten openings from the browser wallet on the hosted site between 17:24 and 19:05 UTC. Each was
+traced four ways: from the page, from the page node's own log, from the CKB RPC cache's call list,
+and against CKB block timestamps. The records are `timings/wallet-open-runs.txt`,
+`timings/ckb-rpc-calls.txt` and `timings/wallet-open-chain.txt`. An opening has two parts:
 
-| Stage | Channel `0xe68d8027…26bc` (17:02 UTC) | Channel `0x7cdc5204…a588` (15:58 UTC) |
-|---|---|---|
-| The two nodes agree on the channel, then build and sign the funding transaction | ~26 s (fiber-js logs the transaction going to the pool at +26.4 s) | not logged |
-| CKB puts it in a block (proposed, then committed two blocks later) | ~28 s: committed at +54 s in block 23397287 | committed at +49 s in block 23396792 |
-| Fiber waits for more blocks before calling the channel ready | ~32 s (6 blocks) | ~56 s (5 blocks, slower blocks) |
-| **Click → ready** | **89 s** (86.5 s in the page's node) | **105 s** |
+1. **Building and signing the funding transaction.** Both nodes add their inputs (Araknet adds its
+   100 CKB reserve), then both sign. This takes about 60 chain calls, made one after another.
+2. **CKB and Fiber's wait.** CKB proposes the transaction in the next block and commits it 2
+   blocks later, the fastest CKB allows. Fiber calls the channel ready once the chain is 4 blocks
+   past that block (`CKB_TX_TRACING_CONFIRMATIONS`, fixed in fnn 0.10.1). That is seven blocks.
+   Testnet averaged 7.9 s per block, with wide swings. Every one of the ten transactions was
+   proposed in the next block and committed 2 blocks later.
 
-- **The first stage** is Fiber's own process: both nodes add their inputs (Araknet adds its
-  100 CKB reserve), then they exchange signatures, with calls to the public CKB RPC in between.
-  Some of it may be tunable. This has not been measured yet.
-- **The second and third stages** are CKB block production and Fiber's fixed confirmation
-  wait. No fnn 0.10.1 setting changes them. Its only chain-timing option,
-  `--ckb-tx-tracing-polling-interval-ms` (default 4000), sets how often a node checks the chain.
+| Runs (UTC) | What had changed | Click → funding tx signed and sent | Sent → 4 blocks past its block | Node ready → page shows it | Click → ready on the page |
+|---|---|---|---|---|---|
+| 1 (17:24) | nothing yet | 24.4 s | (send not logged; committed → +4 blocks: 36 s) | — | 82.9 s (in Araknet's node) |
+| 2–4 (18:07–18:21) | the genesis block from memory; chain checked every 1 s | 26.4, 18.7, 19.9 s | run 3: 48 s, run 4: 86 s | 3.6, 1.2, 3.0 s | 74.3, 72.3, 117.5 s |
+| 5–6 (18:32–18:35) | also fixed chain facts and the tip from memory; a faster public node | 11.2, 12.0 s | 86, 74 s | 2.9, 3.4 s | 106.3, 94.0 s |
+| 7–10 (18:50–19:05) | also the page checks every second while a channel opens | 11.0, 10.6, 12.5, 13.5 s | 54, 68, 62, 60 s | 1.9, 0.2, 1.1, 0.3 s | 73.0, 85.7, 79.7, 78.3 s |
+
+- **What changed in the first part.** The paymaster and the browser read the chain through
+  `infra/ckb-rpc-cache` on the server. Fiber downloads the 2.3 MB genesis block for every funding
+  transaction (`funding_tx.rs`): 2–8 s from the server before. The cache answers it from memory,
+  along with other facts that never change (consensus, epochs, transactions 24+ blocks deep) and
+  the chain tip, which it refreshes every second. Everything else goes to `testnet.ckb.dev`, about
+  0.19 s per call from the server, against 0.28 s for `testnet.ckbapp.dev`, Fiber's default.
+  Araknet's half of the build went from 6.7–12.1 s to about 2 s, and the whole first part from
+  18.7–26.4 s to 10.6–13.5 s.
+- **What is left of the first part (run 10, `ckb-rpc-calls.txt`).**
+  - About 2 s for the browser to download and read the genesis block from the site.
+  - About 0.2 s for every browser call to reach Stockholm and come back, even when the answer
+    comes from memory.
+  - About a dozen checks, on both sides, that each input is still unspent (`get_live_cell`).
+    Those are not answered from memory: a stale "unspent" would put a spent coin into a funding
+    transaction.
+- **The second part did not change.** It is block production plus Fiber's fixed wait. Runs 4–6
+  hit slow blocks: 64–69 s for the last 4 blocks in runs 4 and 5. Blocks reach the public nodes
+  1–10 s after their timestamps (`timings/block-arrival.txt`). The cache adds about 0.6 s on
+  average, since it refreshes the tip every second. Fiber counts confirmations as
+  `tip.saturating_sub(block) >= 4` (`ckb/tx_tracing_actor.rs`), so an older tip can only delay a
+  confirmation, never count one early.
+- **Shortening it further would mean changing what "open" means.** Options:
+  - Credit answers as soon as the funding transaction is signed. That is a product decision.
+  - Wait for fewer confirmations. That needs a modified Fiber.
+  - Run our own CKB node beside the paymaster. Calls would take about 1 ms, but syncing testnet
+    (23.4 million blocks) is not possible before the deadline.
+
+### The opening, as the person sees it
+
+Since commit `3a76a9f` the opening panel ticks off six checkpoints, each with the time it
+happened:
+- channel agreed with Araknet's node;
+- funding transaction signed by both sides;
+- received by CKB testnet, with a link to the transaction;
+- in CKB block #N;
+- confirmations, 1 of 4 to 4 of 4;
+- open for payments.
+
+The first two come from the node's channel state, the rest from CKB itself (`/ckb-rpc`, every
+2 s). Underneath, the chain's latest block and its age keep moving. After a minute with no new
+block, the panel says testnet is slow and that the channel carries on when the next block comes.
+Run 10, the first with checkpoints, ticked them at 8.7 s, 13.7 s, 16.4 s, 23.6 s, 77.6 s and
+78.3 s. Its "agreed" tick came late, because Fiber keeps the channel in `NegotiatingFunding`
+while the browser builds its half. Commit `d68e531` ticks it when Araknet's node accepts.
+
+![The opening panel while CKB confirms the funding transaction](timings/opening-checkpoints-confirming.png)
 
 ## Browser wallet: connecting, before and after the speed-up
 

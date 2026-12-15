@@ -1,0 +1,155 @@
+# Chain calls of one channel opening, from the CKB RPC cache's call list (GET /recent on the server):
+# python3 scripts/timing/rpc-calls.py <list> [--list]. From the browser's genesis-block call to its send_transaction.
+# 'at the server' = the cache's time for the call; a browser call also has its trip to Stockholm (~0.2 s).
+# Run 4: cache v1 (genesis block only, every call to testnet.ckbapp.dev). Runs 5-10: cache v2.
+
+## run 4
+opening: browser's genesis call at 2026-12-15T18:21:06.602Z, send_transaction 19.5 s later
+  browser:  24 calls,   1 from memory,  23 to the public node (avg 280 ms at the server)
+  node   :  30 calls,   1 from memory,  29 to the public node (avg 290 ms at the server)
+
+## run 5
+opening: browser's genesis call at 2026-12-15T18:32:17.803Z, send_transaction 10.8 s later
+  browser:  27 calls,   9 from memory,  18 to the public node (avg 193 ms at the server)
+  node   :  32 calls,  11 from memory,  21 to the public node (avg 193 ms at the server)
+
+## run 6
+opening: browser's genesis call at 2026-12-15T18:35:00.094Z, send_transaction 11.8 s later
+  browser:  24 calls,  10 from memory,  14 to the public node (avg 206 ms at the server)
+  node   :  46 calls,  11 from memory,  35 to the public node (avg 189 ms at the server)
+
+## run 7
+opening: browser's genesis call at 2026-12-15T18:50:27.639Z, send_transaction 10.6 s later
+  browser:  32 calls,   9 from memory,  23 to the public node (avg 191 ms at the server)
+  node   :  31 calls,  10 from memory,  21 to the public node (avg 190 ms at the server)
+
+## run 8
+opening: browser's genesis call at 2026-12-15T18:52:59.106Z, send_transaction 10.4 s later
+  browser:  23 calls,  10 from memory,  13 to the public node (avg 188 ms at the server)
+  node   :  43 calls,  11 from memory,  32 to the public node (avg 189 ms at the server)
+
+## run 9
+opening: browser's genesis call at 2026-12-15T18:59:38.854Z, send_transaction 11.7 s later
+  browser:  24 calls,   8 from memory,  16 to the public node (avg 197 ms at the server)
+  node   :  32 calls,  10 from memory,  22 to the public node (avg 195 ms at the server)
+
+## run 10
+opening: browser's genesis call at 2026-12-15T19:04:47.097Z, send_transaction 12.6 s later
+  browser:  25 calls,   8 from memory,  17 to the public node (avg 192 ms at the server)
+  node   :  33 calls,  11 from memory,  22 to the public node (avg 208 ms at the server)
+
+## run 4, every call (before)
+  0.00  browser     0 ms  get_block_by_number                      347e1340  memory
+  2.64  browser   278 ms  get_tip_block_number                     74234e98
+  3.14  browser   280 ms  get_consensus                            74234e98
+  3.60  browser   276 ms  get_tip_header                           74234e98
+  4.06  browser   279 ms  get_epoch_by_number                      a8dd1215
+  4.54  browser   276 ms  get_tip_block_number                     74234e98
+  4.99  browser   279 ms  get_tip_block_number                     74234e98
+  5.44  browser   277 ms  get_indexer_tip                          74234e98
+  5.89  browser   290 ms  get_cells                                57383e44
+  6.61  browser   279 ms  get_live_cell                            57e61da6
+  6.61  browser   300 ms  get_live_cell                            790c800f
+  7.11  browser   281 ms  get_live_cell                            19cc61d9
+  7.60  browser   277 ms  get_live_cell                            a28d56a9
+  8.09  node      281 ms  get_live_cell                            19cc61d9
+  8.37  node      277 ms  get_live_cell                            a28d56a9
+  8.65  node        0 ms  get_block_by_number                      347e1340  memory
+  8.99  node      282 ms  get_live_cell                            19cc61d9
+  9.27  node      281 ms  get_live_cell                            a28d56a9
+  9.55  node      276 ms  get_consensus                            74234e98
+  9.83  node      279 ms  get_tip_header                           74234e98
+ 10.11  node      286 ms  get_epoch_by_number                      a8dd1215
+ 10.96  node      279 ms  get_indexer_tip                          74234e98
+ 11.24  node      279 ms  get_cells                                5d3fac94
+ 11.52  node      283 ms  get_live_cell                            3c294c1e
+ 11.81  node      276 ms  get_live_cell                            0672170f
+ 12.08  node      280 ms  get_consensus                            74234e98
+ 12.37  node      277 ms  get_tip_header                           74234e98
+ 12.64  node      281 ms  get_epoch_by_number                      a8dd1215
+ 13.50  node      277 ms  get_indexer_tip                          74234e98
+ 13.78  node      282 ms  get_cells                                5d3fac94
+ 14.07  node      277 ms  get_live_cell                            4fc297d7
+ 14.34  node      280 ms  get_live_cell                            fd2b82e6
+ 14.80  browser   278 ms  get_live_cell                            0672170f
+ 15.25  browser   279 ms  get_live_cell                            fd2b82e6
+ 15.74  node      276 ms  get_live_cell                            19cc61d9
+ 16.02  node      279 ms  get_live_cell                            a28d56a9
+ 16.30  node      276 ms  get_live_cell                            0672170f
+ 16.58  node      280 ms  get_live_cell                            fd2b82e6
+ 17.04  browser   279 ms  get_live_cell                            19cc61d9
+ 17.14  node      281 ms  get_transaction                          badb73cd
+ 17.50  browser   276 ms  get_live_cell                            a28d56a9
+ 17.97  browser   296 ms  get_live_cell                            0672170f
+ 18.12  node      279 ms  get_transaction                          badb73cd
+ 18.43  browser   285 ms  get_live_cell                            fd2b82e6
+ 18.90  browser   272 ms  get_tip_block_number                     74234e98
+ 18.90  browser   285 ms  get_transaction                          62f81df0
+ 19.11  node      275 ms  get_transaction                          badb73cd
+ 19.19  node      282 ms  get_transaction                          badb73cd
+ 18.91  node      592 ms  get_transaction                          62f81df0
+ 19.44  browser   268 ms  get_transaction                          badb73cd
+ 19.44  browser   276 ms  get_tip_block_number                     74234e98
+ 19.46  browser   276 ms  send_transaction                         f8de5f68
+ 19.48  node      271 ms  get_live_cell                            450cfeda
+ 19.50  node      295 ms  send_transaction                         f8de5f68
+
+## run 10, every call (after)
+  0.00  browser     0 ms  get_block_by_number                      347e1340  memory
+  2.64  browser     0 ms  get_tip_block_number                     74234e98  memory
+  2.85  browser   177 ms  get_consensus                            74234e98
+  3.57  browser     0 ms  get_tip_header                           74234e98  memory
+  3.73  browser   174 ms  get_epoch_by_number                      a8dd1215
+  4.06  browser     1 ms  get_tip_block_number                     74234e98  memory
+  4.26  browser     0 ms  get_tip_block_number                     74234e98  memory
+  4.44  browser     0 ms  get_indexer_tip                          74234e98  memory
+  4.66  browser   199 ms  get_cells                                57383e44
+  5.08  browser   175 ms  get_live_cell                            58db7e7b
+  5.08  browser   198 ms  get_live_cell                            92cdf416
+  5.58  browser   197 ms  get_live_cell                            609fae07
+  5.98  browser   183 ms  get_live_cell                            4bf92d8d
+  6.38  node      186 ms  get_live_cell                            609fae07
+  6.56  node      188 ms  get_live_cell                            4bf92d8d
+  6.76  node        1 ms  get_block_by_number                      347e1340  memory
+  6.79  node      185 ms  get_live_cell                            609fae07
+  6.98  node      184 ms  get_live_cell                            4bf92d8d
+  7.16  node        0 ms  get_consensus                            74234e98  memory
+  7.16  node        0 ms  get_tip_header                           74234e98  memory
+  7.17  node        0 ms  get_epoch_by_number                      a8dd1215  memory
+  7.17  node        0 ms  get_indexer_tip                          74234e98  memory
+  7.17  node      185 ms  get_cells                                5d3fac94
+  7.36  node      185 ms  get_live_cell                            04887547
+  7.55  node      205 ms  get_live_cell                            aa7d6e7a
+  7.75  node        0 ms  get_consensus                            74234e98  memory
+  7.75  node        0 ms  get_tip_header                           74234e98  memory
+  7.75  node        0 ms  get_epoch_by_number                      a8dd1215  memory
+  7.75  node        0 ms  get_indexer_tip                          74234e98  memory
+  7.75  node      190 ms  get_cells                                5d3fac94
+  7.95  node      598 ms  get_live_cell                            adbf0ccf
+  8.55  node      213 ms  get_live_cell                            1aa5c1f5
+  8.98  browser   186 ms  get_live_cell                            aa7d6e7a
+  9.32  browser   193 ms  get_live_cell                            1aa5c1f5
+  9.72  node      187 ms  get_live_cell                            609fae07
+  9.91  node      186 ms  get_live_cell                            4bf92d8d
+ 10.09  node      187 ms  get_live_cell                            aa7d6e7a
+ 10.28  node      187 ms  get_live_cell                            1aa5c1f5
+ 10.47  node      187 ms  get_transaction                          f565004c
+ 10.67  browser   204 ms  get_live_cell                            609fae07
+ 11.06  browser   199 ms  get_live_cell                            4bf92d8d
+ 11.34  node      215 ms  get_transaction                          f565004c
+ 11.43  browser   182 ms  get_live_cell                            aa7d6e7a
+ 11.80  browser   190 ms  get_live_cell                            1aa5c1f5
+ 12.18  browser     0 ms  get_tip_block_number                     74234e98  memory
+ 12.18  browser     0 ms  get_tip_header                           4f53cda1  memory
+ 12.18  browser   192 ms  get_transaction                          65fe794a
+ 12.19  node      180 ms  get_transaction                          65fe794a  memory
+ 12.19  node      188 ms  get_transaction                          f565004c
+ 12.34  node       33 ms  get_transaction                          f565004c  memory
+ 12.18  browser   212 ms  get_transaction                          5ea67933
+ 12.38  node      179 ms  get_live_cell                            ac1647ed
+ 12.38  node      182 ms  get_live_cell                            ac1647ed
+ 12.37  node      198 ms  send_transaction                         31a2d46b
+ 12.38  browser   211 ms  get_transaction                          f565004c
+ 12.56  node      177 ms  get_live_cell                            882a5883
+ 12.56  node      193 ms  get_live_cell                            882a5883
+ 12.58  browser   190 ms  send_transaction                         31a2d46b

@@ -7,21 +7,25 @@ for (CKB_TX_TRACING_CONFIRMATIONS), with their timestamps.
 
 --sends: CKB RPC cache call lists (GET /recent on the server); the last send_transaction before
 each proposal is taken as the moment the transaction was sent. Uses curl (the public node refuses
-Python's default client) against https://testnet.ckb.dev/.
+Python's default client) against testnet.ckb.dev, then testnet.ckbapp.dev.
 """
 import json, subprocess, sys
 from datetime import datetime, timezone
 
-RPC = "https://testnet.ckb.dev/"
+RPCS = ["https://testnet.ckb.dev/", "https://testnet.ckbapp.dev/"]
 CONFIRMATIONS = 4
 
 
 def rpc(method, params):
-    out = subprocess.run(
-        ["curl", "-s", "-m", "20", "-H", "content-type: application/json", "-d",
-         json.dumps({"id": 1, "jsonrpc": "2.0", "method": method, "params": params}), RPC],
-        capture_output=True, text=True).stdout
-    return json.loads(out)["result"]
+    body = json.dumps({"id": 1, "jsonrpc": "2.0", "method": method, "params": params})
+    for url in RPCS:  # the next public node if one is slow or answers nothing
+        out = subprocess.run(["curl", "-s", "-m", "10", "-H", "content-type: application/json", "-d", body, url],
+                             capture_output=True, text=True).stdout
+        try:
+            return json.loads(out)["result"]
+        except (ValueError, KeyError):
+            continue
+    raise SystemExit(f"no CKB node answered {method}")
 
 
 args = sys.argv[1:]

@@ -1,0 +1,20 @@
+# Seconds from a block's timestamp until each CKB RPC answered get_tip_header with it, polled every 0.2 s from the server
+# (scripts/timing/block-arrival.py, an inline version of it), 2026-12-15 ~18:40 UTC. Block timestamps are set by miners.
+
+block      testnet.ckb.dev  testnet.ckbapp.dev  cache (127.0.0.1:8124)
+23397982              3.0                 3.1                     3.8
+23397983              2.9                 3.1                     3.7
+23397984              1.1                 1.2                     1.5
+23397985              3.5                 3.6                     4.4
+23397986              2.5                 2.8                     3.2
+23397987              2.6                 2.8                     3.4
+23397988              1.0                 1.1                     1.9
+23397989              1.3                 1.4                     1.4
+23397990              1.3                 1.8                     2.0
+23397991              1.8                 1.5                     1.8
+23397992             10.1                10.1                    11.1
+23397993              2.0                 1.9                     2.7
+23397994              6.5                 6.2                     7.2
+23397995              5.4                 5.2                     6.0
+23397996              2.5                 2.4                     3.2
+23397997              2.0                 2.0                     2.8

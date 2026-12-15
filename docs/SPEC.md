@@ -265,6 +265,21 @@ wallets check the chain every 1 s (`tx_tracing_polling_interval_ms`, default 400
 wait of 4 confirmations after the funding transaction commits (`CKB_TX_TRACING_CONFIRMATIONS`)
 is fixed in fnn 0.10.1.
 
+**The opening, as checkpoints.** While a channel opens, `/wallet` lists six checkpoints, each
+ticked with the time it was first seen:
+1. Agreed: the channel left `NegotiatingFunding`, or its flags show both inits sent.
+2. Signed by both sides: `AwaitingTxSignatures` with `OUR_TX_SIGNATURES_SENT` and
+   `THEIR_TX_SIGNATURES_SENT`, or later.
+3. Received by CKB: `get_transaction` status `pending`, `proposed` or `committed`.
+4. In block #N: committed.
+5. Confirmations n of 4: tip − N.
+6. Open for payments: `ChannelReady`.
+
+Steps 3–5 read CKB through `ckbRpcUrl` every 2 s and never move backwards. The funding
+transaction's hash is the first 32 bytes of `channel_outpoint`, read once both have signed.
+Under the list, the latest block and its age show; after 60 s without a block the text says
+testnet is slow. A checkpoint already done when the page loads shows no time.
+
 **Ask about this page (Amendment 2).** `/api/ask` with `pageUrl`: after the balance gate and
 before the model, the server reads the page through the same guarded reader (articles only;
 otherwise 422 refusal at no cost) and gives the model its plain text (capped at 12,000
