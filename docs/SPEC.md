@@ -247,16 +247,23 @@ receives cash-outs over that channel, so it is an outside channel in the books l
 page (wallet pop-ups need it) where a CKB wallet connected through CCC sends testnet CKB to the
 browser wallet's address.
 
-**Chain access for channel openings.** Fiber downloads the genesis block (2.3 MB) every time it
-builds a funding transaction (`funding_tx.rs`, `get_block_by_number(0)`): measured at 2–8 s from
-the server and about 2.7 s from a browser, on both sides of every opening. `infra/ckb-rpc-cache`
-(systemd `araknet-ckb-rpc`, 127.0.0.1:8124) answers that call from memory and forwards every
-other JSON-RPC call unchanged to the public node over kept-open connections. The three nodes'
-`ckb.rpc_url` points at it on the server; browsers reach it at `https://<site>/ckb-rpc` (Caddy,
-compressed), which `/api/wallet/node` reports as `ckbRpcUrl` (`PUBLIC_CKB_RPC_URL`; the wallet
-accepts only an https address on its own site). Nodes and wallets check the chain every 1 s
-(`tx_tracing_polling_interval_ms`, default 4000). Fiber's own wait of 4 confirmations after the
-funding transaction commits (`CKB_TX_TRACING_CONFIRMATIONS`) is fixed in fnn 0.10.1.
+**Chain access for channel openings.** An opening is a chain of about 60 CKB JSON-RPC calls made
+one after another (both sides balance the funding transaction, then sign it); each takes 0.2-0.3 s
+from the server to a public node. Fiber also downloads the genesis block (2.3 MB) every time it
+builds a funding transaction (`funding_tx.rs`, `get_block_by_number(0)`): 2-8 s from the server,
+about 2.7 s from a browser. `infra/ckb-rpc-cache` (systemd `araknet-ckb-rpc`, 127.0.0.1:8124)
+answers from memory what never changes (the genesis block, consensus parameters, epochs once they
+exist, transactions committed 24+ blocks deep) and the chain tip, which it refreshes itself every
+second (Fiber counts confirmations as `tip.saturating_sub(block) >= n`, so a tip up to a second
+old can only delay a confirmation, never advance it). Everything else goes to the first of
+`testnet.ckb.dev` (about 0.20 s from the server) and `testnet.ckbapp.dev` (0.28 s, Fiber's default)
+that answers, over kept-open connections; a failed `send_transaction` is not repeated elsewhere.
+The three nodes' `ckb.rpc_url` points at it on the server; browsers reach it at
+`https://<site>/ckb-rpc` (Caddy, compressed), which `/api/wallet/node` reports as `ckbRpcUrl`
+(`PUBLIC_CKB_RPC_URL`; the wallet accepts only an https address on its own site). Nodes and
+wallets check the chain every 1 s (`tx_tracing_polling_interval_ms`, default 4000). Fiber's own
+wait of 4 confirmations after the funding transaction commits (`CKB_TX_TRACING_CONFIRMATIONS`)
+is fixed in fnn 0.10.1.
 
 **Ask about this page (Amendment 2).** `/api/ask` with `pageUrl`: after the balance gate and
 before the model, the server reads the page through the same guarded reader (articles only;
