@@ -203,7 +203,9 @@ export function OpeningPanel({ channel, ckbRpcUrl }: { channel: Channel; ckbRpcU
     p.block !== null && p.tip !== null ? Math.min(FIBER_CONFIRMATIONS, Math.max(0, p.tip - p.block)) : ready ? FIBER_CONFIRMATIONS : 0;
   const confirmed = ready || (inBlock && confs >= FIBER_CONFIRMATIONS);
   const done = [true, ourHalf, signed, seen, inBlock, confirmed, ready];
-  const at = useFirstSeen(channel.channel_id, done);
+  const seenAt = useFirstSeen(channel.channel_id, done);
+  // the request was sent when the channel was created, which the node records
+  const at = seenAt.map((t, i) => (i === 0 ? created : t));
   const current = done.indexOf(false);
   const state = (i: number): StepState => (done[i] ? "done" : i === current ? "now" : "todo");
 
