@@ -1,7 +1,7 @@
 # Chain calls of one channel opening, from the CKB RPC cache's call list (GET /recent on the server):
 # python3 scripts/timing/rpc-calls.py <list> [--list]. From the browser's genesis-block call to its send_transaction.
 # 'at the server' = the cache's time for the call; a browser call also has its trip to Stockholm (~0.2 s).
-# Run 4: cache v1 (genesis block only, every call to testnet.ckbapp.dev). Runs 5-10: cache v2.
+# Run 4: cache v1 (genesis block only, every call to testnet.ckbapp.dev). Runs 5-13: cache v2.
 
 ## run 4
 opening: browser's genesis call at 2026-12-15T18:21:06.602Z, send_transaction 19.5 s later
@@ -37,6 +37,21 @@ opening: browser's genesis call at 2026-12-15T18:59:38.854Z, send_transaction 11
 opening: browser's genesis call at 2026-12-15T19:04:47.097Z, send_transaction 12.6 s later
   browser:  25 calls,   8 from memory,  17 to the public node (avg 192 ms at the server)
   node   :  33 calls,  11 from memory,  22 to the public node (avg 208 ms at the server)
+
+## run 11
+opening: browser's genesis call at 2026-12-15T19:15:51.794Z, send_transaction 12.8 s later
+  browser:  27 calls,  10 from memory,  17 to the public node (avg 185 ms at the server)
+  node   :  32 calls,  12 from memory,  20 to the public node (avg 210 ms at the server)
+
+## run 12
+opening: browser's genesis call at 2026-12-15T19:34:40.837Z, send_transaction 10.9 s later
+  browser:  29 calls,  11 from memory,  18 to the public node (avg 198 ms at the server)
+  node   :  31 calls,  11 from memory,  20 to the public node (avg 213 ms at the server)
+
+## run 13
+opening: browser's genesis call at 2026-12-15T19:40:34.305Z, send_transaction 9.8 s later
+  browser:  26 calls,   9 from memory,  17 to the public node (avg 203 ms at the server)
+  node   :  31 calls,  10 from memory,  21 to the public node (avg 204 ms at the server)
 
 ## run 4, every call (before)
   0.00  browser     0 ms  get_block_by_number                      347e1340  memory

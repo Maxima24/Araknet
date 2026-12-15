@@ -267,8 +267,8 @@ node, so they come with the hosted deployment.
   sent went from 19–26 s to about 11 s. The other 7 CKB blocks did not change: CKB proposes the
   transaction, commits it 2 blocks later, and Fiber waits 4 confirmations. The wallet page used
   to say "Signing" during that whole wait. It now ticks off checkpoints with proof from the
-  chain: the transaction, its block, each confirmation, and CKB's latest block. Ten traced
-  openings are in `evidence/timings.md`.
+  chain: the transaction, its block, each confirmation, and CKB's latest block. Thirteen
+  traced openings are in `evidence/timings.md`.
 
 ## Results
 

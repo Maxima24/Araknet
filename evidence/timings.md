@@ -17,11 +17,11 @@ wall-clock, from the click to the result shown on screen, unless stated otherwis
 | Browser wallet, first visit: Create → node up → connected to Araknet's node | **9.0 s**, **12.2 s** (before the speed-up: 11.4 s, 10.7 s) | `timings/wallet-connect.jsonl` |
 | Browser wallet, return visit, no channel: reload → connected | **7.2 s**, **6.5 s** (before: 8.3 s, 8.3 s) | `timings/wallet-connect.jsonl` |
 | Browser wallet, return visit with a channel open: navigate → connected and ready to buy | **9.6 s** | `timings/wallet-hold-10min.txt` |
-| Open a channel, once per wallet: click → ready on the page | **73.0 s**, **78.3 s**, **79.7 s**, **85.7 s** in the four runs after all the changes below; 72–117 s over all ten traced runs (before: 83 s, 89 s, 105 s) | `timings/wallet-open-runs.txt` |
-| …of which: click → funding transaction signed by both sides and sent to CKB | **10.6–13.5 s** (before: 18.7–26.4 s) | `timings/wallet-open-runs.txt`, `timings/ckb-rpc-calls.txt` |
-| …of which: sent → CKB 4 blocks past the block it is in (the rest is chain time) | **48–86 s**, median 65 s (8 runs) | `timings/wallet-open-chain.txt` |
+| Open a channel, once per wallet: click → ready on the page | **61.7–85.7 s**, median 78.3 s, in the seven runs after all the changes below; 62–117 s over all thirteen traced runs (before: 83 s, 89 s, 105 s) | `timings/wallet-open-runs.txt` |
+| …of which: click → funding transaction signed by both sides and sent to CKB | **10.1–13.5 s** (before: 18.7–26.4 s) | `timings/wallet-open-runs.txt`, `timings/ckb-rpc-calls.txt` |
+| …of which: sent → CKB 4 blocks past the block it is in (the rest is chain time) | **38–86 s**, median 62 s (11 runs) | `timings/wallet-open-chain.txt` |
 | …and: the node knows the channel is ready → the page shows it | **0.2–1.9 s** (before: 1.2–3.6 s) | `timings/wallet-open-runs.txt` |
-| Close a channel: click → page back to "Ready to open a channel" | **13–66 s**, median 29 s, over the nine closes after runs 2–10 (earlier: 15 s, 41 s) | `timings/wallet-open-runs.txt`, `timings/wallet-open-trace.txt`, `timings/wallet-hold-10min.txt` |
+| Close a channel: click → page back to "Ready to open a channel" | **13–66 s**, median 28 s, over the twelve closes after runs 2–13 (earlier: 15 s, 41 s) | `timings/wallet-open-runs.txt`, `timings/wallet-open-trace.txt`, `timings/wallet-hold-10min.txt` |
 | A channel held open 10 minutes | 20 checks, **0** disconnects, **0** Reconnect prompts | `timings/wallet-hold-10min.txt` |
 | A link or PDF in the side panel (reader API call) | **0.7–4.3 s** | `timings/reader-live.txt` |
 
@@ -32,18 +32,19 @@ channel is reused, and a return visit only reconnects.
 
 ## Where the channel-opening time goes
 
-Ten openings from the browser wallet on the hosted site between 17:24 and 19:05 UTC. Each was
+Thirteen openings from the browser wallet on the hosted site between 17:24 and 19:41 UTC. Each was
 traced four ways: from the page, from the page node's own log, from the CKB RPC cache's call list,
 and against CKB block timestamps. The records are `timings/wallet-open-runs.txt`,
-`timings/ckb-rpc-calls.txt` and `timings/wallet-open-chain.txt`. An opening has two parts:
+`timings/ckb-rpc-calls.txt` and `timings/wallet-open-chain.txt`, and run 13's whole fiber-js log
+is `timings/wallet-open-run13-fiber-js.log`. An opening has two parts:
 
 1. **Building and signing the funding transaction.** Both nodes add their inputs (Araknet adds its
    100 CKB reserve), then both sign. This takes about 60 chain calls, made one after another.
 2. **CKB and Fiber's wait.** CKB proposes the transaction in the next block and commits it 2
    blocks later, the fastest CKB allows. Fiber calls the channel ready once the chain is 4 blocks
    past that block (`CKB_TX_TRACING_CONFIRMATIONS`, fixed in fnn 0.10.1). That is seven blocks.
-   Testnet averaged 7.9 s per block, with wide swings. Every one of the ten transactions was
-   proposed in the next block and committed 2 blocks later.
+   Testnet averaged 7.9 s per block, with wide swings. Every one of the thirteen transactions
+   was proposed in the next block and committed 2 blocks later.
 
 | Runs (UTC) | What had changed | Click → funding tx signed and sent | Sent → 4 blocks past its block | Node ready → page shows it | Click → ready on the page |
 |---|---|---|---|---|---|
@@ -51,6 +52,7 @@ and against CKB block timestamps. The records are `timings/wallet-open-runs.txt`
 | 2–4 (18:07–18:21) | the genesis block from memory; chain checked every 1 s | 26.4, 18.7, 19.9 s | run 3: 48 s, run 4: 86 s | 3.6, 1.2, 3.0 s | 74.3, 72.3, 117.5 s |
 | 5–6 (18:32–18:35) | also fixed chain facts and the tip from memory; a faster public node | 11.2, 12.0 s | 86, 74 s | 2.9, 3.4 s | 106.3, 94.0 s |
 | 7–10 (18:50–19:05) | also the page checks every second while a channel opens | 11.0, 10.6, 12.5, 13.5 s | 54, 68, 62, 60 s | 1.9, 0.2, 1.1, 0.3 s | 73.0, 85.7, 79.7, 78.3 s |
+| 11–13 (19:15–19:41) | as 7–10, with the checkpoint panel | 12.6, 11.0, 10.1 s | 38, 62, 61 s | 0.6, 1.1, 0.8 s | 61.7, 81.9, 76.5 s |
 
 - **What changed in the first part.** The paymaster and the browser read the chain through
   `infra/ckb-rpc-cache` on the server. Fiber downloads the 2.3 MB genesis block for every funding
@@ -59,8 +61,8 @@ and against CKB block timestamps. The records are `timings/wallet-open-runs.txt`
   the chain tip, which it refreshes every second. Everything else goes to `testnet.ckb.dev`, about
   0.19 s per call from the server, against 0.28 s for `testnet.ckbapp.dev`, Fiber's default.
   Araknet's half of the build went from 6.7–12.1 s to about 2 s, and the whole first part from
-  18.7–26.4 s to 10.6–13.5 s.
-- **What is left of the first part (run 10, `ckb-rpc-calls.txt`).**
+  18.7–26.4 s to 10.1–13.5 s.
+- **What is left of the first part (runs 5–13, `ckb-rpc-calls.txt`).**
   - About 2 s for the browser to download and read the genesis block from the site.
   - About 0.2 s for every browser call to reach Stockholm and come back, even when the answer
     comes from memory.
@@ -81,21 +83,26 @@ and against CKB block timestamps. The records are `timings/wallet-open-runs.txt`
 
 ### The opening, as the person sees it
 
-Since commit `3a76a9f` the opening panel ticks off six checkpoints, each with the time it
-happened:
-- channel agreed with Araknet's node;
-- funding transaction signed by both sides;
-- received by CKB testnet, with a link to the transaction;
-- in CKB block #N;
-- confirmations, 1 of 4 to 4 of 4;
-- open for payments.
+The opening panel ticks off seven checkpoints, each with the time it happened:
+1. request sent to Araknet's node;
+2. your CKB added to the funding transaction;
+3. Araknet's reserve added, signed by both sides;
+4. received by CKB testnet, with a link to the transaction;
+5. in CKB block #N;
+6. confirmations, 1 of 4 to 4 of 4;
+7. open for payments.
 
-The first two come from the node's channel state, the rest from CKB itself (`/ckb-rpc`, every
+The first three come from the node's channel state, the rest from CKB itself (`/ckb-rpc`, every
 2 s). Underneath, the chain's latest block and its age keep moving. After a minute with no new
 block, the panel says testnet is slow and that the channel carries on when the next block comes.
-Run 10, the first with checkpoints, ticked them at 8.7 s, 13.7 s, 16.4 s, 23.6 s, 77.6 s and
-78.3 s. Its "agreed" tick came late, because Fiber keeps the channel in `NegotiatingFunding`
-while the browser builds its half. Commit `d68e531` ticks it when Araknet's node accepts.
+Run 13 ticked them at 0.3, 5.9, 10.2, 12.8 and 36.4 s, then confirmations at 43.6, 53.0 and
+57.9 s, and was ready at 76.5 s.
+
+The first version (runs 10–11) had "channel agreed" as its first step, and it ticked at 6.7–8.7 s
+instead of at Araknet's acceptance, about 0.2 s. Fiber saves a channel's state only after it has
+handled a message (`channel.rs`, the end of `handle`). Handling Araknet's acceptance includes
+building the browser's half of the funding transaction, so acceptance never shows on its own.
+The steps now match what Fiber reports.
 
 ![The opening panel while CKB confirms the funding transaction](timings/opening-checkpoints-confirming.png)
 
