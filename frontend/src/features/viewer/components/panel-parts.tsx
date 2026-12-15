@@ -101,13 +101,48 @@ export function ViewerError({
   url,
   what = "page",
   onRetry,
+  blocked = false,
+  onShowHere,
 }: {
   error: unknown;
   url: string;
   what?: "page" | "document";
   onRetry?: () => void;
+  /** the site refuses both our reader and being shown inside other apps */
+  blocked?: boolean;
+  /** the site turned our reader away; the person's own browser may still be shown it */
+  onShowHere?: () => void;
 }) {
   const status = errorStatus(error);
+  if (onShowHere)
+    return (
+      <div className="vw-error" role="alert">
+        <BrokenThread className="vw-error-glyph" />
+        <p className="vw-error-line">This site won&rsquo;t let Araknet read it.</p>
+        <p className="vw-error-sub">Open it in a new tab, or try showing the site here.</p>
+        <div className="vw-error-acts">
+          <a className="btn" href={url} target="_blank" rel="noopener noreferrer">
+            Open in a new tab <ArrowUpRight size={15} />
+          </a>
+          <button type="button" className="btn outline" onClick={onShowHere}>
+            Show the site here
+          </button>
+        </div>
+      </div>
+    );
+  if (blocked)
+    return (
+      <div className="vw-error" role="alert">
+        <BrokenThread className="vw-error-glyph" />
+        <p className="vw-error-line">This site doesn&rsquo;t let other apps show it.</p>
+        <p className="vw-error-sub">It opens in a new tab in one click.</p>
+        <div className="vw-error-acts">
+          <a className="btn" href={url} target="_blank" rel="noopener noreferrer">
+            Open in a new tab <ArrowUpRight size={15} />
+          </a>
+        </div>
+      </div>
+    );
   // no HTTP status at all means the request itself never made it
   const unreachable = errorClass(error) === "transport" || status === 502 || status === undefined;
   const busy = status === 429;

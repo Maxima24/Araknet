@@ -188,6 +188,14 @@ readable article (Mozilla Readability) and sanitized (DOMPurify: no scripts, sty
 forms, handlers, or non-http links); the frontend renders them only in a sandboxed
 `srcdoc` iframe. `framable` reports whether the site's own headers allow a live embed.
 Limits: 3 MB pages, 15 MB PDFs, 12 s, 5 redirects, 120 reads per minute.
+When the reader can't give an article, its error says what it learned so the person's own
+browser can still show the link: `contentType` (pictures, video and sound are read for their
+headers only, never their bytes, and the panel plays them from the site), `framable` from a
+real page, and `siteStatus` when the site turned the server away (a refusal page's headers
+prove only an explicit "never frame me", reported as `framable: false`). YouTube and Vimeo
+links play in those sites' embeddable players. A live page that hasn't loaded after 8 s is
+replaced by Reader on its own. `/wallet` is cross-origin isolated, which would block every
+other site's frame, so leaving it inside the app reloads the next page as an ordinary one.
 
 **Starter answers (Amendment 3).** `POST /api/welcome` credits 3 answers to a user with no
 prior payment or balance. The grant is a `topup` row at `(session = user, message 0)`, so the

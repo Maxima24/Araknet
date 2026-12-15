@@ -239,6 +239,27 @@ but a crypto user will be able to pay from their own Fiber wallet or cash out to
 reseller will run their own node and be paid per answer by keysend. All three need a public
 node, so they come with the hosted deployment.
 
+## Day 5 — Dec 15: outside nodes, a wallet in the browser, a panel that opens more
+
+- **An outside Fiber node** connected to the public paymaster, opened its own channel, paid
+  for answers, cashed out and earned reseller commission by keysend (`evidence/outside-node.md`).
+- **A Fiber wallet in the browser** (`/wallet`): fiber-js runs in the page, is funded from
+  JoyID, MetaMask, UniSat or OKX, opens a channel with Araknet, buys answers and is paid back,
+  then closes on chain (`evidence/browser-wallet.md`).
+- **No commands anywhere in the app.** Paying in CKB is a QR code, a copied invoice or the
+  browser wallet; terminal instructions moved to the README for node operators.
+- **Found by testing in Safari:** the wallet page could stop checking its own node, so a
+  channel looked stuck while it was opening. Every node call now has a time limit, the page
+  checks again when it comes back into view, and a Reconnect appears after a long gap. The
+  wallet also starts faster: its node dials Araknet first, fiber-js is fetched while the
+  person is still on the way to the page, and the page checks every second until connected.
+  Measured on two fresh browsers: connected about 8 s after Create, down from about 11 s.
+- **The side panel opens more links.** A live site that hasn't loaded in 8 s is replaced by
+  Reader on its own. Pictures, video and sound files play from the site; YouTube and Vimeo
+  links play in their own players. A page our server is turned away from can still be shown
+  from the site, in one click. After the wallet page, which is isolated so fiber-js can run,
+  the app reloads the next page so other sites' frames are not blocked.
+
 ## Results
 
 | What | Result | Evidence |

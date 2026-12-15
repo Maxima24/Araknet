@@ -109,6 +109,12 @@ function getOnce(u, limit) {
           res.resume();
           return resolve({ redirect: new URL(res.headers.location, u) });
         }
+        // pictures, video and sound are shown by the person's own browser, straight from the
+        // site: only the headers are needed here, never the bytes
+        if (/^(image|video|audio)\//i.test(String(res.headers["content-type"] ?? ""))) {
+          resolve({ status: res.statusCode, headers: res.headers, body: Buffer.alloc(0) });
+          return req.destroy();
+        }
         const enc = String(res.headers["content-encoding"] ?? "").toLowerCase();
         const body =
           enc === "gzip" ? res.pipe(zlib.createGunzip()) :
@@ -120,7 +126,11 @@ function getOnce(u, limit) {
           size += c.length;
           if (size > limit) {
             req.destroy();
-            reject(new ReaderRefusal("that page is too large to open here", 413));
+            reject(
+              Object.assign(new ReaderRefusal("that page is too large to open here", 413), {
+                details: { framable: framable(res.headers), contentType: contentType(res.headers) },
+              }),
+            );
           } else chunks.push(c);
         });
         body.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
@@ -143,7 +153,12 @@ async function fetchPublic(raw, limit) {
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const r = await getOnce(u, limit);
     if (!r.redirect) {
-      if (r.status >= 400) throw new ReaderUnreachable(`the site answered ${r.status}`);
+      if (r.status >= 400)
+        // a site that refuses our server may still open in the person's own browser. A refusal
+        // page's headers say nothing sure about the real page's, except an outright "never frame me"
+        throw Object.assign(new ReaderUnreachable(`the site answered ${r.status}`), {
+          details: { siteStatus: r.status, ...(framable(r.headers) ? {} : { framable: false }) },
+        });
       return { url: u, ...r };
     }
     u = checkUrl(r.redirect.href); // every hop is checked again
@@ -153,6 +168,8 @@ async function fetchPublic(raw, limit) {
 
 const isPdf = (res) => /application\/pdf/i.test(String(res.headers["content-type"] ?? "")) || res.body.subarray(0, 5).toString() === "%PDF-";
 const fileTitle = (u) => decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() ?? u.hostname);
+
+const contentType = (headers) => String(headers["content-type"] ?? "text/html").split(";")[0].trim().toLowerCase();
 
 // Whether the site lets other sites show it in a frame (X-Frame-Options / CSP frame-ancestors).
 export function framable(headers) {
@@ -241,11 +258,21 @@ export async function read(rawUrl) {
   const res = await fetchPublic(key, FILE_LIMIT);
   const url = res.url.href;
   if (isPdf(res)) return remember(key, { kind: "pdf", url, title: fileTitle(res.url), framable: framable(res.headers) });
-  if (!/html/i.test(String(res.headers["content-type"] ?? "text/html")))
-    throw new ReaderRefusal("this kind of file doesn't open here — open the original instead", 415);
-  if (res.body.length > PAGE_LIMIT) throw new ReaderRefusal("that page is too large to open here", 413);
+  const asIs = { framable: framable(res.headers), contentType: contentType(res.headers), url };
+  const type = asIs.contentType;
+  if (!/html/i.test(type))
+    throw Object.assign(new ReaderRefusal("this kind of file doesn't open here — open the original instead", 415), { details: asIs });
+  if (res.body.length > PAGE_LIMIT)
+    throw Object.assign(new ReaderRefusal("that page is too large to open here", 413), { details: asIs });
   const html = decode(res.body, res.headers["content-type"]);
-  return remember(key, { kind: "article", url, ...extractArticle(html, url), framable: framable(res.headers) });
+  let article;
+  try {
+    article = extractArticle(html, url);
+  } catch (e) {
+    if (e instanceof ReaderRefusal) e.details = asIs; // no article (a video page, an app): the site itself may still show
+    throw e;
+  }
+  return remember(key, { kind: "article", url, ...article, framable: asIs.framable });
 }
 
 // What the side panel receives: everything except the plain text, which stays on the server.

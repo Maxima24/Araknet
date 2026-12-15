@@ -10,16 +10,133 @@ import type { PageAsker } from "@/features/viewer/page-ask";
 import { AskRow } from "@/features/viewer/components/ask-row";
 import { OpenOriginal, PanelHead, ReaderSkeleton, ViewerError } from "@/features/viewer/components/panel-parts";
 import type { ReaderArticle } from "@/lib/data/types";
+import { ApiError } from "@/lib/data/araknet/client";
 import { hostOf, safeHttpUrl } from "@/lib/links";
 import { cn } from "@/utils/cn";
 
 const SLOW_LIVE_MS = 8000;
 
+/* Videos play in their own sites' embeddable players, which are made to be framed. */
+export function videoEmbed(url: string): { src: string; title: string } | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.replace(/^(www|m|music)\./, "");
+  const ok = (id: string | null | undefined) => (id && /^[\w-]{6,20}$/.test(id) ? id : null);
+  let id: string | null = null;
+  if (host === "youtube.com")
+    id = ok(u.pathname === "/watch" ? u.searchParams.get("v") : u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1]);
+  else if (host === "youtu.be") id = ok(u.pathname.slice(1).split("/")[0]);
+  if (id) return { src: `https://www.youtube-nocookie.com/embed/${id}`, title: "YouTube video" };
+  const vimeo = host === "vimeo.com" ? u.pathname.match(/^\/(\d{5,12})(?:\/|$)/)?.[1] : null;
+  if (vimeo) return { src: `https://player.vimeo.com/video/${vimeo}`, title: "Vimeo video" };
+  return null;
+}
+
+export function WebView(props: { url: string; live?: boolean; asker?: PageAsker }) {
+  const video = useMemo(() => videoEmbed(props.url), [props.url]);
+  return video ? <VideoView url={props.url} video={video} /> : <PageView {...props} />;
+}
+
+function VideoView({ url, video }: { url: string; video: { src: string; title: string } }) {
+  return (
+    <>
+      <PanelHead kicker={<Address url={url} />} title={video.title} tools={<OpenOriginal url={url} className="vw-act vw-roomy" />} />
+      <div className="vw-body">
+        <iframe
+          className="vw-frame live"
+          title={video.title}
+          src={video.src}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+        />
+      </div>
+    </>
+  );
+}
+
+/* When Araknet's reader can't read a link, the person's own browser often still can:
+   an image, a video or audio file is shown as it is; a page whose site allows framing
+   opens as the site itself. Only a site that refuses both gets "open in a new tab". */
+function AsItIs({ error, url, onRetry }: { error: unknown; url: string; onRetry: () => void }) {
+  const site = error instanceof ApiError ? error.site : undefined;
+  const type = site?.contentType ?? "";
+  const [showHere, setShowHere] = useState(false);
+  if (type.startsWith("image/"))
+    return (
+      <div className="vw-media">
+        {/* the person's own browser loads it, as it would from the link itself */}
+        <img src={url} alt="" referrerPolicy="no-referrer" />
+      </div>
+    );
+  if (type.startsWith("video/"))
+    return (
+      <div className="vw-media">
+        <video src={url} controls playsInline />
+      </div>
+    );
+  if (type.startsWith("audio/"))
+    return (
+      <div className="vw-media">
+        <audio src={url} controls />
+      </div>
+    );
+  // a page (or plain text) the site lets others frame; other files would only download, unseen
+  if (showHere || (site?.framable && (!type || /^text\/|html|xml|json/.test(type)))) return <DirectFrame url={url} />;
+  return (
+    <ViewerError
+      error={error}
+      url={url}
+      onRetry={onRetry}
+      blocked={site?.framable === false}
+      // turned away by the site, which may still show itself to the person's own browser
+      onShowHere={site?.status && site.framable !== false ? () => setShowHere(true) : undefined}
+    />
+  );
+}
+
+function DirectFrame({ url }: { url: string }) {
+  const [loaded, setLoaded] = useState(false);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), SLOW_LIVE_MS);
+    return () => clearTimeout(t);
+  }, [url]);
+  return (
+    <>
+      {slow && !loaded && (
+        <div className="vw-hint" role="status">
+          <p>This site is slow to open here.</p>
+          <div className="vw-hint-acts">
+            <a className="vw-act" href={url} target="_blank" rel="noopener noreferrer">
+              <ArrowUpRight /> Open in a new tab
+            </a>
+          </div>
+        </div>
+      )}
+      <iframe
+        className="vw-frame live"
+        title={`${hostOf(url)} (live site)`}
+        src={url}
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+        referrerPolicy="no-referrer"
+        onLoad={() => setLoaded(true)}
+      />
+    </>
+  );
+}
+
 /* A web page, inside Araknet. Live — the site itself — when the site allows
    being framed (and the user hasn't chosen Reader for it); Reader — the
    page's article in our typography, in a sandboxed frame with an opaque
-   origin — otherwise, one click away either way. */
-export function WebView({ url, live, asker }: { url: string; live?: boolean; asker?: PageAsker }) {
+   origin — otherwise, one click away either way. A live site that doesn't
+   load in time is replaced by Reader by itself, and comes back if it loads. */
+function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: PageAsker }) {
   const q = useReader(url);
   const replace = useViewerStore((s) => s.replace);
   const data = q.data;
@@ -85,7 +202,8 @@ export function WebView({ url, live, asker }: { url: string; live?: boolean; ask
   const [askOpen, setAskOpen] = useState(false);
   const askBtn = useRef<HTMLButtonElement>(null);
   const canAsk = !!asker && !!article;
-  const loading = q.isFetching || (showLive && !liveLoaded);
+  const fellBack = showLive && slow && !liveLoaded; // the live site is silent: Reader stands in
+  const loading = q.isFetching || (showLive && !liveLoaded && !slow);
 
   const tools = (
     <>
@@ -139,25 +257,27 @@ export function WebView({ url, live, asker }: { url: string; live?: boolean; ask
         {q.isPending || data?.kind === "pdf" ? (
           <ReaderSkeleton />
         ) : q.isError || !article ? (
-          <ViewerError error={q.error} url={url} onRetry={() => void q.refetch()} />
+          <AsItIs error={q.error} url={url} onRetry={() => void q.refetch()} />
         ) : showLive ? (
           <>
-            {slow && !liveLoaded && (
+            {fellBack && (
               <div className="vw-hint" role="status">
-                <p>This site may not work inside Araknet.</p>
+                <p>The live site didn&rsquo;t load here, so this is Reader.</p>
                 <div className="vw-hint-acts">
+                  <button type="button" className="vw-act" onClick={() => setLiveNonce((n) => n + 1)}>
+                    <RotateCw /> Try live again
+                  </button>
                   <a className="vw-act" href={finalUrl} target="_blank" rel="noopener noreferrer">
                     <ArrowUpRight /> Open original
                   </a>
-                  <button type="button" className="vw-act" onClick={() => pick("reader")}>
-                    Switch to Reader
-                  </button>
                 </div>
               </div>
             )}
+            {fellBack && <ReaderFrame key="reader-fallback" article={article} />}
             <iframe
               key={`live:${liveNonce}`}
               className="vw-frame live"
+              style={fellBack ? { display: "none" } : undefined}
               title={`${article.title || host} (live site)`}
               src={finalUrl}
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups"

@@ -9,6 +9,9 @@ export function useReader(url: string) {
   return useQuery({
     queryKey: ["reader", url],
     queryFn: () => araknet<ReaderResponse>("/api/reader?url=" + encodeURIComponent(url)),
+    // a site that answered (refused, no article, another kind of file) won't change its mind on
+    // a retry; only a failed connection is worth one more try
+    retry: (n, e) => n < 1 && !(e instanceof ApiError && (e.site || (e.status ?? 0) < 500)),
     staleTime: 10 * 60_000,
     gcTime: 15 * 60_000,
   });

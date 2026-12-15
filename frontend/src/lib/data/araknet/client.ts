@@ -12,6 +12,8 @@ export class ApiError extends Error {
   shortfall?: Shortfall;
   /** the most answers a wallet payout may carry, when the server says */
   maxAnswers?: number;
+  /** reader: what the site itself said, so the panel can still show it in the person's own browser */
+  site?: { status?: number; framable?: boolean; contentType?: string };
   constructor(message: string, cls?: ErrorClass, status?: number, shortfall?: Shortfall, maxAnswers?: number) {
     super(message);
     this.cls = cls;
@@ -22,7 +24,16 @@ export class ApiError extends Error {
 }
 
 export interface ErrorBody {
-  error?: { class?: ErrorClass; message?: string; need?: unknown; have?: unknown; maxAnswers?: unknown };
+  error?: {
+    class?: ErrorClass;
+    message?: string;
+    need?: unknown;
+    have?: unknown;
+    maxAnswers?: unknown;
+    siteStatus?: unknown;
+    framable?: unknown;
+    contentType?: unknown;
+  };
 }
 
 interface CallInit {
@@ -39,7 +50,14 @@ export function apiErrorFrom(status: number, data: ErrorBody): ApiError {
   const shortfall =
     e && wholeNumber(e.need) && wholeNumber(e.have) ? { need: e.need, have: e.have } : undefined;
   const maxAnswers = e && wholeNumber(e.maxAnswers) ? e.maxAnswers : undefined;
-  return new ApiError(e?.message || "HTTP " + status, e?.class, status, shortfall, maxAnswers);
+  const err = new ApiError(e?.message || "HTTP " + status, e?.class, status, shortfall, maxAnswers);
+  if (e && (typeof e.framable === "boolean" || wholeNumber(e.siteStatus) || typeof e.contentType === "string"))
+    err.site = {
+      status: wholeNumber(e.siteStatus) ? e.siteStatus : undefined,
+      framable: typeof e.framable === "boolean" ? e.framable : undefined,
+      contentType: typeof e.contentType === "string" ? e.contentType.slice(0, 80) : undefined,
+    };
+  return err;
 }
 
 export async function araknet<T>(path: string, init: CallInit = {}): Promise<T> {
