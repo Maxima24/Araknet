@@ -132,6 +132,27 @@ JSON-RPC:
 
 `scripts/outside-node-live.mjs` does all of this against the hosted site, and adds an outside reseller paid by keysend.
 
+## Timings
+
+Measured on the hosted site on 2026-12-15 from headless Chrome on a Mac over home internet.
+The full record, raw outputs and the stage-by-stage breakdown are in `evidence/timings.md`; the
+scripts are in `scripts/timing/`.
+
+| What the person does | Wait |
+|---|---|
+| Ask a question: the Fiber payment behind the answer | **118 ms** median (last 50 answers on the hosted site) |
+| Buy 10 answers from the browser wallet's channel | **1.3–1.8 s** |
+| Get 5 answers back into the browser wallet | **0.8 s** |
+| Pay for 30 answers from an outside Fiber node | **753 ms** |
+| Open the browser wallet: node up and connected to Araknet | **9–12 s** the first time, **6.5–7 s** after |
+| Open a channel, once per wallet | **89–105 s**: ~26 s Fiber setup, ~28 s for CKB to commit the funding transaction, then Fiber's wait of 5–6 more blocks |
+| Close the channel | **15–41 s** |
+| Open a link or PDF in the side panel | **0.7–4.3 s** |
+
+The step a consumer repeats, paying for an answer, takes milliseconds. Opening a channel is
+once per wallet, and most of it is CKB block time and Fiber's confirmation wait, which no
+setting in fnn 0.10.1 shortens.
+
 ## On-chain proof
 
 Payments inside a channel are off chain; opening and closing a channel are real CKB
@@ -154,6 +175,7 @@ Every claim cites a file in this repo or an on-chain transaction.
 - **A Fiber wallet inside the web page works end to end on the hosted site:** headless Chrome opened `/wallet`, the page started its own Fiber node in about 5–8 s and reached Araknet's node over secure WebSocket; funded with 300 testnet CKB, it opened a 238 CKB channel (funding tx 0x7b3fd8084b1650497e1c3867b1f039b6fc11ab7b40285c061dbf01b181496167), bought 10 answers (settled in under 2 s from the click), took 5 back into the channel, and closed cooperatively (closing tx 0xb7eed635d0e806a41b730e14bc81bb9cdd3e7b43f315a3f97cc9a1bc5fd3b030), with 237.5 CKB back at its address; neither private key appeared in any of the page's 78 requests and websocket frames; books balanced throughout — `evidence/browser-wallet.md`, screenshots in `evidence/browser-wallet/`. Not yet tried: Safari and iPhone.
 - **An outside Fiber node used all three ways into CKB on the hosted site:** from another machine, over the internet, it opened its own channel to the public paymaster (funding tx 0x71d13a848f58fd459debfb05aea57751909f000870d8e5c209da222a7f7b73d9), paid for 30 answers in 753 ms, received a 10-answer cash-out on its own invoice, and earned a reseller's 10% by keysend; the books balanced before and after, with the outside money counted separately — `evidence/outside-node.md`.
 - **Settlement is fast:** median 108 ms, p95 251 ms over a 20-payment burst with zero failures — `evidence/latency.md`.
+- **What people wait for, measured on the hosted site:** each answer's Fiber payment settles in a median 118 ms; buying 10 answers from the browser wallet takes 1.3–1.8 s and getting 5 back 0.8 s; the browser wallet connects in 9–12 s the first time and 6.5–7 s after; opening a channel takes 89–105 s once per wallet (funding transaction 0x1362961a0ddbb91a4c754cca71d55b817ba9fbe04f70f068c082440eae2cb0b6 committed 54 s after the click, ready at 89 s); a channel held open 10 minutes never dropped — `evidence/timings.md`, raw outputs in `evidence/timings/`.
 - **Every real payment carries a verifiable receipt:** 313 receipts (200 smoke-test payments, 53 answers, 53 reseller commissions, 7 refunds), all passing `sha256(preimage) == payment_hash` — `evidence/receipts.json`, checked by `scripts/verify.mjs`.
 - **The channels are real testnet transactions:** the paymaster → AI-service channel was funded in 0xbaf85726820a798eacbda9941dfcc2cb5b1a9ebeb0181aab0fe1a45e14791ca3; all four channels are in `evidence/onchain.md`.
 - **A cooperative close paid out exactly what the books say:** closing transaction 0xa709d9581b939b6b2079dfbcb2724c25fd9cc0ac258ba9e0cb56489c3c52cde8 paid the reseller 100.23 CKB (its 100 CKB reserve plus 0.23 CKB of commissions) and reconciliation stayed balanced — `evidence/onchain.md`.

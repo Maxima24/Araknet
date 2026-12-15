@@ -1,0 +1,6 @@
+[16:52:40] returning to /wallet with a channel open: node shown 6.1 s, connected to Araknet 9.6 s after navigating
+[16:52:40] ready to buy 9.6 s after navigating
+[17:02:40] held 10 min: 20 checks, not connected in 0, Reconnect offered in 0
+[17:02:42] bought 10 answers after the hold in 1.4 s
+[17:02:42] close started 0.4 s after the click
+[17:03:23] page shows "Ready to open a channel" 41 s after the click; balance line: Your node 0365f322…d581ac Araknet’s node connected

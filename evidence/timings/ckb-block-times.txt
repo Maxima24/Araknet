@@ -1,0 +1,33 @@
+# CKB testnet block timestamps (get_header_by_number on https://testnet.ckbapp.dev/), UTC
+
+## Channel 0x7cdc5204…a588 (soak run). "Open a channel" clicked ~15:58:12; ready 15:59:57 (our node's log)
+## funding tx 0xa1ed776a4a6ebc9effba50a30ffd55acad4ba9829ba3425d0ee152557dae45c3 committed in block 23396792
+23396786 15:58:23
+23396787 15:58:32
+23396788 15:58:37
+23396789 15:58:49
+23396790 15:58:57
+23396791 15:59:00
+23396792 15:59:01   <- funding tx committed
+23396793 15:59:07
+23396794 15:59:15
+23396795 15:59:32
+23396796 15:59:42
+23396797 15:59:52   <- 5th block after the commit; channel ready 15:59:57
+23396798 16:00:03
+
+## Channel 0xe68d8027…26bc (open trace). "Open a channel" clicked ~17:02:35; funding tx sent ~17:03:01 (fiber-js log, +26.4 s);
+## ready 17:04:01.4 on our node, +86.5 s in the page's node
+## funding tx 0x1362961a0ddbb91a4c754cca71d55b817ba9fbe04f70f068c082440eae2cb0b6 committed in block 23397287
+23397284 17:02:56
+23397285 17:03:06
+23397286 17:03:22
+23397287 17:03:29   <- funding tx committed
+23397288 17:03:40
+23397289 17:03:43
+23397290 17:03:45
+23397291 17:03:55
+23397292 17:03:59
+23397293 17:03:59   <- 6th block after the commit; channel ready 17:04:01
+23397294 17:04:14
+23397295 17:04:16

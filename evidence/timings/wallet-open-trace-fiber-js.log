@@ -1,0 +1,12 @@
+0.0 s [worker] INFO ractor-0.15.13/src/actor.rs:708 Actor; id="0.8" name="Channel-1 Pubkey(032d829b3e200f933b5af24c362ebe5f339960ce0681b67c7c8398428ef2e45a3e) <-> Pubkey(03f640d96843855716946767be5dd3f5d1f21a09d0eff263585060c30657beb0a3)"
+   0.0 s [worker] INFO crates/fiber-lib/src/fiber/channel.rs:5491 Trying to open a channel to Pubkey(03f640d96843855716946767be5dd3f5d1f21a09d0eff263585060c30657beb0a3)
+   0.0 s [worker] TRACE ractor-0.15.13/src/actor.rs:708 -- Actor;
+   0.0 s [worker] INFO ractor-0.15.13/src/actor.rs:791 Actor; id="0.8" name="Channel-1 Pubkey(032d829b3e200f933b5af24c362ebe5f339960ce0681b67c7c8398428ef2e45a3e) <-> Pubkey(03f640d96843855716946767be5dd3f5d1f21a09d0eff263585060c30657beb0a3)"
+  25.0 s [worker] INFO ractor-0.15.13/src/actor.rs:708 Actor; id="0.9"
+  25.0 s [worker] TRACE ractor-0.15.13/src/actor.rs:708 -- Actor;
+  25.0 s [worker] INFO ractor-0.15.13/src/actor.rs:791 Actor; id="0.9"
+  26.4 s [worker] WARN crates/fiber-lib/src/ckb/actor.rs:344 [ckb] transaction Byte32(0x1362961a0ddbb91a4c754cca71d55b817ba9fbe04f70f068c082440eae2cb0b6) already in pool
+  27.2 s [worker] WARN crates/fiber-lib/src/ckb/actor.rs:344 [ckb] transaction Byte32(0x1362961a0ddbb91a4c754cca71d55b817ba9fbe04f70f068c082440eae2cb0b6) already in pool
+  33.1 s [worker] TRACE ractor-0.15.13/src/actor.rs:791 -- Actor;
+  84.4 s [worker] TRACE ractor-0.15.13/src/actor.rs:791 -- Actor;
+  86.5 s [worker] INFO crates/fiber-lib/src/fiber/network.rs:1929 Channel (Hash256(0xe68d802771a4a7f6003805705e93a6c6e94b1f358de40773df077b11fc9226bc)) to peer Pubkey(03f640d96843855716946767be5dd3f5d1f21a09d0eff263585060c30657beb0a3) is now ready

@@ -1,0 +1,16 @@
+{"run":"2026-12-15 ~16:47 UTC, code 0023202, headless Chrome, each link clicked in a chat answer, state read 12 s later","link":"https://indiginews.com/","shown":"the live site in a frame"}
+{"link":"https://www.youtube.com/watch?v=aqz-KE-bpKQ","shown":"YouTube's own player (youtube-nocookie.com/embed)"}
+{"link":"https://www.nytimes.com/","shown":"card: This site doesn't let other apps show it. + Open in a new tab"}
+{"link":"https://www.theguardian.com/world","shown":"Reader (the reader got the page on this try)"}
+{"link":"https://upload.wikimedia.org/wikipedia/commons/a/a9/Example.jpg","shown":"the picture, loaded from the site"}
+{"link":"https://www.w3schools.com/html/mov_bbb.mp4","shown":"a video player, playing from the site"}
+{"link":"https://arxiv.org/pdf/1706.03762","shown":"Araknet's PDF viewer (pages drawn)"}
+{"link":"https://github.com/nervosnetwork/fiber","shown":"Reader"}
+{"link":"https://www.bbc.com/news","shown":"Reader"}
+{"link":"https://en.wikipedia.org/wiki/Indigenous_peoples","shown":"the live site in a frame"}
+{"link":"https://www.cnn.com/","shown":"card: This site won't let Araknet read it. + Open in a new tab / Show the site here"}
+{"link":"https://www.cnn.com/ (after Show the site here, code 0f86848)","shown":"frame with the note 'Blank below? Then this site doesn't let other apps show it.' + Open in a new tab (CNN refuses framing, so the frame is blank)"}
+{"link":"https://www.reddit.com/r/worldnews/","shown":"card: This site doesn't let other apps show it. + Open in a new tab"}
+{"link":"https://news.detik.com/","shown":"Reader"}
+{"link":"https://indiginews.com/ (live site made to never answer)","shown":"Reader after 8 s, with 'The live site didn't load here, so this is Reader.' + Try live again"}
+{"link":"leave /wallet by the sidebar","shown":"the next page reloaded once and is no longer cross-origin isolated, so other sites' frames load"}

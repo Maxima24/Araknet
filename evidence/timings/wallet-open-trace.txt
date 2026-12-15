@@ -1,0 +1,8 @@
+ready to open; page says: OPTIONAL · CKB TESTNET · YOUR KEYS A Fiber wallet in this browser. For people who already use CKB. This page runs a real Fiber node — the same software as Araknet’s own — so you pay for answers from your own payment channel. Everyone else just buys a pack in rupiah. Your node 032d829b…e45a3e Araknet
+PAGE TIMELINE
+   0.0 s Ready to open a channel | For people who already use CKB. This page runs a real Fiber node — the same software as Araknet’s own — so you pay for answers from your own payment channel. Everyone else just buys a pack in rupiah. 
+   0.5 s Opening your channel | For people who already use CKB. This page runs a real Fiber node — the same software as Araknet’s own — so you pay for answers from your own payment channel. Everyone else just buys a pack in rupiah. 
+  88.9 s Your channel with Araknet | For people who already use CKB. This page runs a real Fiber node — the same software as Araknet’s own — so you pay for answers from your own payment channel. Everyone else just buys a pack in rupiah. 
+  88.9 s channel ready (10-answer button enabled)
+fiber-js log lines during the open: 12 (in /private/tmp/claude-501/-Users-steelmaxima-projects-Araknet/04ee0906-bc76-4ee9-927c-0f51cfa7fee8/scratchpad/open-trace-fiber.log)
+closed: page back to "Ready to open a channel" 15 s after the click

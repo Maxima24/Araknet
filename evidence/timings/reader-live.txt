@@ -1,0 +1,20 @@
+# GET /api/reader on the hosted site, 2026-12-15 ~16:45 UTC, code 0023202, from a Mac over home internet
+# kind, seconds for the API call, URL, what came back
+article    1.2s https://indiginews.com/                    framable=True
+article    1.7s https://www.bbc.com/news                   framable=False
+article    2.7s https://en.wikipedia.org/wiki/Indigenous_peoples framable=True
+article    1.9s https://www.kompas.com/                    framable=False
+article    2.4s https://news.detik.com/                    framable=False
+HTTP502    0.6s https://www.theguardian.com/world          the site answered 403 (siteStatus 403)
+HTTP502    0.7s https://www.nytimes.com/                   the site answered 403 (siteStatus 403, framable false)
+HTTP502    0.8s https://www.reuters.com/world/             the site answered 401 (siteStatus 401, framable false)
+HTTP502    0.7s https://medium.com/                        the site answered 403 (siteStatus 403, framable false)
+article    4.3s https://github.com/nervosnetwork/fiber     framable=False
+HTTP422    1.3s https://www.youtube.com/watch?v=dQw4w9WgXcQ no readable article (framable false, text/html); the panel plays YouTube links in YouTube's own player instead
+article    1.3s https://x.com/NervosNetwork                framable=False
+HTTP502    0.6s https://www.reddit.com/r/worldnews/        the site answered 403 (siteStatus 403, framable false)
+pdf        0.7s https://arxiv.org/pdf/1706.03762           framable=True
+pdf        0.7s https://www.un.org/development/desa/indigenouspeoples/wp-content/uploads/sites/19/2018/11/UNDRIP_E_web.pdf framable=False
+article    0.8s https://docs.nervos.org/                   framable=True
+HTTP502    0.7s https://www.cnn.com/                       the site answered 403 (siteStatus 403)
+article    0.8s https://www.aljazeera.com/                 framable=False

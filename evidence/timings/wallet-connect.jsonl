@@ -1,0 +1,6 @@
+{"measured": "2026-12-15 ~16:20 UTC", "code": "6039646 (before)", "origin": "https://51-21-195-212.sslip.io", "pageReadyS": 2.42, "firstVisit_nodeUpS": 5.729, "firstVisit_connectedS": 11.379, "returnVisit_connectedS": 8.265}
+{"measured": "2026-12-15 ~16:20 UTC", "code": "0b6bb33 (local build, before deploy)", "origin": "http://127.0.0.1:3005", "pageReadyS": 0.182, "firstVisit_nodeUpS": 4.268, "firstVisit_connectedS": 8.1, "returnVisit_connectedS": 7.304}
+{"measured": "2026-12-15 ~16:20 UTC", "code": "6039646 (before)", "origin": "https://51-21-195-212.sslip.io", "pageReadyS": 1.54, "firstVisit_nodeUpS": 5.217, "firstVisit_connectedS": 10.715, "returnVisit_connectedS": 8.259}
+{"measured": "2026-12-15 ~16:20 UTC", "code": "0b6bb33 (local build, before deploy)", "origin": "http://127.0.0.1:3005", "pageReadyS": 0.17, "firstVisit_nodeUpS": 4.456, "firstVisit_connectedS": 7.808, "returnVisit_connectedS": 6.114}
+{"measured": "2026-12-15 ~16:53 UTC", "code": "0f86848 (after)", "origin": "https://51-21-195-212.sslip.io", "pageReadyS": 1.133, "firstVisit_nodeUpS": 5.212, "firstVisit_connectedS": 9.013, "returnVisit_connectedS": 7.187}
+{"measured": "2026-12-15 ~16:53 UTC", "code": "0f86848 (after)", "origin": "https://51-21-195-212.sslip.io", "pageReadyS": 1.667, "firstVisit_nodeUpS": 8.723, "firstVisit_connectedS": 12.223, "returnVisit_connectedS": 6.454}
