@@ -274,7 +274,7 @@
     <div><div class="big">up to 200</div><p class="muted" style="font-size:16px; margin-top:6px">Fiber payments: one per answer, plus the reseller's cut</p></div>
     <div><div class="big">0</div><p class="muted" style="font-size:16px; margin-top:6px">wallets the consumer had to install</p></div>
   </div>
-  <p style="margin-top:24px; font-size:19px" class="muted" id="doors">Doors in for crypto users: pay from your own Fiber wallet, take your balance with you, and an outside reseller paid by keysend.</p>
+  <p style="margin-top:24px; font-size:19px" class="muted" id="doors">Doors in for crypto users: a Fiber wallet right in the browser, or their own node. Pay from it, take your balance with you. Resellers are paid on their own node by keysend.</p>
   <div class="foot"><span>Araknet</span><span>10</span></div>
 </section>
 
@@ -312,7 +312,7 @@
   // Fill in before building the final PDF:
   const DEMO = "https://51-21-195-212.sslip.io";
   const TEAM = "[TEAM]";
-  const DOORS_CONFIRMED = false; // true once the ways into CKB work on the live link
+  const DOORS_CONFIRMED = true; // the ways into CKB work on the live link (evidence/browser-wallet.md, evidence/outside-node.md)
   for (const id of ["demo1", "demo2"]) document.getElementById(id).textContent = DEMO;
   document.getElementById("team").textContent = TEAM;
   if (!DOORS_CONFIRMED) document.getElementById("doors").textContent =

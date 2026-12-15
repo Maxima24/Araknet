@@ -6,8 +6,8 @@ app's colours (from `frontend/src/app/globals.css`), with screenshots of the app
 **Before the final build,** set the three constants at the bottom of `deck.html`:
 - `DEMO`: the public link
 - `TEAM`: the team line
-- `DOORS_CONFIRMED`: set to `true` once the ways into CKB (own-wallet pay and cash-out, the
-  outside reseller) work on the live link. Until then, slide 10 calls them "Next".
+- `DOORS_CONFIRMED`: `true` since Dec 15, when the ways into CKB were proven on the live link
+  (`evidence/browser-wallet.md`, `evidence/outside-node.md`). With `false`, slide 10 calls them "Next".
 
 **Build the PDF** (macOS, from the repo root):
 

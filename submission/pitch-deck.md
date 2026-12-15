@@ -1,7 +1,6 @@
 # Pitch deck: Araknet (12 slides)
 
 **Fill in before submitting:** **[TEAM]** (slide 12).
-**[CONFIRM]** marks content that depends on the ways into CKB working on the live link.
 
 The designed version is `submission/pitch-deck.pdf`, built from `submission/deck/deck.html`
 with headless Chrome. To rebuild it, see `submission/deck/README.md`. Its fill-ins are three
@@ -49,8 +48,8 @@ Three nodes on CKB testnet (fnn v0.10.1): the operator (paymaster), the AI selle
 - Receipts: `sha256(preimage) == payment_hash`, checked by anyone.
 - **Remove Fiber and it breaks:** the AI seller and the reseller would have to trust our books
   and wait for payouts. A card can't charge Rp90.
-- **[CONFIRM]** Crypto users can pay from, or cash out to, their own Fiber wallet. An outside
-  reseller is paid by keysend.
+- Crypto users can pay from, or cash out to, their own Fiber node, or a Fiber wallet that runs
+  inside the web page. A reseller's own node is paid by keysend.
 
 ## 6. Proof, not promises
 - **108 ms** median settle, 251 ms p95, 20/20 succeeded (`evidence/latency.md`)
@@ -109,8 +108,8 @@ their own keys on the public network. Meterline is live 24/7 and filed with a vi
   capital.
 - **One Rp9,000 pack** (100 answers) makes up to 200 Fiber payments, and the consumer installs
   no wallet.
-- **[CONFIRM] Doors in:** pay from your own Fiber wallet, take your balance with you, and an
-  outside reseller.
+- **Doors in:** a Fiber wallet in the browser or your own node: pay from it, take your balance
+  with you; and a reseller paid on its own node.
 
 ## 11. Roadmap
 1. **Dec 18:** live link, ways into CKB, user validation, video.

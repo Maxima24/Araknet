@@ -21,9 +21,9 @@ serves that.
 | 2:30–2:42 | **Activity → Request refund → Return answers**. The refund appears in Activity. | "Money isn't trapped. Unused answers go back as a real Fiber payment. The three free answers stay free." |
 | 2:42–2:50 | The landing hero again, the link on screen. | "Top AI, by the answer. Paid over Fiber, sold by the shops people already use. Araknet." |
 
-**[CONFIRM] Optional 20-second insert, only once it works on the live link** (put it after
-2:30, and trim the refund to 8 seconds): pay for a pack from a Fiber wallet by invoice, or
-cash out to one. "And if you do use crypto, you can pay from your own Fiber wallet, or take
+**Optional 20-second insert** (put it after 2:30, and trim the refund to 8 seconds): open
+`/wallet` with a funded browser wallet and buy 10 answers from its channel (it settles in about
+2 s), or show the node owners' invoice on /packs. "And if you do use crypto, you can pay from your own Fiber wallet, or take
 your balance with you."
 
 ## Checklist before publishing

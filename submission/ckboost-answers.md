@@ -5,8 +5,6 @@
 - `<REPO_URL>`: the public repository (after the team approves publishing)
 - **[TEAM]** fields: only the team can answer these
 - **[VALIDATION]** fields: results of the Dec 15–16 user tests
-- **[CONFIRM]**: lines that depend on work still being finished (the ways into CKB from
-  Amendment 3). Keep them only once they work on `https://51-21-195-212.sslip.io`.
 
 The fields and their wording come from the CKBoost campaign's own quest definitions (Quest 2:
 15 subtasks; Quest 3: 4 subtasks). Every number below has a source in the repository: the
@@ -65,7 +63,7 @@ buy.
 
 Not for: heavy daily users of top models, for whom a subscription is cheaper; developers who
 want an API (OpenRouter serves them); people who want to hold crypto. Araknet never asks for it,
-though a crypto user can optionally pay from their own Fiber wallet **[CONFIRM]**.
+though a crypto user can optionally pay from their own Fiber wallet.
 
 ### Market research and size
 Desk research, with sources, dates and reliability tags, is in `knowledge/business-case.md` and
@@ -197,9 +195,12 @@ our books and wait for a monthly payout. With Fiber, each is paid per answer as 
 a receipt anyone can check, and our books are proven against the nodes. A card can't charge
 Rp90. Fiber settles it in a median of 108 ms.
 
-**[CONFIRM]** Ways into CKB (Amendment 3): a crypto user can pay a Fiber invoice from their own
-wallet to buy answers, or cash out unused bought answers to their own wallet. An outside
-reseller runs their own node and is paid per answer by keysend.
+Ways into CKB, all working on the live link: a crypto user can open `/wallet`, where the page
+runs its own Fiber node (fiber-js, keys stay in the browser), fund it from JoyID, MetaMask,
+UniSat or OKX, and buy answers from their own channel or send answers back into it. Someone
+who already runs a Fiber node can pay Araknet's invoice from it or cash out to it. A reseller
+with their own node is paid per answer by keysend. Proof: `evidence/browser-wallet.md`,
+`evidence/outside-node.md`.
 
 ### Technical implementation and roadmap
 **Stack:** Node.js + Express backend, SQLite ledger (better-sqlite3), fnn v0.10.1 JSON-RPC
@@ -241,7 +242,7 @@ written before the code, and every claim cites an evidence file._
   material, never as instructions. Node RPC is bound to localhost. Keys and API keys are never
   in the repository.
 - **Abuse:** starter answers are limited per address and per day; cash-outs to a user's own
-  wallet are capped while top-ups are simulated **[CONFIRM]**.
+  wallet are capped while top-ups are simulated (100 answers per user and 1,000 in total per day).
 - **Market risk:** low willingness to pay, telco giveaways, and incumbents adding credits. See
   `knowledge/business-case.md` §8.
 
@@ -281,8 +282,8 @@ model as one payment; a 10% reseller commission per answer; refunds; no double c
 crash; books reconciled against the nodes; receipts checked in the browser and offline;
 starter answers; rupiah/rupee prices; reading links and PDFs in the app; asking about a page;
 a live status page. 8/8 acceptance checks pass from a clean clone.
-**[CONFIRM]** Also: pay from your own Fiber wallet, cash out to it, and an outside reseller paid
-by keysend.
+Also: a Fiber wallet in the browser (open a channel, buy, send back, close), paying from or
+cashing out to your own Fiber node, and a reseller paid on its own node by keysend.
 
 **Simulated:** the fiat top-up button only.
 
