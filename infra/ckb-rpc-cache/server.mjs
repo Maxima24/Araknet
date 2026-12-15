@@ -65,6 +65,14 @@ function genesisResult(params) {
   return genesis.get(key);
 }
 
+// the last calls (method, who, how long; never their contents), for timing a channel opening:
+// GET /recent on 127.0.0.1 only (Caddy routes nothing but /ckb-rpc here)
+const recent = [];
+function note(entry) {
+  recent.push(entry);
+  if (recent.length > 400) recent.shift();
+}
+
 const windows = new Map();
 function allowed(client) {
   const now = Date.now();
@@ -84,6 +92,7 @@ const json = (res, status, text) => {
 const rpcError = (id, message) => JSON.stringify({ jsonrpc: "2.0", id: id ?? null, error: { code: -32000, message } });
 
 const server = http.createServer(async (req, res) => {
+  if (req.method === "GET" && req.url?.endsWith("/recent")) return json(res, 200, JSON.stringify(recent));
   if (req.method === "GET" && req.url?.endsWith("/health")) {
     return json(res, 200, JSON.stringify({ ok: true, upstream: UPSTREAM.origin, genesisCached: genesis.size > 0 }));
   }
@@ -105,12 +114,17 @@ const server = http.createServer(async (req, res) => {
   } catch {
     return json(res, 400, rpcError(null, "not JSON"));
   }
+  const started = Date.now();
+  const method = Array.isArray(call) ? `batch(${call.map((c) => c?.method).join(",")})` : String(call?.method);
+  const who = req.headers["x-forwarded-for"] ? "browser" : "node";
   try {
     if (isGenesis(call)) {
       const result = await genesisResult(call.params);
+      note({ at: new Date(started).toISOString(), who, method, ms: Date.now() - started, cached: true });
       return json(res, 200, `{"jsonrpc":"2.0","result":${result},"id":${JSON.stringify(call.id ?? null)}}`);
     }
     const r = await forward(body);
+    note({ at: new Date(started).toISOString(), who, method, ms: Date.now() - started });
     res.writeHead(r.status, { "content-type": "application/json", "cache-control": "no-store" });
     res.end(r.body);
   } catch (e) {
