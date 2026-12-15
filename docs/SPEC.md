@@ -150,7 +150,7 @@ The frontend never parses error strings — status codes carry the class.
 | `POST /api/cashout` (to your wallet) | `{userId, invoice}` — a Fibt invoice from the user's own Fiber node or wallet, for a whole number of answers | `{paidOutShannons, answers, answersLeft, receipt: {paymentHash, amountShannons, feeShannons}}` — 402 wrong amount (`maxAnswers`), expired, not testnet, not CKB, one of our own nodes, invoice reused; 429 over the testnet cap (`maxAnswers`); 502 payment failed (answers given back) or still in flight (answers stay reserved) |
 | `POST /api/wallet/invoice` | `{userId, answers: 1–500}` | `{invoice, paymentHash, answers, amountShannons, expiresAt, payee, nodeAddress\|null}` — a paymaster invoice, 15 min |
 | `GET /api/wallet/invoice/:paymentHash?userId=` | — | `{status: "waiting"\|"paid"\|"expired", answers, answersLeft}` — 404 for anyone but the invoice's user |
-| `GET /api/wallet/node` | — | `{pubkey, nodeAddress\|null, wssAddress\|null, channelSlotsLeft, minChannelCkb, recommendedCkb}` — for Fiber wallets in a browser (Amendment 4); cached 30 s |
+| `GET /api/wallet/node` | — | `{pubkey, nodeAddress\|null, wssAddress\|null, ckbRpcUrl\|null, channelSlotsLeft, minChannelCkb, recommendedCkb}` — for Fiber wallets in a browser (Amendment 4); cached 30 s |
 | `POST /api/referral` | `{userId, code}` | `{code, name, applied}` — 404 unknown code; the first code a user brings stays (`applied: false` for a later, different one) |
 | `POST /api/welcome` | `{userId}` | `{granted: 0\|3, answersLeft}` — 3 starter answers once per new user; 429 when today's quota (20 per address, 500 overall) is used |
 | `GET /api/status` | — (public, cached 5 s) | `{nodes: [{role, online, name, pubkey, channelsReady, outsideChannels}], outsideResellers: [{name, pubkey, online, channelReady}], booksBalanced: bool\|null, answers: {settled, lastSettledAt, lastSettleMs, medianSettleMs, sample}, checkedAt}` |
@@ -246,6 +246,17 @@ receives cash-outs over that channel, so it is an outside channel in the books l
 (`CKB_RPC_URL`); if the indexer can't be read, the cap alone decides. `/wallet/fund` is a normal
 page (wallet pop-ups need it) where a CKB wallet connected through CCC sends testnet CKB to the
 browser wallet's address.
+
+**Chain access for channel openings.** Fiber downloads the genesis block (2.3 MB) every time it
+builds a funding transaction (`funding_tx.rs`, `get_block_by_number(0)`): measured at 2–8 s from
+the server and about 2.7 s from a browser, on both sides of every opening. `infra/ckb-rpc-cache`
+(systemd `araknet-ckb-rpc`, 127.0.0.1:8124) answers that call from memory and forwards every
+other JSON-RPC call unchanged to the public node over kept-open connections. The three nodes'
+`ckb.rpc_url` points at it on the server; browsers reach it at `https://<site>/ckb-rpc` (Caddy,
+compressed), which `/api/wallet/node` reports as `ckbRpcUrl` (`PUBLIC_CKB_RPC_URL`; the wallet
+accepts only an https address on its own site). Nodes and wallets check the chain every 1 s
+(`tx_tracing_polling_interval_ms`, default 4000). Fiber's own wait of 4 confirmations after the
+funding transaction commits (`CKB_TX_TRACING_CONFIRMATIONS`) is fixed in fnn 0.10.1.
 
 **Ask about this page (Amendment 2).** `/api/ask` with `pageUrl`: after the balance gate and
 before the model, the server reads the page through the same guarded reader (articles only;

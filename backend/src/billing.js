@@ -496,6 +496,7 @@ export async function walletNode(now = Date.now()) {
     pubkey: bare(info.pubkey),
     nodeAddress: config.publicNodeAddress || null,
     wssAddress: config.publicWssAddress || null,
+    ckbRpcUrl: config.publicCkbRpcUrl || null,
     channelSlotsLeft: ourShare === 0n ? 0 : Math.max(0, Math.min(config.outsideChannelCap - outsideOpen, byFunds)),
     minChannelCkb: Number(minFunding / SHANNONS_PER_CKB),
     recommendedCkb: 200,

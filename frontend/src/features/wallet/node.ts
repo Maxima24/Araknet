@@ -38,15 +38,20 @@ export function loadFiberJs(): Promise<FiberModule> {
   return modulePromise;
 }
 
-/* Testnet settings as fiber-js ships them, with Araknet's secure WebSocket address as the
-   only bootnode: a browser can only dial WebSocket addresses, this wallet only ever talks to
-   Araknet, and dialing it during startup saves the seconds of connecting afterwards. */
-function walletConfig(fiber: Fiber, araknetWss: string): string {
+/* Testnet settings as fiber-js ships them, with three changes:
+   - Araknet's secure WebSocket address is the only bootnode: a browser can only dial WebSocket
+     addresses, this wallet only ever talks to Araknet, and dialing it during startup saves the
+     seconds of connecting afterwards;
+   - the chain is read through Araknet's cache when the site runs one: Fiber downloads the 2.3 MB
+     genesis block on every channel funding, and the cache answers it from memory;
+   - the chain is checked every second (default 4 s), so a channel is ready sooner after its blocks. */
+function walletConfig(fiber: Fiber, araknetWss: string, ckbRpcUrl: string): string {
   const bootnodes = araknetWss ? `bootnode_addrs:\n    - "${araknetWss}"\n` : "bootnode_addrs: []\n";
   return fiber
-    .getDefaultConfig("testnet", CKB_RPC_URL)
+    .getDefaultConfig("testnet", ckbRpcUrl)
     .replace(/bootnode_addrs:\n(\s+- .*\n)+/, bootnodes)
-    .replace(/announce_listening_addr: true/, "announce_listening_addr: false");
+    .replace(/announce_listening_addr: true/, "announce_listening_addr: false")
+    .replace(/^([ \t]*)rpc_url: (.*)$/m, "$1rpc_url: $2\n$1tx_tracing_polling_interval_ms: 1000");
 }
 
 /* The node logs to the browser console at "info"; a diagnostic run can ask for more detail
@@ -63,12 +68,12 @@ function logLevel(): "info" | "debug" | "trace" {
 /* One node per page: React may mount twice, but a second start on the same
    IndexedDB store would fight the first. */
 let nodePromise: Promise<WalletNode> | null = null;
-export function startNode(keys: WalletKeys, araknetWss = ""): Promise<WalletNode> {
+export function startNode(keys: WalletKeys, araknetWss = "", ckbRpcUrl: string | null = null): Promise<WalletNode> {
   nodePromise ??= (async () => {
     const { Fiber } = await loadFiberJs();
     const fiber = new Fiber();
     await fiber.start(
-      walletConfig(fiber, araknetWss),
+      walletConfig(fiber, araknetWss, ckbRpcUrl || CKB_RPC_URL),
       hexToBytes(keys.fiberKey),
       hexToBytes(keys.ckbKey),
       undefined,

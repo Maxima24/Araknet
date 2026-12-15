@@ -30,6 +30,9 @@ set -euo pipefail
 SRC_DIR=$(cd "$(dirname "$0")/../.." && pwd)
 . "$SRC_DIR/infra/deploy/lib.sh"
 BASE=/opt/araknet; APP=$BASE/app; VAR=/var/lib/araknet; ETC=/etc/araknet
+# The CKB JSON-RPC the nodes and browser wallets use: infra/ckb-rpc-cache answers the genesis block
+# (which Fiber downloads on every channel funding) from memory and forwards the rest upstream.
+CKB_RPC_PORT=8124
 STATE=""; DOMAIN=""; EMAIL=""; PUBLIC_IP=""; SKIP_BUILD=0; REPLACE=0; ALLOW_LIVE=0; NO_SYSTEMD=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -182,6 +185,7 @@ for n in $NODES; do
   cfg=$BASE/$n/config.yml
   before=$(sha256_of "$cfg" 2>/dev/null || echo none)
   cp "$APP/infra/nodes/$n/config.yml" "$cfg.new"
+  sed -i "s#^  rpc_url: .*#  rpc_url: \"http://127.0.0.1:$CKB_RPC_PORT/\"#" "$cfg.new" # the cache, not the public node
   if [ "$n" = paymaster ] && [ -f "$ETC/public-ip" ]; then apply_public_overlay "$cfg.new" "$(cat "$ETC/public-ip")"; fi
   mv "$cfg.new" "$cfg"; chown araknet:araknet "$cfg"
   [ "$before" = none ] || [ "$before" = "$(sha256_of "$cfg")" ] || CHANGED="$CHANGED $n"
@@ -199,12 +203,31 @@ fi
 
 # ---------------------------------------------------------------- systemd units
 say "systemd units"
+cat > /etc/systemd/system/araknet-ckb-rpc.service <<EOF
+[Unit]
+Description=Araknet CKB RPC cache (:$CKB_RPC_PORT, localhost) for the Fiber nodes and browser wallets
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=araknet
+Environment=PORT=$CKB_RPC_PORT HOST=127.0.0.1
+ExecStart=$BASE/node/bin/node $APP/infra/ckb-rpc-cache/server.mjs
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
+EOF
 for n in $NODES; do
   cat > "/etc/systemd/system/fnn-$n.service" <<EOF
 [Unit]
 Description=Araknet Fiber node ($n, fnn $FNN_VERSION)
-After=network-online.target
-Wants=network-online.target
+After=network-online.target araknet-ckb-rpc.service
+Wants=network-online.target araknet-ckb-rpc.service
 
 [Service]
 User=araknet
@@ -286,17 +309,22 @@ echo "$DOMAIN" > "$ETC/domain"
 [ -f /etc/caddy/Caddyfile.dist ] || { [ -f /etc/caddy/Caddyfile ] && cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.dist; } || true
 {
   if [ -n "$EMAIL" ]; then printf '{\n\temail %s\n}\n\n' "$EMAIL"; fi
-  printf '%s {\n\tencode zstd gzip\n\treverse_proxy 127.0.0.1:3000\n}\n' "$DOMAIN"
+  # /ckb-rpc: the browser wallet's chain access, through the cache (compressed by encode)
+  printf '%s {\n\tencode zstd gzip\n\thandle /ckb-rpc {\n\t\treverse_proxy 127.0.0.1:%s\n\t}\n\thandle {\n\t\treverse_proxy 127.0.0.1:3000\n\t}\n}\n' "$DOMAIN" "$CKB_RPC_PORT"
   # Browser Fiber wallets (fiber-js) can only dial secure WebSocket: wss://fiber.<site> reaches the
   # paymaster's P2P port, which accepts WebSocket on the same port as TCP. With your own domain,
   # point fiber.<domain> at this server too; sslip.io names resolve on their own.
   printf '\nfiber.%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$P2P_PORT_PAYMASTER"
 } > /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 || die "Caddyfile did not validate"
+# the backend tells browser wallets where the chain is, and reads the chain through the cache itself
+mkdir -p /etc/systemd/system/araknet-backend.service.d
+printf '[Service]\nEnvironment=PUBLIC_CKB_RPC_URL=https://%s/ckb-rpc CKB_RPC_URL=http://127.0.0.1:%s/\n' "$DOMAIN" "$CKB_RPC_PORT" \
+  > /etc/systemd/system/araknet-backend.service.d/ckb-rpc.conf
 
 if ! systemd_on; then
   say "--no-systemd: files written, nothing started"
-  echo "  units: /etc/systemd/system/{fnn-paymaster,fnn-service,fnn-reseller,araknet-backend,araknet-frontend}.service"
+  echo "  units: /etc/systemd/system/{araknet-ckb-rpc,fnn-paymaster,fnn-service,fnn-reseller,araknet-backend,araknet-frontend}.service"
   echo "  site:  https://$DOMAIN"
   exit 0
 fi
@@ -312,6 +340,10 @@ ufw --force enable >/dev/null
 
 # ---------------------------------------------------------------- start
 systemctl daemon-reload
+# the chain cache first: the nodes read the chain through it
+systemctl enable araknet-ckb-rpc >/dev/null 2>&1; systemctl restart araknet-ckb-rpc
+for _ in $(seq 1 30); do curl -fsS -m 2 "http://127.0.0.1:$CKB_RPC_PORT/health" >/dev/null 2>&1 && break; sleep 1; done
+curl -fsS -m 2 "http://127.0.0.1:$CKB_RPC_PORT/health" >/dev/null 2>&1 || die "araknet-ckb-rpc did not start — journalctl -u araknet-ckb-rpc -n 30"
 wait_rpc() { for _ in $(seq 1 60); do rpc "$(rpc_port "$1")" node_info '{}' >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
 if [ -n "$CHANGED" ]; then
   say "node config changed for:$CHANGED — restarting them once no payment is in flight"

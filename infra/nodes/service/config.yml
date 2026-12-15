@@ -91,6 +91,8 @@ rpc:
 
 ckb:
   rpc_url: "https://testnet.ckbapp.dev/"
+  # check the chain every second (default 4000 ms): a channel is ready sooner after its blocks
+  tx_tracing_polling_interval_ms: 1000
   udt_whitelist:
     - name: RUSD
       script:

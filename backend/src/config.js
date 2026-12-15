@@ -64,6 +64,8 @@ export const config = {
   outsideChannelCap: Number(process.env.OUTSIDE_CHANNEL_CAP || 40),
   // A CKB RPC with the indexer, to read the paymaster's on-chain balance (same one the nodes use).
   ckbRpcUrl: process.env.CKB_RPC_URL || "https://testnet.ckbapp.dev/",
+  // the CKB JSON-RPC browser wallets should use (the hosted site's cache at /ckb-rpc); empty: the public node
+  publicCkbRpcUrl: process.env.PUBLIC_CKB_RPC_URL || "",
   port: Number(process.env.PORT || 3001),
   // Only the web frontend on the same machine talks to the backend; never listen publicly.
   host: process.env.HOST || "127.0.0.1",

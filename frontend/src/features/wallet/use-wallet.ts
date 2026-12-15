@@ -90,7 +90,7 @@ export function useWallet(keys: WalletKeys): WalletState {
       loadFiberJs().catch(() => {}); // the download starts now, alongside the rest
       const araknetNode = fetchAraknetNode();
       const [n, c, a] = await Promise.all([
-        araknetNode.then((x) => startNode(keys, x.wssAddress)),
+        araknetNode.then((x) => startNode(keys, x.wssAddress, x.ckbRpcUrl)),
         walletChain(keys.ckbKey),
         araknetNode,
       ]);

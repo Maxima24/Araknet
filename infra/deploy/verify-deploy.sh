@@ -40,6 +40,8 @@ else
   bad "/api/status not answering"
 fi
 code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$URL/api/health"); [ "$code" = 200 ] && ok "/api/health (nodes up, no payment left pending)" || bad "/api/health returned $code"
+tip=$(curl -s -m 20 -H 'content-type: application/json' -d '{"id":1,"jsonrpc":"2.0","method":"get_tip_block_number","params":[]}' "$URL/ckb-rpc" | python3 -c 'import json,sys; print(int(json.load(sys.stdin)["result"],16))' 2>/dev/null)
+[ -n "$tip" ] && ok "/ckb-rpc (the wallet's chain access, cached) at block $tip" || bad "/ckb-rpc did not answer a CKB call"
 
 if [ "$PAID" = --paid ]; then
   echo "Paid check (one starter answer)"
