@@ -102,8 +102,11 @@ ADDR=$(rpc "$PM" node_info '{}' | python3 -c 'import json,sys
 a=(json.load(sys.stdin) or {}).get("addresses") or []
 print(next((x for x in a if x.startswith("/ip4/%s/" % sys.argv[1])), ""))' "$PUBLIC_IP" 2>/dev/null || true)
 if [ -n "$ADDR" ]; then
-  sed -i '/^PUBLIC_NODE_ADDRESS=/d' "$ETC/backend.env"
+  sed -i '/^PUBLIC_NODE_ADDRESS=/d; /^PUBLIC_WSS_ADDRESS=/d' "$ETC/backend.env"
   echo "PUBLIC_NODE_ADDRESS=\"$ADDR\"" >> "$ETC/backend.env"
+  # Browser wallets dial secure WebSocket through Caddy's fiber.<site> (setup-vps.sh).
+  DOMAIN=$(cat "$ETC/domain" 2>/dev/null || true)
+  [ -n "$DOMAIN" ] && echo "PUBLIC_WSS_ADDRESS=\"/dns4/fiber.$DOMAIN/tcp/443/wss/p2p/${ADDR##*/p2p/}\"" >> "$ETC/backend.env"
 else
   warn "the paymaster announced no address yet: the wallet screen shows none until this is re-run"
 fi

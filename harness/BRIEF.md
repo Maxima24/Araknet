@@ -186,3 +186,24 @@ price of 1 answer.
     their node is needed).
   - These need the paymaster node to be public (a hosted server). The books check is extended
     so money that leaves or enters through outside channels is accounted for, never hidden.
+
+## Amendment 4 (2026-12-15, by the human)
+
+- **Two ways to pay with your own Fiber, both optional.** Rupiah packs stay the default and need
+  no crypto. The "pay with your own Fiber wallet" door from Amendment 3 becomes two doors, kept
+  apart from the rupiah buying flow:
+  - *Already run a Fiber node?* For people with their own node: the invoice is shown as a QR
+    code with a copy button, the exact command to pay it, and our node's public address. The
+    same screen takes their invoice for a cash-out.
+  - *A Fiber wallet in your browser.* For crypto users without a node: Araknet runs a Fiber
+    node inside the page (`@nervosnetwork/fiber-js`, the same v0.10.1 as our nodes). Its keys
+    are made and kept in the user's browser, never sent to us. The user funds it with testnet
+    CKB, by sending from a CKB wallet they connect (JoyID, MetaMask, UniSat, OKX… through the
+    CCC connector, which asks them to confirm in that wallet) or from the faucet. It then
+    opens a channel to our paymaster, buys answers by paying our invoices from that channel,
+    takes cash-outs back into it, and can close it to return the CKB on chain.
+- **The paymaster accepts browser connections.** It also listens for WebSocket connections,
+  served as secure WebSocket (wss) behind the site's HTTPS. Browser channels count as outside
+  channels in the books, like any other.
+- **Testnet only.** The paymaster funds its side of each accepted channel from its own testnet
+  CKB, so the number of browser channels is capped and says so when full.

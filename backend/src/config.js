@@ -56,6 +56,14 @@ export const config = {
   // The paymaster's public address (/ip4/…/tcp/…/p2p/…) once it is on a public server, shown to
   // people who pay from their own Fiber wallet so their node can connect or open a channel.
   publicNodeAddress: process.env.PUBLIC_NODE_ADDRESS || "",
+  // The same node for Fiber wallets running inside a browser (Amendment 4), which can only dial
+  // secure WebSocket: /dns4/fiber.<site>/tcp/443/wss/p2p/…, written by make-paymaster-public.sh.
+  publicWssAddress: process.env.PUBLIC_WSS_ADDRESS || "",
+  // At most this many outside channels on the paymaster at once: it funds its side of each one
+  // from its own testnet CKB.
+  outsideChannelCap: Number(process.env.OUTSIDE_CHANNEL_CAP || 40),
+  // A CKB RPC with the indexer, to read the paymaster's on-chain balance (same one the nodes use).
+  ckbRpcUrl: process.env.CKB_RPC_URL || "https://testnet.ckbapp.dev/",
   port: Number(process.env.PORT || 3001),
   // Only the web frontend on the same machine talks to the backend; never listen publicly.
   host: process.env.HOST || "127.0.0.1",

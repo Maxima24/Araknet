@@ -150,6 +150,7 @@ The frontend never parses error strings — status codes carry the class.
 | `POST /api/cashout` (to your wallet) | `{userId, invoice}` — a Fibt invoice from the user's own Fiber node or wallet, for a whole number of answers | `{paidOutShannons, answers, answersLeft, receipt: {paymentHash, amountShannons, feeShannons}}` — 402 wrong amount (`maxAnswers`), expired, not testnet, not CKB, one of our own nodes, invoice reused; 429 over the testnet cap (`maxAnswers`); 502 payment failed (answers given back) or still in flight (answers stay reserved) |
 | `POST /api/wallet/invoice` | `{userId, answers: 1–500}` | `{invoice, paymentHash, answers, amountShannons, expiresAt, payee, nodeAddress\|null}` — a paymaster invoice, 15 min |
 | `GET /api/wallet/invoice/:paymentHash?userId=` | — | `{status: "waiting"\|"paid"\|"expired", answers, answersLeft}` — 404 for anyone but the invoice's user |
+| `GET /api/wallet/node` | — | `{pubkey, nodeAddress\|null, wssAddress\|null, channelSlotsLeft, minChannelCkb, recommendedCkb}` — for Fiber wallets in a browser (Amendment 4); cached 30 s |
 | `POST /api/referral` | `{userId, code}` | `{code, name, applied}` — 404 unknown code; the first code a user brings stays (`applied: false` for a later, different one) |
 | `POST /api/welcome` | `{userId}` | `{granted: 0\|3, answersLeft}` — 3 starter answers once per new user; 429 when today's quota (20 per address, 500 overall) is used |
 | `GET /api/status` | — (public, cached 5 s) | `{nodes: [{role, online, name, pubkey, channelsReady, outsideChannels}], outsideResellers: [{name, pubkey, online, channelReady}], booksBalanced: bool\|null, answers: {settled, lastSettledAt, lastSettleMs, medianSettleMs, sample}, checkedAt}` |
@@ -223,6 +224,20 @@ check: Σ (local now − opening) on the paymaster's outside channels = wallet_i
 commission_ext − routing fees; on the other two nodes it must be 0. `balanced` requires both.
 `PUBLIC_NODE_ADDRESS` (the paymaster's public multiaddr, once hosted) is returned with wallet
 invoices so a payer's node can connect or open a channel.
+
+**Fiber wallets in a browser (Amendment 4).** `/wallet` runs `@nervosnetwork/fiber-js` 0.10.1
+(the same version as our nodes) in the page, which is cross-origin isolated for its
+SharedArrayBuffer. Its keys are made and kept in the browser. It dials the paymaster at
+`PUBLIC_WSS_ADDRESS` (`/dns4/fiber.<site>/tcp/443/wss/p2p/…`): Caddy terminates TLS for
+`fiber.<site>` and passes the WebSocket to the paymaster's P2P port, which accepts WebSocket on
+the same port as TCP. The wallet opens a channel funded from its own testnet CKB; the paymaster
+auto-accepts and adds `auto_accept_channel_ckb_funding_amount`. It then pays wallet invoices and
+receives cash-outs over that channel, so it is an outside channel in the books like any other.
+`/api/wallet/node` reports the room left: `min(OUTSIDE_CHANNEL_CAP − open outside channels,
+(paymaster on-chain CKB − 300) ÷ its share per channel)`, read from the CKB indexer
+(`CKB_RPC_URL`); if the indexer can't be read, the cap alone decides. `/wallet/fund` is a normal
+page (wallet pop-ups need it) where a CKB wallet connected through CCC sends testnet CKB to the
+browser wallet's address.
 
 **Ask about this page (Amendment 2).** `/api/ask` with `pageUrl`: after the balance gate and
 before the model, the server reads the page through the same guarded reader (articles only;

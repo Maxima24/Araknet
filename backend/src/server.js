@@ -52,6 +52,7 @@ app.post("/api/cashout", wrap(({ body }) => billing.cashOut(body?.userId, body?.
 
 // Pay with your own Fiber wallet: an invoice for N answers, then poll until it is paid.
 app.post("/api/wallet/invoice", wrap(({ body }) => billing.walletInvoice(body?.userId, body?.answers)));
+app.get("/api/wallet/node", wrap(() => billing.walletNode()));
 app.get("/api/wallet/invoice/:paymentHash", wrap(({ params, query }) => billing.walletInvoiceStatus(query.userId, params.paymentHash)));
 
 // Arrived through an outside reseller: their node earns the commission on this user's answers.

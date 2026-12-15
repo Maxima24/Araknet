@@ -1,7 +1,7 @@
 // The domain core: the ONLY module where money moves. Hold-and-release lives here.
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { config } from "./config.js";
+import { config, SHANNONS_PER_CKB } from "./config.js";
 import * as fiber from "./fiber.js";
 import * as ledger from "./ledger.js";
 import * as llm from "./llm.js";
@@ -459,6 +459,49 @@ export async function walletInvoice(userId, answers) {
     payee: keys?.byRole.paymaster ?? null,
     nodeAddress: config.publicNodeAddress || null,
   };
+}
+
+// --- Fiber wallets in a browser (Amendment 4) -----------------------------------------------
+// Where a browser wallet finds our node, and whether it may open a channel now. The paymaster
+// funds its side of every channel it accepts (auto_accept_channel_ckb_funding_amount), so the
+// room left is bounded by the cap and by the paymaster's own on-chain CKB.
+const ONCHAIN_KEEP = 300n * SHANNONS_PER_CKB; // left on chain for fees and our own channel needs
+let walletNodeCache = { at: 0, value: null };
+
+async function onChainCapacity(lockScript) {
+  const res = await fetch(config.ckbRpcUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "get_cells_capacity", params: [{ script: lockScript, script_type: "lock" }] }),
+    signal: AbortSignal.timeout(8000),
+  });
+  const body = await res.json();
+  if (body.error || !body.result) throw new Error(body.error?.message || "no capacity result");
+  return BigInt(body.result.capacity);
+}
+
+export async function walletNode(now = Date.now()) {
+  if (walletNodeCache.value && now - walletNodeCache.at < 30_000) return walletNodeCache.value;
+  const node = config.nodes.paymaster;
+  const [info, keys, { channels = [] }] = await Promise.all([fiber.nodeInfo(node), ourPubkeys(), fiber.listChannels(node, {})]);
+  const ourShare = BigInt(info.auto_accept_channel_ckb_funding_amount ?? 0);
+  const minFunding = BigInt(info.open_channel_auto_accept_min_ckb_funding_amount ?? 0);
+  const outsideOpen = channels.filter((c) => !keys.set.has(bare(c.pubkey)) && c.state?.state_name !== "Closed").length;
+  let byFunds = Infinity; // unknown balance: the cap still applies
+  if (info.default_funding_lock_script && ourShare > 0n) {
+    const free = await onChainCapacity(info.default_funding_lock_script).catch(() => null);
+    if (free !== null) byFunds = free > ONCHAIN_KEEP ? Number((free - ONCHAIN_KEEP) / ourShare) : 0;
+  }
+  const value = {
+    pubkey: bare(info.pubkey),
+    nodeAddress: config.publicNodeAddress || null,
+    wssAddress: config.publicWssAddress || null,
+    channelSlotsLeft: ourShare === 0n ? 0 : Math.max(0, Math.min(config.outsideChannelCap - outsideOpen, byFunds)),
+    minChannelCkb: Number(minFunding / SHANNONS_PER_CKB),
+    recommendedCkb: 200,
+  };
+  walletNodeCache = { at: now, value };
+  return value;
 }
 
 // Ask the paymaster whether the invoice was paid. Paid credits the answers exactly once, however

@@ -287,6 +287,10 @@ echo "$DOMAIN" > "$ETC/domain"
 {
   if [ -n "$EMAIL" ]; then printf '{\n\temail %s\n}\n\n' "$EMAIL"; fi
   printf '%s {\n\tencode zstd gzip\n\treverse_proxy 127.0.0.1:3000\n}\n' "$DOMAIN"
+  # Browser Fiber wallets (fiber-js) can only dial secure WebSocket: wss://fiber.<site> reaches the
+  # paymaster's P2P port, which accepts WebSocket on the same port as TCP. With your own domain,
+  # point fiber.<domain> at this server too; sslip.io names resolve on their own.
+  printf '\nfiber.%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$P2P_PORT_PAYMASTER"
 } > /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 || die "Caddyfile did not validate"
 
