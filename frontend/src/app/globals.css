@@ -5436,7 +5436,6 @@ td .smallbtn {
   overflow-y: auto;
 }
 .walletmodal code,
-.nodesteps code,
 .payoutsteps code {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.92em;
@@ -5473,23 +5472,6 @@ td .smallbtn {
     grid-template-columns: 1fr;
   }
 }
-.nodesteps {
-  margin: 4px 0 16px;
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  padding: 10px 14px;
-}
-.nodesteps summary {
-  cursor: pointer;
-  font-size: 13px;
-  color: #e0c6cc;
-}
-.modal .nodesteps p.stepsnote,
-.modal .nodesteps li p {
-  font-size: 12.5px;
-  margin: 8px 0;
-}
-.nodesteps ol,
 .payoutsteps {
   display: grid;
   gap: 12px;
@@ -5502,33 +5484,9 @@ td .smallbtn {
 .payoutsteps {
   margin: 0 0 10px;
 }
-.nodesteps li b,
 .payoutsteps li b {
   color: #e0c6cc;
   font-weight: 500;
-}
-.cmdblock {
-  display: grid;
-  gap: 6px;
-  margin-top: 6px;
-}
-.cmdblock pre {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-all;
-  max-height: 132px;
-  overflow: auto;
-  border: 1px solid var(--color-line);
-  border-radius: 10px;
-  background: #120b0e;
-  color: #e0c6cc;
-  padding: 9px 11px;
-  font-size: 11.5px;
-  line-height: 1.5;
-}
-.cmdblock .copybtn {
-  padding: 3px 9px;
-  font-size: 12px;
 }
 .payoutcount {
   display: flex;
@@ -5552,6 +5510,19 @@ td .smallbtn {
   margin: 12px 0 0;
   text-align: center;
   font-size: 13px;
+}
+.modal p.walletalt.lead {
+  margin: 0 0 14px;
+  text-align: left;
+}
+.modal p.nodeaddr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  color: var(--color-muted);
 }
 .walletalt a {
   color: #cc8997;

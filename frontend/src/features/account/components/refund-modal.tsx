@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { balanceKey, cashOut, setAnswersLeft, starterLeft } from "@/features/account/hooks";
-import { BrowserWalletLine, CommandBlock } from "@/features/account/components/wallet-pay";
-import { cashOutToWallet, ckbText, rpcCommand, shortKey, toHex } from "@/features/account/wallet";
+import { BrowserWalletLine } from "@/features/account/components/wallet-pay";
+import { cashOutToWallet, ckbText, shortKey } from "@/features/account/wallet";
 import { answersText } from "@/features/chat/models";
 import { getUserId } from "@/features/chat/session";
 import { useReceipts } from "@/features/proof/hooks";
@@ -83,7 +83,7 @@ export function RefundModal({ answersLeft, onClose }: { answersLeft: number | nu
       }}
     >
       <div className={toWallet ? "modal walletmodal" : "modal"} role="dialog" aria-modal="true" aria-label="Refund">
-        <div className="tiny">{toWallet ? "SEND TO YOUR FIBER NODE" : "REFUND"}</div>
+        <div className="tiny">{toWallet ? "SEND TO A FIBER WALLET" : "REFUND"}</div>
         <h2>Unused answers.</h2>
         {toWallet ? (
           <WalletPayout
@@ -124,7 +124,7 @@ export function RefundModal({ answersLeft, onClose }: { answersLeft: number | nu
             </button>
             {!result && !none && !onlyStarter && (
               <button type="button" className="walletswitch" onClick={() => setToWallet(true)}>
-                Run a Fiber node? Send to it instead
+                Send to a Fiber wallet instead
               </button>
             )}
             {!result && !none && !onlyStarter && (
@@ -139,11 +139,12 @@ export function RefundModal({ answersLeft, onClose }: { answersLeft: number | nu
 
 type Outcome = { ok: boolean; text: string; hash?: string };
 
-/* Paste an invoice made on your own Fiber node for up to the returnable
+/* Paste an invoice from your own Fiber wallet for up to the returnable
    answers; Araknet's paymaster pays it. The server checks the invoice (testnet,
    a whole number of answers, not one of Araknet's own nodes) before anything
    moves, and caps payouts per day while rupiah top-ups are simulated. When the
-   price of an answer is known, the exact new_invoice command is shown. */
+   price of an answer is known, the exact amount to ask for is shown. The wallet
+   in this browser does all of this in one tap on /wallet, so it comes first. */
 function WalletPayout({
   userId,
   returnable,
@@ -180,7 +181,7 @@ function WalletPayout({
       refresh();
       setOutcome({
         ok: true,
-        text: `Sent — ${answersText(r.answers)} (${ckbText(r.paidOutShannons)}) went to your node over Fiber. You have ${answersText(r.answersLeft)} left.`,
+        text: `Sent — ${answersText(r.answers)} (${ckbText(r.paidOutShannons)}) went to your wallet over Fiber. You have ${answersText(r.answersLeft)} left.`,
         hash: r.receipt.paymentHash,
       });
     } catch (e) {
@@ -200,14 +201,14 @@ function WalletPayout({
               : capital(msg),
         });
       else if (status === 402 || status === 429) setOutcome({ ok: false, text: capital(msg) });
-      else if (status === 400) setOutcome({ ok: false, text: "Paste a Fiber invoice made on your own node." });
+      else if (status === 400) setOutcome({ ok: false, text: "Paste an invoice from your Fiber wallet." });
       else if (status === 502) {
         refresh(); // reserved answers came back, or are still set aside
         setOutcome({
           ok: false,
           text: /in flight/i.test(msg)
             ? "The payment is still on its way — your answers stay set aside until it finishes. Check Activity in a minute."
-            : "Couldn't reach your node over Fiber (no route to it) — your answers are back. Nothing was paid.",
+            : "Couldn't reach your wallet over Fiber (it needs a channel with Araknet's node) — your answers are back. Nothing was paid.",
         });
       } else setOutcome({ ok: false, text: "Couldn't send right now — try again." });
     } finally {
@@ -234,9 +235,10 @@ function WalletPayout({
   return (
     <>
       <p>
-        Your Fiber node (CKB testnet) makes an invoice for a whole number of answers — up to {answersText(max)}
-        {worth(max)} — and Araknet&rsquo;s node pays it over Fiber. Starter answers stay with you.
+        Send up to {answersText(max)}
+        {worth(max)} to a Fiber wallet on CKB testnet. Starter answers stay with you.
       </p>
+      <BrowserWalletLine lead>Using the Fiber wallet in this browser? Send them back from there in one tap.</BrowserWalletLine>
       {price && max > 0 ? (
         <ol className="payoutsteps">
           <li>
@@ -251,43 +253,29 @@ function WalletPayout({
                 aria-label="Answers to send"
                 onChange={(e) => setCount(Number(e.target.value))}
               />
-              <span>
-                of {max}
-                {worth(n)}
-              </span>
+              <span>of {max}</span>
             </label>
           </li>
           <li>
-            <b>Make the invoice on your node</b> — replace <code>{"<your-node-rpc>"}</code> with its RPC address.
-            <CommandBlock
-              text={rpcCommand("new_invoice", {
-                amount: toHex(price * BigInt(n)),
-                currency: "Fibt",
-                description: "Araknet cash-out",
-                expiry: toHex(3600),
-              })}
-              label="Copy the new_invoice command"
-            />
-          </li>
-          <li>
-            <b>Paste the <code>invoice_address</code> it returns:</b>
+            <b>In your Fiber wallet, ask for exactly {ckbText(price * BigInt(n))}</b> (a receive or invoice request),
+            then paste the invoice here:
           </li>
         </ol>
       ) : (
-        <p>Make the invoice on your node with new_invoice (currency Fibt), then paste it here.</p>
+        <p>In your Fiber wallet, make a receive request (an invoice) and paste it here:</p>
       )}
       <textarea
         className="invoicepaste mono"
         rows={4}
         value={invoice}
         placeholder="fibt…"
-        aria-label="Invoice from your Fiber node"
+        aria-label="Invoice from your Fiber wallet"
         spellCheck={false}
         onChange={(e) => setInvoice(e.target.value)}
       />
       <p className="simline payoutnote">
-        Your node needs a channel with Araknet&rsquo;s node, or a route to it, for the payment to arrive. While rupiah
-        top-ups are simulated on testnet, payouts have a daily cap.
+        Your wallet needs a channel with Araknet&rsquo;s node for the payment to arrive. While rupiah top-ups are
+        simulated on testnet, payouts have a daily cap.
       </p>
       {outcome && (
         <p role="alert" className="statusbad walletnote">
@@ -295,12 +283,11 @@ function WalletPayout({
         </p>
       )}
       <button type="button" className="btn" disabled={pending || invoice.trim().length < 20} onClick={send}>
-        {pending ? "Sending…" : "Send to my node ↗"}
+        {pending ? "Sending…" : "Send to my wallet ↗"}
       </button>
       <button type="button" className="btn outline" onClick={onBack}>
         Back
       </button>
-      <BrowserWalletLine>No node? A Fiber wallet in this browser can receive it too.</BrowserWalletLine>
     </>
   );
 }

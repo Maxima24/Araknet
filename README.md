@@ -116,6 +116,22 @@ node scripts/export-receipts.mjs                  # → evidence/receipts.json
 node scripts/verify.mjs evidence/receipts.json    # offline receipt verification (exit ≠ 0 on tamper)
 ```
 
+### For Fiber node operators
+
+The app never shows commands: people pay by QR code or a copied invoice, or use the Fiber wallet
+in the browser. If you run your own fnn node (v0.10.x, CKB testnet), the same doors work from its
+JSON-RPC:
+
+1. `connect_peer` to Araknet's node: `/ip4/51.21.195.212/tcp/8228/p2p/QmfAQ3R3HzB45RFbCuJtLsGAnYhHT2m2kx3CWk8AiBvaw4`
+   (shown in the app as "Copy our node's address").
+2. `open_channel` to pubkey `03f640d96843855716946767be5dd3f5d1f21a09d0eff263585060c30657beb0a3`,
+   at least 100 CKB, `public: false`. It is accepted automatically; wait for `ChannelReady`.
+3. To buy answers: Answer Packs → "Pay from another Fiber wallet", then `send_payment` with the invoice.
+4. To take answers out: Refund → "Send to a Fiber wallet instead", then `new_invoice` (currency `Fibt`)
+   for the amount shown, and paste the invoice.
+
+`scripts/outside-node-live.mjs` does all of this against the hosted site, and adds an outside reseller paid by keysend.
+
 ## On-chain proof
 
 Payments inside a channel are off chain; opening and closing a channel are real CKB

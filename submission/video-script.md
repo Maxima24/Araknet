@@ -23,7 +23,7 @@ serves that.
 
 **Optional 20-second insert** (put it after 2:30, and trim the refund to 8 seconds): open
 `/wallet` with a funded browser wallet and buy 10 answers from its channel (it settles in about
-2 s), or show the node owners' invoice on /packs. "And if you do use crypto, you can pay from your own Fiber wallet, or take
+2 s), or show **Pay from another Fiber wallet** on /packs: a QR code to scan, no setup. "And if you do use crypto, you can pay from your own Fiber wallet, or take
 your balance with you."
 
 ## Checklist before publishing

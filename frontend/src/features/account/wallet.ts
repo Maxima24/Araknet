@@ -57,20 +57,3 @@ export function countdown(untilMs: number, nowMs: number): string {
 
 export const shortKey = (k: string) => (k.length > 18 ? `${k.slice(0, 8)}…${k.slice(-6)}` : k);
 
-/* For people who run their own fnn node: the JSON-RPC calls they paste into
-   a terminal on that machine. "<your-node-rpc>" is shown as written — they
-   swap in their node's RPC address. u64/u128 values are hex strings in this
-   RPC (a bare JSON number is "Invalid params"). */
-export const NODE_RPC = "<your-node-rpc>";
-
-export const toHex = (n: bigint | number) => "0x" + BigInt(n).toString(16);
-
-export function rpcCommand(method: string, params: Record<string, unknown>): string {
-  const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: [params] });
-  return `curl -s -X POST ${NODE_RPC} \\\n  -H 'content-type: application/json' \\\n  -d '${body}'`;
-}
-
-/* A channel to Araknet's node: our node accepts from 100 CKB and adds its own
-   side; 200 leaves room for the biggest invoice (500 answers) after the
-   channel's reserve. */
-export const CHANNEL_FUNDING_CKB = 200n;

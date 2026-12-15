@@ -7,15 +7,10 @@ import { Copy } from "lucide-react";
 import { toDataURL } from "qrcode";
 import { balanceKey, setAnswersLeft } from "@/features/account/hooks";
 import {
-  CHANNEL_FUNDING_CKB,
-  SHANNONS_PER_CKB,
   WALLET_CHOICES,
   ckbText,
   countdown,
   requestWalletInvoice,
-  rpcCommand,
-  shortKey,
-  toHex,
   useWalletInvoiceStatus,
 } from "@/features/account/wallet";
 import { answersText } from "@/features/chat/models";
@@ -24,25 +19,26 @@ import { errorClass, errorMessage } from "@/lib/data/araknet/client";
 import type { WalletInvoiceResponse } from "@/lib/data/types";
 import { useAppStore } from "@/stores/app-store";
 
-/* The quiet row under the rupiah packs: two optional doors for people who
-   already use Fiber. Everyone else buys packs above and never sees CKB.
-   - "Already run a Fiber node?" opens an invoice their own node pays.
+/* The quiet row under the rupiah packs: two optional ways to pay in CKB.
+   Everyone else buys packs above and never sees CKB. Nothing here asks
+   anyone to type a command.
    - "A Fiber wallet in this browser" is a full page load on purpose: /wallet
-     is served with its own response headers, so it can't be a client-side hop. */
+     is served with its own response headers, so it can't be a client-side hop.
+   - "Another Fiber wallet" shows an invoice to scan or copy. */
 export function OwnFiberRow() {
   const [open, setOpen] = useState(false);
   return (
     <div className="fiberrow rev">
-      <div className="tiny">ALREADY USE FIBER? · OPTIONAL · CKB TESTNET</div>
+      <div className="tiny">PAY WITH CKB · OPTIONAL · TESTNET</div>
       <div className="fiberchoices">
-        <button type="button" className="fiberchoice" onClick={() => setOpen(true)}>
-          <b>Already run a Fiber node?</b>
-          <span>Pay an invoice from it — the answers arrive when it settles.</span>
-        </button>
         <a className="fiberchoice" href="/wallet">
           <b>A Fiber wallet in this browser</b>
-          <span>No node needed — its keys stay on this device.</span>
+          <span>Nothing to install. Fund it from JoyID, MetaMask, UniSat or OKX.</span>
         </a>
+        <button type="button" className="fiberchoice" onClick={() => setOpen(true)}>
+          <b>Pay from another Fiber wallet</b>
+          <span>Scan or copy an invoice. The answers arrive the moment it&rsquo;s paid.</span>
+        </button>
       </div>
       {open && <NodePayModal onClose={() => setOpen(false)} />}
     </div>
@@ -68,14 +64,14 @@ function NodePayModal({ onClose }: { onClose: () => void }) {
         if (ev.target === ev.currentTarget) onClose();
       }}
     >
-      <div className="modal walletmodal" role="dialog" aria-modal="true" aria-label="Pay from your Fiber node">
-        <div className="tiny">PAY FROM YOUR FIBER NODE</div>
+      <div className="modal walletmodal" role="dialog" aria-modal="true" aria-label="Pay from a Fiber wallet">
+        <div className="tiny">PAY FROM A FIBER WALLET</div>
         {answers === null ? (
           <>
             <h2>How many answers?</h2>
             <p>
-              Araknet&rsquo;s node makes an invoice for the exact amount in CKB, and your own Fiber node on CKB
-              testnet pays it. The answers are yours the moment it settles.
+              You get an invoice for the exact amount in CKB. Pay it from your Fiber wallet (CKB testnet), and
+              the answers are yours the moment it settles.
             </p>
             <div className="walletchoices" role="group" aria-label="How many answers">
               {WALLET_CHOICES.map((n) => (
@@ -87,7 +83,7 @@ function NodePayModal({ onClose }: { onClose: () => void }) {
             <button type="button" className="btn outline" onClick={onClose}>
               Cancel
             </button>
-            <BrowserWalletLine>No node? Use a Fiber wallet in this browser instead.</BrowserWalletLine>
+            <BrowserWalletLine>No Fiber wallet? Use one in this browser. Nothing to install.</BrowserWalletLine>
           </>
         ) : (
           <NodeInvoice answers={answers} onClose={onClose} />
@@ -140,7 +136,7 @@ function NodeInvoice({ answers, onClose }: { answers: number; onClose: () => voi
     setAnswersLeft(qc, userId, status.answersLeft);
     qc.invalidateQueries({ queryKey: balanceKey(userId) });
     for (const key of ["activity", "receipts", "proof"]) qc.invalidateQueries({ queryKey: [key] });
-    showToast(`${answersText(status.answers)} added from your Fiber node`);
+    showToast(`${answersText(status.answers)} added from your Fiber wallet`);
   }, [paid, invoice, status, qc, userId, showToast]);
 
   const timeLeft = invoice ? invoice.expiresAt - now : 0;
@@ -155,7 +151,7 @@ function NodeInvoice({ answers, onClose }: { answers: number; onClose: () => voi
         <p role="status">Making an invoice on Araknet&rsquo;s node…</p>
       ) : paid ? (
         <p role="status">
-          Your node paid {ckbText(invoice.amountShannons)} over Fiber. {answersText(status?.answers ?? answers)} added —
+          Your wallet paid {ckbText(invoice.amountShannons)} over Fiber. {answersText(status?.answers ?? answers)} added —
           you have {answersText(status?.answersLeft ?? 0)} left.
         </p>
       ) : expired ? (
@@ -174,37 +170,24 @@ function NodeInvoice({ answers, onClose }: { answers: number; onClose: () => voi
                   <dt>Expires in</dt>
                   <dd className="mono">{timeLeft > 0 ? countdown(invoice.expiresAt, now) : "now — checking…"}</dd>
                 </div>
-                {invoice.payee && (
-                  <div>
-                    <dt>Our node key</dt>
-                    <dd>
-                      <CopyText text={invoice.payee} label="Copy Araknet's node key">
-                        {shortKey(invoice.payee)}
-                      </CopyText>
-                    </dd>
-                  </div>
-                )}
-                {invoice.nodeAddress && (
-                  <div>
-                    <dt>Our node address</dt>
-                    <dd>
-                      <CopyText text={invoice.nodeAddress} label="Copy Araknet's node address">
-                        {shortKey(invoice.nodeAddress)}
-                      </CopyText>
-                    </dd>
-                  </div>
-                )}
               </dl>
             </div>
           </div>
           <p className="walletwait" role="status">
             <span className="st-pulse on" aria-hidden="true" />
             <span>
-              Waiting for your node to pay this invoice — this updates by itself. If it isn&rsquo;t paid in time, it
-              simply expires and nothing is charged.
+              Waiting for your wallet to pay. This updates by itself. If it isn&rsquo;t paid in time, it simply
+              expires and nothing is charged.
             </span>
           </p>
-          <NodeSteps invoice={invoice} />
+          {invoice.nodeAddress && (
+            <p className="nodeaddr">
+              Your wallet needs a channel with Araknet&rsquo;s node.{" "}
+              <CopyText text={invoice.nodeAddress} label="Copy Araknet's node address">
+                <Copy size={13} aria-hidden="true" /> Copy our node&rsquo;s address
+              </CopyText>
+            </p>
+          )}
         </>
       )}
 
@@ -229,68 +212,15 @@ function NodeInvoice({ answers, onClose }: { answers: number; onClose: () => voi
       <button type="button" className="btn outline" onClick={onClose}>
         {paid || expired || failure ? "Close" : "Cancel"}
       </button>
-      {!paid && <BrowserWalletLine>No node? Use a Fiber wallet in this browser instead.</BrowserWalletLine>}
+      {!paid && <BrowserWalletLine>No Fiber wallet? Use one in this browser. Nothing to install.</BrowserWalletLine>}
     </>
   );
 }
 
-/* The three calls a node owner runs: reach our node, open a channel if they
-   have none, pay. Open by default — it is the whole point of this door. */
-function NodeSteps({ invoice }: { invoice: WalletInvoiceResponse }) {
+/* "No Fiber wallet?" — the other door, a full page load to /wallet */
+export function BrowserWalletLine({ children, lead = false }: { children: React.ReactNode; lead?: boolean }) {
   return (
-    <details className="nodesteps" open>
-      <summary>How to pay it from your node</summary>
-      <p className="stepsnote">
-        Run these against your own node&rsquo;s RPC: replace <code>{"<your-node-rpc>"}</code> with its address, for
-        instance <code>http://127.0.0.1:8227</code>.
-      </p>
-      <ol>
-        <li>
-          <b>Connect to Araknet&rsquo;s node.</b>
-          {invoice.nodeAddress ? (
-            <CommandBlock
-              text={rpcCommand("connect_peer", { address: invoice.nodeAddress })}
-              label="Copy the connect_peer command"
-            />
-          ) : (
-            <p>
-              Araknet&rsquo;s node isn&rsquo;t reachable from outside right now — your node needs a route to it through
-              the Fiber network instead.
-            </p>
-          )}
-        </li>
-        {invoice.payee && (
-          <li>
-            <b>No channel with us yet? Open one.</b> It puts {CHANNEL_FUNDING_CKB.toString()} CKB from your
-            node&rsquo;s on-chain testnet wallet into the channel (keep a little more there for fees); our node
-            accepts it automatically. It&rsquo;s ready after a few block confirmations — run{" "}
-            <code>list_channels</code> until it shows <code>ChannelReady</code>.
-            <CommandBlock
-              text={rpcCommand("open_channel", {
-                pubkey: invoice.payee,
-                funding_amount: toHex(CHANNEL_FUNDING_CKB * SHANNONS_PER_CKB),
-                public: false,
-              })}
-              label="Copy the open_channel command"
-            />
-          </li>
-        )}
-        <li>
-          <b>Pay the invoice.</b>
-          <CommandBlock
-            text={rpcCommand("send_payment", { invoice: invoice.invoice })}
-            label="Copy the send_payment command"
-          />
-        </li>
-      </ol>
-    </details>
-  );
-}
-
-/* "No node?" — the other door, a full page load to /wallet */
-export function BrowserWalletLine({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="walletalt">
+    <p className={lead ? "walletalt lead" : "walletalt"}>
       <a href="/wallet">{children} ↗</a>
     </p>
   );
@@ -345,18 +275,6 @@ function InvoiceBox({ text }: { text: string }) {
       />
       <CopyText text={text} label="Copy the invoice" select={() => ref.current?.select()}>
         <Copy size={14} aria-hidden="true" /> Copy invoice
-      </CopyText>
-    </div>
-  );
-}
-
-/* A command to paste into a terminal, with a copy button. */
-export function CommandBlock({ text, label }: { text: string; label: string }) {
-  return (
-    <div className="cmdblock">
-      <pre className="mono">{text}</pre>
-      <CopyText text={text} label={label}>
-        <Copy size={13} aria-hidden="true" /> Copy
       </CopyText>
     </div>
   );
