@@ -97,6 +97,16 @@ for addr in $(sed -n 's/^ *- "\(\/ip4\/[^"]*\/p2p\/[^"]*\)".*/\1/p' "$BASE/payma
   rpc "$PM" connect_peer "{\"address\":\"$addr\"}" >/dev/null 2>&1 || true
 done
 sleep 5
+# The "pay from your own wallet" screen shows this address so a wallet can connect to us.
+ADDR=$(rpc "$PM" node_info '{}' | python3 -c 'import json,sys
+a=(json.load(sys.stdin) or {}).get("addresses") or []
+print(next((x for x in a if x.startswith("/ip4/%s/" % sys.argv[1])), ""))' "$PUBLIC_IP" 2>/dev/null || true)
+if [ -n "$ADDR" ]; then
+  sed -i '/^PUBLIC_NODE_ADDRESS=/d' "$ETC/backend.env"
+  echo "PUBLIC_NODE_ADDRESS=\"$ADDR\"" >> "$ETC/backend.env"
+else
+  warn "the paymaster announced no address yet: the wallet screen shows none until this is re-run"
+fi
 systemctl start araknet-backend; trap - EXIT
 
 rpc "$PM" node_info '{}' | python3 -c 'import json,sys

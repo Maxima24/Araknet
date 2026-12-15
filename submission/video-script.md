@@ -1,10 +1,10 @@
 # Demo video script: Araknet (2 min 50 s)
 
-**Fill in before recording:** `<DEMO_URL>`, the public link. Record on it, not on localhost,
+**Record on the public link,** `https://51-21-195-212.sslip.io`, not on localhost,
 so judges see the same thing they can open.
 
 **Set-up:** a fresh browser profile (so the 3 starter answers appear), screen at 1440×900,
-browser zoom 100%. Have a second tab open on `<DEMO_URL>/status`. Record the voice separately,
+browser zoom 100%. Have a second tab open on `https://51-21-195-212.sslip.io/status`. Record the voice separately,
 or live, at an unhurried pace: about 330 words in total. The CKBoost rule is "walk through one
 complete user journey, show where Fiber is used, call out any mocked steps". Every shot below
 serves that.

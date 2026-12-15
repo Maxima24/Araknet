@@ -1,4 +1,3 @@
-<!-- To fill in before submitting: <DEMO_URL> (the public link, 3 places in this file). -->
 # Araknet — Top AI, by the answer. Settled on Fiber
 
 Top models (Claude, GPT, Gemini), one answer at a time, bought in rupiah the way people buy
@@ -18,7 +17,7 @@ The business case, with measured cost per answer for each model, is in
 
 ## For judges: 2 minutes
 
-Open **<DEMO_URL>**. No sign-up is needed.
+Open **https://51-21-195-212.sslip.io**. No sign-up is needed.
 
 | # | Do this | What it proves |
 |---|---|---|
@@ -27,7 +26,7 @@ Open **<DEMO_URL>**. No sign-up is needed.
 | 3 | Click **Verified response** under the answer, then **Verify** | Answer Details: how fast the payment settled ("Paid in … ms"), the model and the answers used. Verify checks this answer's receipt in your browser |
 | 4 | Open **Answer Packs**, choose a pack, then **Add answers** (simulated top-up, labelled). Pick **Claude Opus** (10 answers) and ask | A top-model price is a whole number of answers. A 10-answer reply is **one** Fiber payment of 10× the answer price |
 | 5 | Open **Proof & Receipts** and click **Verify all** | Every answer has a second row: the reseller's 10% commission, a separate Fiber payment. Your browser recomputes `sha256(preimage)` for every receipt and compares it with the payment hash, so nothing here relies on trusting our server |
-| 6 | Open **<DEMO_URL>/status** | The three Fiber nodes are live, with channels ready, the last settle time, and **Books: Balanced** (the ledger equals the channel movements the nodes report) |
+| 6 | Open **https://51-21-195-212.sslip.io/status** | The three Fiber nodes are live, with channels ready, the last settle time, and **Books: Balanced** (the ledger equals the channel movements the nodes report) |
 | 7 | **Activity → Request refund → Return answers** | Unused bought answers go back as a real Fiber payment. Starter answers are not refundable |
 
 On chain: the channel funding transactions and a cooperative close that paid out exactly what
@@ -68,8 +67,8 @@ come from the files cited.
 | Receipt check in the browser | Yes, Verify all | Public receipts ledger | Receipts with hash and amount | Yes | Evidence manifest of tx hashes |
 | Settle time | **Median 108 ms, p95 251 ms** (`evidence/latency.md`) | ~0.5 s | Not published | 70–207 ms | Not published |
 | Who holds the keys | The operator (prepaid credit, like airtime); own-wallet options: see REAL vs SIMULATED | One server-side payer node | **The user** (email sign-in, own node) | **The user** (browser nodes) | **The user** (browser nodes) |
-| Public Fiber network | Private channels between our nodes; the public node comes with the hosted deploy | **Public channel** | **Payment node on the public graph** | **Routes over the public network** | **Routes via a public hub** |
-| Live link | <DEMO_URL> | **Yes, 24/7** | **Yes** | Not yet (Dec 13) | **Yes** |
+| Public Fiber network | Our paymaster node is public (`/ip4/51.21.195.212/tcp/8228`), so outside wallets and resellers connect to it; its channels to our own nodes stay private | **Public channel** | **Payment node on the public graph** | **Routes over the public network** | **Routes via a public hub** |
+| Live link | **https://51-21-195-212.sslip.io** (live since Dec 15) | **Yes, 24/7** | **Yes** | Not yet (Dec 13) | **Yes** |
 
 **Where we lead:** a consumer never touches crypto; top models at a price known before
 asking; a reseller paid per answer automatically; refunds; books proven against the nodes;

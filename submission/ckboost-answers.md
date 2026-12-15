@@ -1,13 +1,12 @@
 # CKBoost answers: Araknet (draft for the team to review and paste)
 
 **Fill in before submitting:**
-- `<DEMO_URL>`: the public link (after the hosted deployment)
 - `<VIDEO_URL>`: the demo video link (YouTube or similar; CKBoost asks for a link, not an upload)
 - `<REPO_URL>`: the public repository (after the team approves publishing)
 - **[TEAM]** fields: only the team can answer these
 - **[VALIDATION]** fields: results of the Dec 15–16 user tests
 - **[CONFIRM]**: lines that depend on work still being finished (the ways into CKB from
-  Amendment 3). Keep them only once they work on `<DEMO_URL>`.
+  Amendment 3). Keep them only once they work on `https://51-21-195-212.sslip.io`.
 
 The fields and their wording come from the CKBoost campaign's own quest definitions (Quest 2:
 15 subtasks; Quest 3: 4 subtasks). Every number below has a source in the repository: the
@@ -124,7 +123,7 @@ farmed.
 **[VALIDATION]** _Add the Dec 15–16 results here (see "Validation and traction")._
 
 ### Validation and traction **[VALIDATION]**
-_To fill from the Dec 15–16 tests on `<DEMO_URL>`. Lead with behaviour, not opinions:_
+_To fill from the Dec 15–16 tests on `https://51-21-195-212.sslip.io`. Lead with behaviour, not opinions:_
 - _Testers: how many, who (students, freelancers, counter owners), where._
 - _Questions asked; the share that chose a top model; the share that went past the 3 starter
   answers._
@@ -263,7 +262,7 @@ shows the user's view and the Fiber view side by side, and says out loud that th
 simulated.
 
 ### Hosted demo and testing instructions
-`<DEMO_URL>`. No sign-up needed. A 2-minute path for judges:
+`https://51-21-195-212.sslip.io`. No sign-up needed. A 2-minute path for judges:
 1. Click **Start asking**: 3 answers are on us.
 2. Ask with **Claude Haiku** (1 answer); "answers left" goes 3 → 2. Click **Verified response**,
    then **Verify**.
@@ -271,7 +270,7 @@ simulated.
    (10 answers) and ask: one Fiber payment of 10× the answer price.
 4. **Proof & Receipts** → **Verify all**: your browser checks every receipt, including the
    reseller's 10% commission payments.
-5. `<DEMO_URL>/status`: three live nodes, channels, settle times, **Books: Balanced**.
+5. `https://51-21-195-212.sslip.io/status`: three live nodes, channels, settle times, **Books: Balanced**.
 6. **Activity → Request refund**: unused bought answers return as a Fiber payment.
 
 Code: `<REPO_URL>`. To run it yourself: `README.md` → Run.

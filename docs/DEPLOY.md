@@ -162,7 +162,15 @@ What changes:
 - It is restarted only once no payment is in flight; the backend pauses for those seconds.
 
 It prints the paymaster's full address (`/ip4/<ip>/tcp/8228/p2p/Qm…`). The outside reseller
-needs it. The setting survives later `setup-vps.sh` runs.
+needs it. It also writes that address to `PUBLIC_NODE_ADDRESS` in `/etc/araknet/backend.env`,
+so the "pay from your own wallet" screen shows it. Both settings survive later `setup-vps.sh`
+runs.
+
+After the cut-over the slow product checks (`npm run check`, `check:submit`) can't reach nodes
+from the Mac, so they show as pending, and `02-latency` fails because it can't connect. Don't run
+them on the VPS either: check 03 starts a second backend on the live ledger and kills it
+mid-payment. Their last full run before the cut-over is in `evidence/fresh-clone.md`; the live
+deployment is checked with `verify-deploy.sh --paid`.
 
 ## 7. Outside reseller [you contact them]
 

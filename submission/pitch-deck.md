@@ -1,6 +1,6 @@
 # Pitch deck: Araknet (12 slides)
 
-**Fill in before submitting:** `<DEMO_URL>` (slides 1 and 12) and **[TEAM]** (slide 12).
+**Fill in before submitting:** **[TEAM]** (slide 12).
 **[CONFIRM]** marks content that depends on the ways into CKB working on the live link.
 
 The designed version is `submission/pitch-deck.pdf`, built from `submission/deck/deck.html`
@@ -13,7 +13,7 @@ are in `knowledge/business-case.md` and `evidence/`.
 ## 1. Araknet: Top AI, by the answer.
 Top-model AI answers, one at a time, bought in rupiah like pulsa. Each answer is settled over
 Fiber, and the shop that sold it earns 10%.
-`<DEMO_URL>` · Show Me the Use Case: Fiber Network Product Hackathon, Dec 2026
+`https://51-21-195-212.sslip.io` · Show Me the Use Case: Fiber Network Product Hackathon, Dec 2026
 
 ## 2. The problem
 - Everyday AI is free now. ChatGPT made text chat unlimited for free users in Aug 2026.
@@ -125,4 +125,4 @@ their own keys on the public network. Meterline is live 24/7 and filed with a vi
 - **Advice:** stored-value and e-money rules for prepaid AI credit in Indonesia.
 - **From the Fiber team:** a hosted LSP and stablecoin channels for resellers' light nodes.
 - **Team:** [TEAM]
-Try it: `<DEMO_URL>`
+Try it: `https://51-21-195-212.sslip.io`
