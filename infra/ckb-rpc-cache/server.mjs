@@ -11,6 +11,7 @@
 // /ckb-rpc. No dependencies. Run: node server.mjs  (PORT, HOST, CKB_UPSTREAM to override).
 import http from "node:http";
 import https from "node:https";
+import { createHash } from "node:crypto";
 
 const PORT = Number(process.env.PORT || 8124);
 const HOST = process.env.HOST || "127.0.0.1";
@@ -65,13 +66,17 @@ function genesisResult(params) {
   return genesis.get(key);
 }
 
-// the last calls (method, who, how long; never their contents), for timing a channel opening:
-// GET /recent on 127.0.0.1 only (Caddy routes nothing but /ckb-rpc here)
+// the last calls (when, browser or node, method, how long, and a short hash of the params that
+// shows repeated calls without keeping their contents), for timing a channel opening: about 10
+// minutes of four nodes checking the chain every second. GET /recent on 127.0.0.1 only (Caddy
+// routes nothing but /ckb-rpc here).
 const recent = [];
 function note(entry) {
   recent.push(entry);
-  if (recent.length > 400) recent.shift();
+  if (recent.length > 5000) recent.shift();
 }
+const paramsTag = (call) =>
+  createHash("sha256").update(JSON.stringify(Array.isArray(call) ? call.map((c) => c?.params) : call?.params)).digest("hex").slice(0, 8);
 
 const windows = new Map();
 function allowed(client) {
@@ -117,14 +122,15 @@ const server = http.createServer(async (req, res) => {
   const started = Date.now();
   const method = Array.isArray(call) ? `batch(${call.map((c) => c?.method).join(",")})` : String(call?.method);
   const who = req.headers["x-forwarded-for"] ? "browser" : "node";
+  const tag = paramsTag(call);
   try {
     if (isGenesis(call)) {
       const result = await genesisResult(call.params);
-      note({ at: new Date(started).toISOString(), who, method, ms: Date.now() - started, cached: true });
+      note({ at: new Date(started).toISOString(), who, method, tag, ms: Date.now() - started, cached: true });
       return json(res, 200, `{"jsonrpc":"2.0","result":${result},"id":${JSON.stringify(call.id ?? null)}}`);
     }
     const r = await forward(body);
-    note({ at: new Date(started).toISOString(), who, method, ms: Date.now() - started });
+    note({ at: new Date(started).toISOString(), who, method, tag, ms: Date.now() - started });
     res.writeHead(r.status, { "content-type": "application/json", "cache-control": "no-store" });
     res.end(r.body);
   } catch (e) {
