@@ -75,9 +75,6 @@ export function LandingScreen() {
           </Link>
         </span>
       </footer>
-      <div className="pagecount" aria-hidden="true">
-        <b>{String(sec).padStart(2, "0")}</b> / 07
-      </div>
       <Toast />
     </main>
   );
@@ -204,7 +201,6 @@ function WhySection() {
         </div>
       </div>
       <div className="microtag">Araknet · 2026</div>
-      <div className="secnum">02 / 07</div>
     </section>
   );
 }
@@ -256,7 +252,6 @@ function ExperienceSection() {
         </div>
       </div>
       <div className="microtag">Top AI, by the answer</div>
-      <div className="secnum">03 / 07</div>
     </section>
   );
 }
@@ -290,7 +285,6 @@ function HowSection() {
         ))}
       </div>
       <div className="microtag">Nothing to cancel</div>
-      <div className="secnum">04 / 07</div>
     </section>
   );
 }
@@ -312,7 +306,6 @@ function PacksSection() {
       </p>
       <PackCards />
       <div className="microtag">No subscription</div>
-      <div className="secnum">05 / 07</div>
     </section>
   );
 }
@@ -352,7 +345,6 @@ function BehindSection() {
         <i>⟡</i> Ledger ⇌ node reconciliation
       </span>
       <div className="microtag">Araknet · 2026</div>
-      <div className="secnum">06 / 07</div>
     </section>
   );
 }
@@ -377,7 +369,6 @@ function ClosingSection() {
         <LandingComposer />
       </div>
       <div className="microtag">Ask anything</div>
-      <div className="secnum">07 / 07</div>
     </section>
   );
 }
