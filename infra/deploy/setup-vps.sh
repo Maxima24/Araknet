@@ -232,7 +232,7 @@ Wants=network-online.target fnn-paymaster.service fnn-service.service fnn-resell
 User=araknet
 WorkingDirectory=$APP/backend
 EnvironmentFile=$ETC/backend.env
-Environment=NODE_ENV=production PORT=3001 ARAKNET_DB=$VAR/araknet.db ARAKNET_LLM_STORE=$VAR/llm.local.json
+Environment=NODE_ENV=production PORT=3001 ARAKNET_DB=$VAR/araknet.db ARAKNET_LLM_STORE=$VAR/llm.local.json ARAKNET_RESELLERS=$VAR/resellers.json
 ExecStart=$BASE/node/bin/node src/server.js
 Restart=on-failure
 RestartSec=3

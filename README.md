@@ -47,6 +47,7 @@ the books say are in [On-chain proof](#on-chain-proof).
 | Top models by the answer | **REAL** — Claude Haiku (default, 1 answer), GPT-6.2 Sol and Claude Sonnet (5), Gemini 4 Neon (7), Claude Opus (10); prices set from measured cost per answer; a 10-answer reply is one Fiber payment |
 | Starter answers | **REAL** — a new visitor gets 3 answers once, paid by the operator; limited per address and per day; never refundable |
 | Verify and live status | **REAL** — the browser recomputes sha256(preimage) against each payment hash; a public status page reads the nodes and the books live |
+| Ways into CKB | **REAL** — from an outside Fiber node on another machine, over the internet to the public paymaster: pay for answers from your own node, cash out answers to your own node's invoice, and a reseller node paid 10% per answer by keysend — `evidence/outside-node.md` |
 | Fiat top-up | **SIMULATED** — the "Top up" button credits answers without charging a card; everything after the button is real testnet settlement. This is the only simulated element. |
 
 ## How Araknet compares
@@ -67,7 +68,7 @@ come from the files cited.
 | Receipt check in the browser | Yes, Verify all | Public receipts ledger | Receipts with hash and amount | Yes | Evidence manifest of tx hashes |
 | Settle time | **Median 108 ms, p95 251 ms** (`evidence/latency.md`) | ~0.5 s | Not published | 70–207 ms | Not published |
 | Who holds the keys | The operator (prepaid credit, like airtime); own-wallet options: see REAL vs SIMULATED | One server-side payer node | **The user** (email sign-in, own node) | **The user** (browser nodes) | **The user** (browser nodes) |
-| Public Fiber network | Our paymaster node is public (`/ip4/51.21.195.212/tcp/8228`), so outside wallets and resellers connect to it; its channels to our own nodes stay private | **Public channel** | **Payment node on the public graph** | **Routes over the public network** | **Routes via a public hub** |
+| Public Fiber network | Our paymaster node is public (`/ip4/51.21.195.212/tcp/8228`, plus secure WebSocket for browser wallets); an outside node on another machine opened a channel to it and paid, cashed out and earned commission over it (`evidence/outside-node.md`). Routing through third-party hubs: not yet | **Public channel** | **Payment node on the public graph** | **Routes over the public network** | **Routes via a public hub** |
 | Live link | **https://51-21-195-212.sslip.io** (live since Dec 15) | **Yes, 24/7** | **Yes** | Not yet (Dec 13) | **Yes** |
 
 **Where we lead:** a consumer never touches crypto; top models at a price known before
@@ -132,7 +133,8 @@ transactions. Araknet's four channels and one cooperative close, all on CKB Pudg
 
 Every claim cites a file in this repo or an on-chain transaction.
 
-- **All seven live acceptance checks pass** against three fnn v0.10.1 nodes on CKB testnet and a real LLM (ask-and-settle, latency, no double charge across a crash, balance exhaustion, reseller split with reconciliation, offline receipt verification, refund) — checks in `checks/product/`, a run from a fresh clone in `evidence/fresh-clone.md`.
+- **All eight locked acceptance checks pass** against three fnn v0.10.1 nodes on CKB testnet and a real LLM (ask-and-settle, latency, no double charge across a crash, balance exhaustion, reseller split with reconciliation, offline receipt verification, refund, and the whole run from a fresh clone) — checks in `checks/product/`, the fresh-clone run in `evidence/fresh-clone.md`.
+- **An outside Fiber node used all three ways into CKB on the hosted site:** from another machine, over the internet, it opened its own channel to the public paymaster (funding tx 0x71d13a848f58fd459debfb05aea57751909f000870d8e5c209da222a7f7b73d9), paid for 30 answers in 753 ms, received a 10-answer cash-out on its own invoice, and earned a reseller's 10% by keysend; the books balanced before and after, with the outside money counted separately — `evidence/outside-node.md`.
 - **Settlement is fast:** median 108 ms, p95 251 ms over a 20-payment burst with zero failures — `evidence/latency.md`.
 - **Every real payment carries a verifiable receipt:** 313 receipts (200 smoke-test payments, 53 answers, 53 reseller commissions, 7 refunds), all passing `sha256(preimage) == payment_hash` — `evidence/receipts.json`, checked by `scripts/verify.mjs`.
 - **The channels are real testnet transactions:** the paymaster → AI-service channel was funded in 0xbaf85726820a798eacbda9941dfcc2cb5b1a9ebeb0181aab0fe1a45e14791ca3; all four channels are in `evidence/onchain.md`.
