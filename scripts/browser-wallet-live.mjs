@@ -10,6 +10,8 @@
 // The books (public /api/reconcile) must balance before and after. Writes evidence/browser-wallet.md
 // and screenshots in evidence/browser-wallet/.
 //   node scripts/browser-wallet-live.mjs     (site from evidence/links.json or ARAKNET_URL; CHROME=… for another Chrome)
+// HOLD_MINUTES=10 keeps the channel open that long before closing, checking every 30 s that the
+// page's node is still connected to Araknet's node, then buys once more. NO_EVIDENCE=1 writes nothing.
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -80,6 +82,7 @@ const hasText = (t) => `document.body.innerText.includes(${JSON.stringify(t)})`;
 const clickButton = (startsWith) =>
   evaluate(`(()=>{const b=[...document.querySelectorAll('button')].find(e=>e.textContent.trim().startsWith(${JSON.stringify(startsWith)})&&!e.disabled);if(!b)return false;b.click();return true})()`);
 const shot = async (name) => {
+  if (process.env.NO_EVIDENCE) return;
   const r = await send("Page.captureScreenshot", { format: "png" });
   writeFileSync(new URL(name, SHOTS), Buffer.from(r.data, "base64"));
 };
@@ -110,7 +113,7 @@ await send("Network.enable");
 await send("Page.enable");
 await send("Runtime.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-const userId = `u_bw${Date.now().toString(36)}`;
+let userId = `u_bw${Date.now().toString(36)}`;
 await send("Page.addScriptToEvaluateOnNewDocument", { source: `try{if(!localStorage.getItem("araknetUser"))localStorage.setItem("araknetUser",${JSON.stringify(userId)})}catch{}` });
 
 // ---------------------------------------------------------------- 1. create and fund
@@ -119,6 +122,7 @@ say(`run: ${new Date().toISOString()}; headless Chrome; Araknet user ${userId}`)
 await books("before");
 await send("Page.navigate", { url: SITE + "/wallet" });
 await waitFor(`${hasText("Create a Fiber wallet in this browser")} || ${hasText("Your node")}`, 60_000, "the wallet page");
+userId = (await evaluate(`localStorage.getItem("araknetUser")`)) || userId; // a reused profile keeps its own user
 say(`page is cross-origin isolated (needed for the WASM node): ${await evaluate("self.crossOriginIsolated")}`);
 let t0 = Date.now();
 await clickButton("Create a Fiber wallet in this browser");
@@ -187,6 +191,27 @@ await shot("6-sent-back.png");
 say(`channel before closing: the wallet's side ${ckb(chNow.local_balance)}, Araknet's side ${ckb(chNow.remote_balance)}`);
 await books("with the channel open");
 
+// ---------------------------------------------------------------- optional: hold the channel open
+const HOLD = Number(process.env.HOLD_MINUTES || 0);
+if (HOLD > 0) {
+  const end = Date.now() + HOLD * 60_000;
+  let checks = 0, drops = 0, stalls = 0;
+  while (Date.now() < end) {
+    await sleep(30_000);
+    checks++;
+    const strip = await evaluate(`document.querySelector('.walletstrip')?.innerText || ""`).catch(() => "");
+    if (!strip.includes("connected") || strip.includes("connecting")) drops++;
+    if (await evaluate(`!!document.querySelector('.walletstall')`).catch(() => false)) stalls++;
+  }
+  const n0 = await answers();
+  t0 = Date.now();
+  if (!(await clickButton("10 answers"))) throw new Error("no enabled 10-answer button after the hold");
+  await waitFor(`document.querySelector('.walletstatus')?.innerText.startsWith("Paid") || !!document.querySelector('.walleterror')`, 60_000, "the purchase after the hold");
+  const err = await evaluate(`document.querySelector('.walleterror')?.innerText || ""`);
+  if (err) throw new Error(`after the hold: ${err}`);
+  say(`held the channel open ${HOLD} min: ${checks} checks, page showed "connecting" in ${drops}, Reconnect offered in ${stalls}; then bought 10 more answers in ${((Date.now() - t0) / 1000).toFixed(1)} s (answers ${n0} → ${await answers()})`);
+}
+
 // ---------------------------------------------------------------- 5. close
 const atAddress = await onChain();
 t0 = Date.now();
@@ -215,6 +240,7 @@ const leaks = sent.filter((x) => x.includes(keys.fiberKey) || x.includes(keys.ck
 say(`keys stay in the browser: of ${sent.length} requests and websocket frames the page sent, ${leaks} contained either private key`);
 if (leaks) throw new Error("a key left the page");
 
+if (process.env.NO_EVIDENCE) process.exit(0);
 writeFileSync(
   new URL("../evidence/browser-wallet.md", import.meta.url),
   `${log[0]}\n\nA Fiber node running inside a web page (fiber-js 0.10.1, WASM) on the hosted site: created, funded with testnet CKB, then a real channel with Araknet's node over secure WebSocket — buy answers, send answers back, close. Each line is checked from the page's own node, Araknet's public API or CKB testnet. Screenshots in \`evidence/browser-wallet/\`. Produced by \`node scripts/browser-wallet-live.mjs\`.\n\n${log.slice(1).map((l) => `- ${l}`).join("\n")}\n`,

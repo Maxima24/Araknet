@@ -14,6 +14,7 @@ import {
   useWalletInvoiceStatus,
 } from "@/features/account/wallet";
 import { answersText } from "@/features/chat/models";
+import { prefetchFiberJs } from "@/features/wallet/node";
 import { getUserId } from "@/features/chat/session";
 import { errorClass, errorMessage } from "@/lib/data/araknet/client";
 import type { WalletInvoiceResponse } from "@/lib/data/types";
@@ -31,7 +32,7 @@ export function OwnFiberRow() {
     <div className="fiberrow rev">
       <div className="tiny">PAY WITH CKB · OPTIONAL · TESTNET</div>
       <div className="fiberchoices">
-        <a className="fiberchoice" href="/wallet">
+        <a className="fiberchoice" href="/wallet" onPointerEnter={prefetchFiberJs} onTouchStart={prefetchFiberJs}>
           <b>A Fiber wallet in this browser</b>
           <span>Nothing to install. Fund it from JoyID, MetaMask, UniSat or OKX.</span>
         </a>

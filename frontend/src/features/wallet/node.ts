@@ -21,31 +21,43 @@ export interface WalletNode {
 }
 
 let modulePromise: Promise<FiberModule> | null = null;
-function loadFiberJs(): Promise<FiberModule> {
+/* Warm the browser's cache from another page (on hover or touch of the link to /wallet),
+   without running the module there: the file is immutable, so /wallet then loads it from cache. */
+let prefetched = false;
+export function prefetchFiberJs(): void {
+  if (prefetched || typeof fetch === "undefined") return;
+  prefetched = true;
+  fetch(FIBER_JS_URL, { credentials: "same-origin" }).catch(() => (prefetched = false));
+}
+
+/* Called as early as possible on /wallet so the 16 MB download overlaps everything else. */
+export function loadFiberJs(): Promise<FiberModule> {
   // A plain runtime import of a static file: neither bundler may follow it.
   modulePromise ??= import(/* webpackIgnore: true */ /* turbopackIgnore: true */ FIBER_JS_URL) as Promise<FiberModule>;
   modulePromise.catch(() => (modulePromise = null));
   return modulePromise;
 }
 
-/* Testnet settings as fiber-js ships them, minus the public TCP bootnodes (a browser
-   can only dial WebSocket addresses, and this wallet only ever talks to Araknet). */
-function walletConfig(fiber: Fiber): string {
+/* Testnet settings as fiber-js ships them, with Araknet's secure WebSocket address as the
+   only bootnode: a browser can only dial WebSocket addresses, this wallet only ever talks to
+   Araknet, and dialing it during startup saves the seconds of connecting afterwards. */
+function walletConfig(fiber: Fiber, araknetWss: string): string {
+  const bootnodes = araknetWss ? `bootnode_addrs:\n    - "${araknetWss}"\n` : "bootnode_addrs: []\n";
   return fiber
     .getDefaultConfig("testnet", CKB_RPC_URL)
-    .replace(/bootnode_addrs:\n(\s+- .*\n)+/, "bootnode_addrs: []\n")
+    .replace(/bootnode_addrs:\n(\s+- .*\n)+/, bootnodes)
     .replace(/announce_listening_addr: true/, "announce_listening_addr: false");
 }
 
 /* One node per page: React may mount twice, but a second start on the same
    IndexedDB store would fight the first. */
 let nodePromise: Promise<WalletNode> | null = null;
-export function startNode(keys: WalletKeys): Promise<WalletNode> {
+export function startNode(keys: WalletKeys, araknetWss = ""): Promise<WalletNode> {
   nodePromise ??= (async () => {
     const { Fiber } = await loadFiberJs();
     const fiber = new Fiber();
     await fiber.start(
-      walletConfig(fiber),
+      walletConfig(fiber, araknetWss),
       hexToBytes(keys.fiberKey),
       hexToBytes(keys.ckbKey),
       undefined,

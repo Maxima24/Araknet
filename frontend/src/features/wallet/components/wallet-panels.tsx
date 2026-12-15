@@ -147,13 +147,26 @@ export function FundPanel({ wallet }: { wallet: WalletState }) {
 
 /* ---------------------------------------------------------------- opening */
 
+/* a clock from when the channel was proposed, so the wait never looks frozen */
+function useElapsed(sinceMs: number): string {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const s = Math.max(0, Math.floor((now - sinceMs) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
 export function OpeningPanel({ channel }: { channel: Channel }) {
+  const created = Number(fromHex((channel as { created_at?: string }).created_at)) || Date.now();
+  const elapsed = useElapsed(created > 1e14 ? created / 1000 : created); // fiber reports ms (or µs)
   return (
     <div className="walletcard">
       <h2>Opening your channel</h2>
       <p className="walletwait">
         <span className="st-pulse on" aria-hidden="true" />
-        {channelStep(channel.state.state_name)}
+        {channelStep(channel.state.state_name)} · <span className="mono">{elapsed}</span>
       </p>
       <p className="walletnote">
         Usually about 2 minutes. Keep this tab open and in front until it&rsquo;s ready: the funding transaction is

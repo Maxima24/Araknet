@@ -5,7 +5,7 @@ import type { Fiber } from "@nervosnetwork/fiber-js";
 import { fetchAraknetNode, type AraknetNode } from "@/features/wallet/araknet-node";
 import { walletChain, type WalletChain } from "@/features/wallet/chain";
 import type { WalletKeys } from "@/features/wallet/keys";
-import { OPENING_STATES, startNode, type WalletNode } from "@/features/wallet/node";
+import { OPENING_STATES, loadFiberJs, startNode, type WalletNode } from "@/features/wallet/node";
 
 /* the package only exports its root, so channel types come from its methods */
 export type Channel = Awaited<ReturnType<Fiber["listChannels"]>>["channels"][number];
@@ -33,6 +33,7 @@ export interface WalletState {
 
 const POLL_MS = 10_000;
 const FAST_POLL_MS = 3_000;
+const CONNECT_POLL_MS = 1_000;
 const CALL_LIMIT_MS = 8_000; // one node call that never returns must not stop the loop
 const STALLED_AFTER_MS = 45_000;
 
@@ -86,7 +87,13 @@ export function useWallet(keys: WalletKeys): WalletState {
     (async () => {
       if (!(await claimWalletLock())) return !cancelled && setPhase({ kind: "otherTab" });
       setPhase({ kind: "loading", step: "Loading the Fiber node (about 16 MB the first time)" });
-      const [n, c, a] = await Promise.all([startNode(keys), walletChain(keys.ckbKey), fetchAraknetNode()]);
+      loadFiberJs().catch(() => {}); // the download starts now, alongside the rest
+      const araknetNode = fetchAraknetNode();
+      const [n, c, a] = await Promise.all([
+        araknetNode.then((x) => startNode(keys, x.wssAddress)),
+        walletChain(keys.ckbKey),
+        araknetNode,
+      ]);
       if (cancelled) return;
       n.fiber.connectPeer({ address: a.wssAddress }).catch(() => {}); // the poll below keeps it connected
       setNode(n);
@@ -134,7 +141,7 @@ export function useWallet(keys: WalletKeys): WalletState {
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
       await refresh().catch(() => {});
-      if (!stop) timer = setTimeout(tick, busy ? FAST_POLL_MS : POLL_MS);
+      if (!stop) timer = setTimeout(tick, !connected ? CONNECT_POLL_MS : busy ? FAST_POLL_MS : POLL_MS);
     };
     tick();
     /* browsers pause background tabs: catch up the moment this one is in front again */
@@ -147,7 +154,7 @@ export function useWallet(keys: WalletKeys): WalletState {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [phase.kind, refresh, busy]);
+  }, [phase.kind, refresh, busy, connected]);
 
   return { phase, node, chain, araknet, onchain, channel, connected, stalled, refresh };
 }
