@@ -32,6 +32,11 @@ the frontend build.
 - **Provider firewall** (security group, cloud firewall): allow inbound TCP **22, 80, 443,
   8228**, and nothing else. The setup also turns on `ufw` with the same rules.
   - Oracle Cloud's Ubuntu images also ship their own iptables rules. Open the ports there too.
+  - AWS EC2: the rules go in the instance's security group (inbound rules). Log in as
+    `ubuntu` with the key pair's `.pem` file instead of `root`, copy files to `/home/ubuntu/`, and
+    run the VPS scripts with `sudo bash`. Attach an Elastic IP before step 4: without one the
+    public IP changes whenever the instance is stopped and started, which breaks the
+    `sslip.io` link and the paymaster's announced address.
 - **Domain (optional):** an A record pointing to the server's IP. Without one the site is
   `https://<ip-with-dashes>.sslip.io`, for example `https://203-0-113-7.sslip.io`. HTTPS is
   required either way: the in-browser receipt check uses WebCrypto, which browsers only
@@ -251,6 +256,6 @@ newer channel state. Fix forward on the VPS instead. `setup-vps.sh` is safe to r
   - Never use `fnn --restore` (#1729).
 - **Security:**
   - Node RPC (8227/8237/8247) listens on 127.0.0.1 only.
-  - The backend listens on all interfaces at :3001 (`app.listen` has no host), so the
-    firewall must keep 3001 closed. Never open it at the provider.
+  - The backend listens on 127.0.0.1:3001 only (`HOST`, default 127.0.0.1). Keep 3001
+    closed at the provider anyway.
   - Secrets live in `/etc/araknet` (root only) and `/var/lib/araknet` (araknet only).
