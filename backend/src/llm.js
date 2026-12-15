@@ -156,7 +156,9 @@ const PAGE_RULES =
 export const CUT_NOTE = "\n\n*This answer reached the length limit for one answer and stops here.*";
 const cut = (text, model, limit) => {
   console.warn(`llm: ${model} reached its ${limit}-token limit; the answer is marked as cut off`);
-  return text + CUT_NOTE;
+  // Cut inside a fenced block (a document, a code block): close it, so the note shows under it.
+  const open = (text.match(/^\s*```/gm) ?? []).length % 2 === 1;
+  return text + (open ? "\n```" : "") + CUT_NOTE;
 };
 
 function withPage(question, page) {

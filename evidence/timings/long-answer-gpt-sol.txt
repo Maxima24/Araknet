@@ -1,0 +1,8 @@
+# A long answer after the length fix (ce8bea9), Dec 15 2026 ~22:55 UTC, from the Mac through backend/src/llm.js
+# Question: "give me a detailed summary of the soviet union" · model: gpt-sol (openai/gpt-6.2-sol via OpenRouter) · ceiling 8192 tokens
+# Before the fix the same question, asked on the hosted site at 22:27 UTC, stopped mid-sentence at the 1536-token ceiling.
+# Time is the model's own: question sent -> whole answer back. The Fiber payment comes after it (~0.1 s).
+seconds 37.9 · characters 10208 · words 1493 · cut off: false
+--- last 400 characters ---
+vements in science and culture. Others emphasize occupation, famine, deportations, censorship, and political repression. A central tension runs through the history: the Soviet state could mobilize people and resources for projects on an extraordinary scale, but it often did so through coercion, and its concentration of power made abuses difficult to challenge and failures difficult to correct.
+```

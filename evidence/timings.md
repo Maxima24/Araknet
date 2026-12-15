@@ -24,6 +24,7 @@ wall-clock, from the click to the result shown on screen, unless stated otherwis
 | Close a channel: click → page back to "Ready to open a channel" | **13–66 s**, median 28 s, over the twelve closes after runs 2–13 (earlier: 15 s, 41 s) | `timings/wallet-open-runs.txt`, `timings/wallet-open-trace.txt`, `timings/wallet-hold-10min.txt` |
 | A channel held open 10 minutes | 20 checks, **0** disconnects, **0** Reconnect prompts | `timings/wallet-hold-10min.txt` |
 | A link or PDF in the side panel (reader API call) | **0.7–4.3 s** | `timings/reader-live.txt` |
+| A long answer: the model writes it (1,493 words from GPT-6.2 Sol, before the payment) | **37.9 s**, complete; before the length fix the same question stopped mid-sentence | `timings/long-answer-gpt-sol.txt` |
 
 The step a consumer repeats, paying for an answer, takes milliseconds. Opening a channel happens
 once per wallet. Most of it is seven CKB blocks: CKB's propose-then-commit and Fiber's fixed wait

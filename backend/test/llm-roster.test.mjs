@@ -86,6 +86,7 @@ test("worst case: deleting the default reassigns it instead of dangling", () => 
 test("worst case: an answer that reached its token limit is marked as cut off, a whole one isn't", async () => {
   const { createServer } = await import("node:http");
   let finish = "length";
+  let content = "Looser censorship allowed public discussion of";
   const seen = [];
   const server = createServer((req, res) => {
     let body = "";
@@ -93,7 +94,7 @@ test("worst case: an answer that reached its token limit is marked as cut off, a
     req.on("end", () => {
       seen.push(JSON.parse(body).max_tokens);
       res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ choices: [{ message: { content: "Looser censorship allowed public discussion of" }, finish_reason: finish }] }));
+      res.end(JSON.stringify({ choices: [{ message: { content }, finish_reason: finish }] }));
     });
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -101,10 +102,13 @@ test("worst case: an answer that reached its token limit is marked as cut off, a
     llm.upsertProvider("local", { provider: "openai", baseUrl: `http://127.0.0.1:${server.address().port}/v1`, model: "m", apiKey: "k" });
     const cutOff = await llm.answer("summarise", "local");
     assert.ok(cutOff.endsWith(llm.CUT_NOTE), cutOff);
+    content = '```document title="Summary"\n# The Soviet Union\n\nLooser censorship allowed';
+    assert.ok((await llm.answer("summarise", "local")).endsWith("allowed\n```" + llm.CUT_NOTE)); // the document is closed first
+    content = "Looser censorship allowed public discussion of";
     finish = "stop";
     assert.equal(await llm.answer("summarise", "local"), "Looser censorship allowed public discussion of");
     const { config } = await import("../src/config.js");
-    assert.deepEqual(seen, [config.llm.maxAnswerTokens, config.llm.maxAnswerTokens]); // the default ceiling when the operator sets none
+    assert.ok(seen.length === 3 && seen.every((n) => n === config.llm.maxAnswerTokens)); // the default ceiling when the operator sets none
   } finally {
     llm.removeProvider("local");
     server.close();

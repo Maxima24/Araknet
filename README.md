@@ -141,6 +141,7 @@ scripts are in `scripts/timing/`.
 | What the person does | Wait |
 |---|---|
 | Ask a question: the Fiber payment behind the answer | **118 ms** median (last 50 answers on the hosted site) |
+| A long answer (1,500 words from GPT-6.2 Sol) | **38 s** for the model to write it, then the payment as above |
 | Buy 10 answers from the browser wallet's channel | **1.3–1.8 s** |
 | Get 5 answers back into the browser wallet | **0.8 s** |
 | Pay for 30 answers from an outside Fiber node | **753 ms** |
