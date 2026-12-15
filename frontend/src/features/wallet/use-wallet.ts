@@ -32,7 +32,8 @@ export interface WalletState {
 }
 
 const POLL_MS = 10_000;
-const FAST_POLL_MS = 3_000;
+// while a channel opens or closes: show the change the moment the node has it
+const FAST_POLL_MS = 1_000;
 const CONNECT_POLL_MS = 1_000;
 const CALL_LIMIT_MS = 8_000; // one node call that never returns must not stop the loop
 const STALLED_AFTER_MS = 45_000;
@@ -114,15 +115,22 @@ export function useWallet(keys: WalletKeys): WalletState {
     };
   }, [keys]);
 
-  const refresh = useCallback(async () => {
+  /* withBalance false: only the node's own state (no network call), for the quick checks */
+  const refresh = useCallback(async (withBalance = true) => {
     const { node: n, chain: c, araknet: a } = live.current;
     if (!n || !c || !a) return;
-    const [bal, chans, peers] = await Promise.all([
-      withLimit(c.balance()).catch(() => null),
+    // the balance is a call to a public CKB node; the channel state doesn't wait for it
+    const balance = withBalance
+      ? withLimit(c.balance())
+          .catch(() => null)
+          .then((bal) => {
+            if (bal !== null) setOnchain(bal);
+          })
+      : null;
+    const [chans, peers] = await Promise.all([
       withLimit(n.fiber.listChannels({ pubkey: a.pubkey })).catch(() => null),
       withLimit(n.fiber.listPeers()).catch(() => null),
     ]);
-    if (bal !== null) setOnchain(bal);
     if (chans) setChannel(pickChannel(chans.channels ?? []));
     const isPeer = Boolean(
       (peers as { peers?: { pubkey: string }[] } | null)?.peers?.some((p) => p.pubkey.replace(/^0x/, "") === a.pubkey),
@@ -131,6 +139,7 @@ export function useWallet(keys: WalletKeys): WalletState {
     if (isPeer) lastInTouch.current = Date.now();
     setStalled(!isPeer && Date.now() - lastInTouch.current > STALLED_AFTER_MS);
     if (!isPeer) await withLimit(n.fiber.connectPeer({ address: a.wssAddress })).catch(() => {});
+    await balance;
   }, []);
 
   /* keep reading: faster while connecting, or while a channel is opening or closing */
@@ -139,8 +148,10 @@ export function useWallet(keys: WalletKeys): WalletState {
     if (phase.kind !== "running") return;
     let stop = false;
     let timer: ReturnType<typeof setTimeout>;
+    let ticks = 0;
     const tick = async () => {
-      await refresh().catch(() => {});
+      // the balance every third check while a channel opens or closes, every check otherwise
+      await refresh(!busy || ticks++ % 3 === 0).catch(() => {});
       if (!stop) timer = setTimeout(tick, !connected ? CONNECT_POLL_MS : busy ? FAST_POLL_MS : POLL_MS);
     };
     tick();
