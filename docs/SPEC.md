@@ -171,6 +171,13 @@ unknown/disabled names refuse 402 before any cost. The LLM layer is a multi-prov
 roster (any number of Anthropic or OpenAI-compatible entries), operator-managed at
 runtime; env vars remain a single-provider fallback.
 
+**Answer length.** `maxAnswerTokens` (per entry, default `MAX_ANSWER_TOKENS`, 8192) is a
+ceiling: a short answer costs the same under any ceiling. A reply that reaches it (Anthropic
+`stop_reason: max_tokens`, OpenAI-compatible `finish_reason: length`) ends with the line
+"*This answer reached the length limit for one answer and stops here.*", so a cut-off answer
+never looks complete. At 1536 tokens, a detailed summary from GPT-6.2 Sol stopped
+mid-sentence on Dec 15.
+
 **Price per model (Amendment 1).** Each roster entry costs a whole number of answers
 (`price`, 1–20, default 1); the default model must cost 1. A reply from a model priced N is
 ONE channel payment of N × `PRICE_SHANNONS` (and one commission of N × the commission), and

@@ -82,3 +82,31 @@ test("worst case: deleting the default reassigns it instead of dangling", () => 
   assert.notEqual(roster.active, "deepseek");
   assert.throws(() => llm.removeProvider("deepseek")); // already gone
 });
+
+test("worst case: an answer that reached its token limit is marked as cut off, a whole one isn't", async () => {
+  const { createServer } = await import("node:http");
+  let finish = "length";
+  const seen = [];
+  const server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      seen.push(JSON.parse(body).max_tokens);
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ choices: [{ message: { content: "Looser censorship allowed public discussion of" }, finish_reason: finish }] }));
+    });
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    llm.upsertProvider("local", { provider: "openai", baseUrl: `http://127.0.0.1:${server.address().port}/v1`, model: "m", apiKey: "k" });
+    const cutOff = await llm.answer("summarise", "local");
+    assert.ok(cutOff.endsWith(llm.CUT_NOTE), cutOff);
+    finish = "stop";
+    assert.equal(await llm.answer("summarise", "local"), "Looser censorship allowed public discussion of");
+    const { config } = await import("../src/config.js");
+    assert.deepEqual(seen, [config.llm.maxAnswerTokens, config.llm.maxAnswerTokens]); // the default ceiling when the operator sets none
+  } finally {
+    llm.removeProvider("local");
+    server.close();
+  }
+});

@@ -36,7 +36,9 @@ export const config = {
     baseUrl: process.env.LLM_BASE_URL || "",
     apiKey: process.env.LLM_API_KEY || process.env.ANTHROPIC_API_KEY || "",
     model: process.env.LLM_MODEL || "claude-haiku-5-5",
-    maxAnswerTokens: Number(process.env.MAX_ANSWER_TOKENS || 1024),
+    // A ceiling, not a target: a short answer costs the same under any ceiling. 1024-1536 cut
+    // detailed answers off mid-sentence; 8192 fits a long summary or document.
+    maxAnswerTokens: Number(process.env.MAX_ANSWER_TOKENS || 8192),
   },
 
   // send_payment timeout (seconds). Runbook: always set explicitly.
