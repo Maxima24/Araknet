@@ -102,17 +102,28 @@ export const fromHex = (h: string | undefined | null): bigint => {
   }
 };
 
-/* Fiber's channel states, in words a person can follow */
-export function channelStep(stateName: string): string {
+const CONFIRMING = "Confirming on CKB testnet — usually about a minute";
+
+/* Fiber's channel states, in words a person can follow. Flags come as names joined by "|"
+   (fiber-json-types define_rpc_flags). Once both sides have sent their signatures the funding
+   transaction is complete and sent to CKB; the node stays in AwaitingTxSignatures until it is
+   confirmed, so that is the wait for CKB, not for signing. */
+export function channelStep(stateName: string, stateFlags = ""): string {
   switch (stateName) {
     case "NegotiatingFunding":
       return "Agreeing on the channel with Araknet's node";
+    case "AwaitingTxSignatures": {
+      const flags = stateFlags.split("|").map((f) => f.trim());
+      const signed =
+        flags.includes("TX_SIGNATURES_SENT") ||
+        (flags.includes("OUR_TX_SIGNATURES_SENT") && flags.includes("THEIR_TX_SIGNATURES_SENT"));
+      return signed ? CONFIRMING : "Signing the funding transaction";
+    }
     case "CollaboratingFundingTx":
     case "SigningCommitment":
-    case "AwaitingTxSignatures":
       return "Signing the funding transaction";
     case "AwaitingChannelReady":
-      return "Confirming on CKB testnet — usually 1–3 minutes";
+      return CONFIRMING;
     case "ChannelReady":
       return "Ready";
     case "ShuttingDown":

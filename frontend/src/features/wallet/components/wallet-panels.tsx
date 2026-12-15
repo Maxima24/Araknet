@@ -166,10 +166,10 @@ export function OpeningPanel({ channel }: { channel: Channel }) {
       <h2>Opening your channel</h2>
       <p className="walletwait">
         <span className="st-pulse on" aria-hidden="true" />
-        {channelStep(channel.state.state_name)} · <span className="mono">{elapsed}</span>
+        {channelStep(channel.state.state_name, channel.state.state_flags)} · <span className="mono">{elapsed}</span>
       </p>
       <p className="walletnote">
-        Usually about 2 minutes. Keep this tab open and in front until it&rsquo;s ready: the funding transaction is
+        Usually 1–2 minutes. Keep this tab open and in front until it&rsquo;s ready: the funding transaction is
         confirmed on CKB testnet, then the channel opens for payments.
       </p>
     </div>
