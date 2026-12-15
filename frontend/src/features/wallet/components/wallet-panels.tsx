@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { toDataURL } from "qrcode";
 import { setAnswersLeft, useBalance } from "@/features/account/hooks";
 import { cashOutToWallet, requestWalletInvoice } from "@/features/account/wallet";
 import { answersText } from "@/features/chat/models";
 import { getUserId } from "@/features/chat/session";
-import { EXPLORER_ADDRESS, FAUCET_URL, ckb } from "@/features/wallet/chain";
+import { EXPLORER_ADDRESS, EXPLORER_TX, FAUCET_URL, ckb } from "@/features/wallet/chain";
+import { FIBER_CONFIRMATIONS, fundingTxHash, useFundingProgress } from "@/features/wallet/funding-progress";
 import { randomPreimage } from "@/features/wallet/keys";
-import { PRICE_SHANNONS, SHANNONS_PER_CKB, channelStep, fromHex, hex } from "@/features/wallet/node";
+import { PRICE_SHANNONS, SHANNONS_PER_CKB, bothSigned, fromHex, hex } from "@/features/wallet/node";
 import type { Channel, WalletState } from "@/features/wallet/use-wallet";
 import { ApiError, araknet, errorMessage, errorStatus } from "@/lib/data/araknet/client";
 import type { WalletInvoiceStatus } from "@/lib/data/types";
@@ -148,30 +149,132 @@ export function FundPanel({ wallet }: { wallet: WalletState }) {
 /* ---------------------------------------------------------------- opening */
 
 /* a clock from when the channel was proposed, so the wait never looks frozen */
-function useElapsed(sinceMs: number): string {
+function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const s = Math.max(0, Math.floor((now - sinceMs) / 1000));
+  return now;
+}
+const clock = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+const blockNo = (n: number) => `#${n.toLocaleString("en-US")}`;
+const shortHash = (h: string) => `${h.slice(0, 6)}…${h.slice(-4)}`;
+
+/* When each checkpoint was first seen done, as time since the click. A checkpoint already done
+   when this panel appeared (after a reload) has no time: we didn't see when it happened. */
+function useFirstSeen(channelId: string, done: boolean[]): (number | null)[] {
+  const ref = useRef<{ id: string; at: (number | null | undefined)[] }>({ id: "", at: [] });
+  const first = ref.current.id !== channelId;
+  if (first) ref.current = { id: channelId, at: [] };
+  const now = Date.now();
+  done.forEach((d, i) => {
+    if (d && ref.current.at[i] === undefined) ref.current.at[i] = first ? null : now;
+  });
+  return done.map((_, i) => ref.current.at[i] ?? null);
 }
 
-export function OpeningPanel({ channel }: { channel: Channel }) {
-  const created = Number(fromHex((channel as { created_at?: string }).created_at)) || Date.now();
-  const elapsed = useElapsed(created > 1e14 ? created / 1000 : created); // fiber reports ms (or µs)
+type StepState = "done" | "now" | "todo";
+
+/* The opening, as checkpoints a person can watch tick by: Fiber's own channel states for the
+   first two, then CKB testnet's view of the funding transaction (read through /ckb-rpc), down to
+   each of the blocks Fiber waits for. The chain's latest block shows underneath, so even a slow
+   testnet block reads as waiting, not broken. */
+export function OpeningPanel({ channel, ckbRpcUrl }: { channel: Channel; ckbRpcUrl: string | null }) {
+  const createdRaw = Number(fromHex((channel as { created_at?: string }).created_at)) || Date.now();
+  const created = createdRaw > 1e14 ? createdRaw / 1000 : createdRaw; // fiber reports ms (or µs)
+  const now = useNow();
+  const name = channel.state.state_name;
+  const agreed = name !== "NegotiatingFunding";
+  const signed = bothSigned(name, channel.state.state_flags);
+  // the transaction's hash settles once both sides have signed
+  const txHash = signed ? fundingTxHash(channel.channel_outpoint) : null;
+  const p = useFundingProgress(txHash, ckbRpcUrl);
+  const ready = name === "ChannelReady";
+  const seen = ready || p.status === "pending" || p.status === "proposed" || p.status === "committed";
+  const inBlock = ready || (p.status === "committed" && p.block !== null);
+  const confs =
+    p.block !== null && p.tip !== null ? Math.min(FIBER_CONFIRMATIONS, Math.max(0, p.tip - p.block)) : ready ? FIBER_CONFIRMATIONS : 0;
+  const confirmed = ready || (inBlock && confs >= FIBER_CONFIRMATIONS);
+  const done = [agreed, signed, seen, inBlock, confirmed, ready];
+  const at = useFirstSeen(channel.channel_id, done);
+  const current = done.indexOf(false);
+  const state = (i: number): StepState => (done[i] ? "done" : i === current ? "now" : "todo");
+
+  const txLink = txHash ? (
+    <a className="walletlink mono" href={EXPLORER_TX + txHash} target="_blank" rel="noopener noreferrer">
+      {shortHash(txHash)} ↗
+    </a>
+  ) : null;
+  const steps: { label: string; detail?: ReactNode }[] = [
+    { label: "Channel agreed with Araknet’s node", detail: !agreed ? "Araknet’s node is checking your request." : undefined },
+    {
+      label: "Funding transaction signed by both sides",
+      detail: agreed && !signed ? "Your CKB and Araknet’s reserve go into one transaction, which both nodes sign." : undefined,
+    },
+    {
+      label: "Received by CKB testnet",
+      detail: seen ? txLink : signed ? "Sending it to CKB…" : undefined,
+    },
+    {
+      label: inBlock && p.block !== null ? `In CKB block ${blockNo(p.block)}` : "In a CKB block",
+      detail:
+        seen && !inBlock
+          ? p.status === "proposed"
+            ? "A miner has picked it up. CKB adds it to a block two blocks later."
+            : "Waiting for a miner to pick it up, usually in the next block."
+          : undefined,
+    },
+    {
+      label: confirmed ? `Confirmed by ${FIBER_CONFIRMATIONS} more blocks` : `Confirmations: ${confs} of ${FIBER_CONFIRMATIONS}`,
+      detail:
+        inBlock && !confirmed
+          ? `Fiber waits for ${FIBER_CONFIRMATIONS} blocks on top of it, so the channel can’t be undone. A block comes about every 8 seconds, sometimes slower.`
+          : undefined,
+    },
+    {
+      label: "Channel open for payments",
+      detail: confirmed && !ready ? "Your node and Araknet’s are switching the channel on." : undefined,
+    },
+  ];
+  const age = p.tipAt !== null ? Math.max(0, now - p.tipAt) : null;
+
   return (
     <div className="walletcard">
-      <h2>Opening your channel</h2>
-      <p className="walletwait">
-        <span className="st-pulse on" aria-hidden="true" />
-        {channelStep(channel.state.state_name, channel.state.state_flags)} · <span className="mono">{elapsed}</span>
-      </p>
-      <p className="walletnote">
-        Usually 1–2 minutes. Keep this tab open and in front until it&rsquo;s ready: the funding transaction is
-        confirmed on CKB testnet, then the channel opens for payments.
-      </p>
+      <h2 className="walletsteps-h">
+        Opening your channel <span className="mono walletclock">{clock(now - created)}</span>
+      </h2>
+      <ol className="walletsteps" aria-live="polite">
+        {steps.map((st, i) => (
+          <li key={i} data-state={state(i)}>
+            <span className="ws-mark" aria-hidden="true">
+              {done[i] ? <Check size={11} strokeWidth={3.5} /> : null}
+            </span>
+            <span className="ws-text">
+              <span className="ws-label">{st.label}</span>
+              {st.detail && <span className="ws-detail">{st.detail}</span>}
+            </span>
+            {at[i] !== null && <time className="mono ws-at">{clock(at[i]! - created)}</time>}
+          </li>
+        ))}
+      </ol>
+      {p.status === "rejected" && (
+        <p className="walleterror">
+          CKB testnet refused the funding transaction{p.reason ? ` (${p.reason})` : ""}. Nothing left your address.
+        </p>
+      )}
+      {signed && p.tip !== null && age !== null && (
+        <p className="walletchain">
+          <span className={age > 60_000 ? "dotwait" : "dotok"} aria-hidden="true" />
+          {age > 60_000
+            ? `CKB testnet is slow right now: its last block (${blockNo(p.tip)}) was ${Math.round(age / 1000)} s ago. Your channel carries on when the next one comes.`
+            : `CKB testnet is at block ${blockNo(p.tip)} · ${age < 3000 ? "just now" : `${Math.round(age / 1000)} s ago`}`}
+        </p>
+      )}
+      <p className="walletnote">Usually 1–2 minutes. Keep this tab open and in front until it&rsquo;s ready.</p>
     </div>
   );
 }

@@ -1,8 +1,9 @@
 // node wallet-open-trace.mjs <origin> <cdpPort> <logFile> — with the profile of a funded test wallet
-// (no channel yet): open one channel, timing every stage from the page and from fiber-js's own log,
-// then close it so the CKB goes back to the wallet's address.
+// (no channel yet): open one channel, timing every checkpoint the page shows and every step of
+// fiber-js's own log, then close it so the CKB goes back to the wallet's address.
+// SHOTS=<dir> also saves a screenshot of the page at each checkpoint.
 import { connect } from "./cdp.mjs";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 const [site, port, logFile] = [process.argv[2], Number(process.argv[3]), process.argv[4]];
 const c = await connect(port);
 const lines = [];
@@ -37,9 +38,23 @@ const timeline = [];
 let last = "";
 const until = Date.now() + 300_000;
 while (Date.now() < until) {
-  // the opening panel's step line ("Signing the funding transaction · 0:42"), without its clock
-  const s = await c.evaluate(`(document.querySelector('.walletwait')?.innerText || "").replace(/\\s*·\\s*[\\d:]+\\s*$/, "").trim()`).catch(() => "");
-  if (s !== last) { timeline.push(`${stamp()} ${s}`); last = s; }
+  // the opening panel's checkpoints: how many are ticked, and the one under way
+  const s = await c
+    .evaluate(
+      `(()=>{const li=[...document.querySelectorAll('.walletsteps li')];if(!li.length)return "";` +
+        `const now=li.find(l=>l.dataset.state==="now");` +
+        `return li.filter(l=>l.dataset.state==="done").length+"/"+li.length+" ticked"+(now?" · now: "+now.querySelector('.ws-label').innerText:"")})()`,
+    )
+    .catch(() => "");
+  if (s !== last) {
+    timeline.push(`${stamp()} ${s}`);
+    last = s;
+    if (process.env.SHOTS) {
+      mkdirSync(process.env.SHOTS, { recursive: true });
+      const shot = await c.send("Page.captureScreenshot", { format: "png" }).catch(() => null);
+      if (shot) writeFileSync(`${process.env.SHOTS}/${String(timeline.length).padStart(2, "0")}-${stamp().trim().replace(" s", "s")}.png`, Buffer.from(shot.data, "base64"));
+    }
+  }
   if (await c.evaluate(`[...document.querySelectorAll('button')].some(b=>b.textContent.trim().startsWith("10 answers")&&!b.disabled)`).catch(() => false)) break;
   await c.sleep(250);
 }

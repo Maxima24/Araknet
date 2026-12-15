@@ -102,37 +102,18 @@ export const fromHex = (h: string | undefined | null): bigint => {
   }
 };
 
-const CONFIRMING = "Confirming on CKB testnet — usually about a minute";
-
-/* Fiber's channel states, in words a person can follow. Flags come as names joined by "|"
-   (fiber-json-types define_rpc_flags). Once both sides have sent their signatures the funding
-   transaction is complete and sent to CKB; the node stays in AwaitingTxSignatures until it is
-   confirmed, so that is the wait for CKB, not for signing. */
-export function channelStep(stateName: string, stateFlags = ""): string {
-  switch (stateName) {
-    case "NegotiatingFunding":
-      return "Agreeing on the channel with Araknet's node";
-    case "AwaitingTxSignatures": {
-      const flags = stateFlags.split("|").map((f) => f.trim());
-      const signed =
-        flags.includes("TX_SIGNATURES_SENT") ||
-        (flags.includes("OUR_TX_SIGNATURES_SENT") && flags.includes("THEIR_TX_SIGNATURES_SENT"));
-      return signed ? CONFIRMING : "Signing the funding transaction";
-    }
-    case "CollaboratingFundingTx":
-    case "SigningCommitment":
-      return "Signing the funding transaction";
-    case "AwaitingChannelReady":
-      return CONFIRMING;
-    case "ChannelReady":
-      return "Ready";
-    case "ShuttingDown":
-      return "Closing — the CKB goes back to this wallet's address";
-    case "Closed":
-      return "Closed";
-    default:
-      return stateName;
-  }
+/* Both sides have sent their signatures: the funding transaction is complete and goes to CKB.
+   Fiber keeps the channel in AwaitingTxSignatures until that transaction is confirmed, so from here
+   the wait is for CKB, not for signing. Flags come as names joined by "|" (fiber-json-types
+   define_rpc_flags). */
+export function bothSigned(stateName: string, stateFlags = ""): boolean {
+  if (stateName === "AwaitingChannelReady" || stateName === "ChannelReady") return true;
+  if (stateName !== "AwaitingTxSignatures") return false;
+  const flags = stateFlags.split("|").map((f) => f.trim());
+  return (
+    flags.includes("TX_SIGNATURES_SENT") ||
+    (flags.includes("OUR_TX_SIGNATURES_SENT") && flags.includes("THEIR_TX_SIGNATURES_SENT"))
+  );
 }
 
 export const OPENING_STATES = new Set([

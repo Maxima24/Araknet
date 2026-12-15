@@ -143,7 +143,7 @@ function WalletBody({ keys }: { keys: WalletKeys }) {
       {w.channel && state === "ChannelReady" && <ReadyPanel wallet={w} channel={w.channel} />}
       {w.channel && state !== "ChannelReady" && state === "ShuttingDown" && <ClosingPanel wallet={w} />}
       {w.channel && state !== "ChannelReady" && state !== "ShuttingDown" && (
-        <OpeningPanel channel={w.channel} />
+        <OpeningPanel channel={w.channel} ckbRpcUrl={w.araknet.ckbRpcUrl} />
       )}
     </>
   );
