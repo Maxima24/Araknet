@@ -1,0 +1,135 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Fiber } from "@nervosnetwork/fiber-js";
+import { fetchAraknetNode, type AraknetNode } from "@/features/wallet/araknet-node";
+import { walletChain, type WalletChain } from "@/features/wallet/chain";
+import type { WalletKeys } from "@/features/wallet/keys";
+import { OPENING_STATES, startNode, type WalletNode } from "@/features/wallet/node";
+
+/* the package only exports its root, so channel types come from its methods */
+export type Channel = Awaited<ReturnType<Fiber["listChannels"]>>["channels"][number];
+
+export type WalletPhase =
+  | { kind: "loading"; step: string }
+  | { kind: "error"; message: string }
+  | { kind: "otherTab" }
+  | { kind: "running" };
+
+export interface WalletState {
+  phase: WalletPhase;
+  node: WalletNode | null;
+  chain: WalletChain | null;
+  araknet: AraknetNode | null;
+  /** on-chain CKB at the wallet's address, shannons (null until first read) */
+  onchain: bigint | null;
+  /** the channel with Araknet that matters now: ready, opening or closing */
+  channel: Channel | null;
+  connected: boolean;
+  refresh: () => Promise<void>;
+}
+
+const POLL_MS = 10_000;
+const FAST_POLL_MS = 3_000;
+
+/* Only one tab may run this wallet's node: two nodes on one IndexedDB store would
+   sign different channel states. The Web Locks API holds the claim for the page's life,
+   so it is claimed once per page — a remount (React runs effects twice in development)
+   must not find its own page holding it. */
+let lockClaim: Promise<boolean> | null = null;
+function claimWalletLock(): Promise<boolean> {
+  if (typeof navigator === "undefined" || !("locks" in navigator)) return Promise.resolve(true);
+  return (lockClaim ??= new Promise((resolve) => {
+    navigator.locks
+      .request("araknet-wallet-node", { ifAvailable: true }, (lock) => {
+        resolve(Boolean(lock));
+        return lock ? new Promise<void>(() => {}) : undefined; // held until the page goes away
+      })
+      .catch(() => resolve(true));
+  }));
+}
+
+function pickChannel(channels: Channel[]): Channel | null {
+  const live = channels.filter((c) => c.state.state_name !== "Closed");
+  return (
+    live.find((c) => c.state.state_name === "ChannelReady") ??
+    live.find((c) => OPENING_STATES.has(c.state.state_name)) ??
+    live[0] ??
+    null
+  );
+}
+
+export function useWallet(keys: WalletKeys): WalletState {
+  const [phase, setPhase] = useState<WalletPhase>({ kind: "loading", step: "Checking this browser" });
+  const [node, setNode] = useState<WalletNode | null>(null);
+  const [chain, setChain] = useState<WalletChain | null>(null);
+  const [araknet, setAraknet] = useState<AraknetNode | null>(null);
+  const [onchain, setOnchain] = useState<bigint | null>(null);
+  const [channel, setChannel] = useState<Channel | null>(null);
+  const [connected, setConnected] = useState(false);
+  const live = useRef({ node, chain, araknet });
+  live.current = { node, chain, araknet };
+
+  /* start: claim the tab, load fiber-js, start the node, learn the address and Araknet's node */
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!(await claimWalletLock())) return !cancelled && setPhase({ kind: "otherTab" });
+      setPhase({ kind: "loading", step: "Loading the Fiber node (about 16 MB the first time)" });
+      const [n, c, a] = await Promise.all([startNode(keys), walletChain(keys.ckbKey), fetchAraknetNode()]);
+      if (cancelled) return;
+      n.fiber.connectPeer({ address: a.wssAddress }).catch(() => {}); // the poll below keeps it connected
+      setNode(n);
+      setChain(c);
+      setAraknet(a);
+      setPhase({ kind: "running" });
+    })().catch((e: unknown) => {
+      if (cancelled) return;
+      console.debug("wallet start", e);
+      setPhase({
+        kind: "error",
+        message:
+          "The Fiber node couldn't start in this browser. Private windows and blocked site storage stop it — try a normal window.",
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [keys]);
+
+  const refresh = useCallback(async () => {
+    const { node: n, chain: c, araknet: a } = live.current;
+    if (!n || !c || !a) return;
+    const [bal, chans, peers] = await Promise.all([
+      c.balance().catch(() => null),
+      n.fiber.listChannels({ pubkey: a.pubkey }).catch(() => null),
+      n.fiber.listPeers().catch(() => null),
+    ]);
+    if (bal !== null) setOnchain(bal);
+    if (chans) setChannel(pickChannel(chans.channels ?? []));
+    const isPeer = Boolean(
+      (peers as { peers?: { pubkey: string }[] } | null)?.peers?.some((p) => p.pubkey.replace(/^0x/, "") === a.pubkey),
+    );
+    setConnected(isPeer);
+    if (!isPeer) await n.fiber.connectPeer({ address: a.wssAddress }).catch(() => {});
+  }, []);
+
+  /* keep reading: faster while connecting, or while a channel is opening or closing */
+  const busy = !connected || (channel !== null && channel.state.state_name !== "ChannelReady");
+  useEffect(() => {
+    if (phase.kind !== "running") return;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      await refresh().catch(() => {});
+      if (!stop) timer = setTimeout(tick, busy ? FAST_POLL_MS : POLL_MS);
+    };
+    tick();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [phase.kind, refresh, busy]);
+
+  return { phase, node, chain, araknet, onchain, channel, connected, refresh };
+}

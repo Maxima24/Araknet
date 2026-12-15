@@ -5,7 +5,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { WebCorner } from "@/components/ui/web-bg";
 import { useReveals } from "@/components/ui/motion";
 import { PackCards } from "@/features/account/components/pack-cards";
-import { WalletDoor } from "@/features/account/components/wallet-pay";
+import { OwnFiberRow } from "@/features/account/components/wallet-pay";
 import { useBalance } from "@/features/account/hooks";
 import { getUserId } from "@/features/chat/session";
 
@@ -34,7 +34,7 @@ export function PacksScreen() {
           <b className="text-[44px]">{shown}</b>
         </div>
         <PackCards />
-        <WalletDoor />
+        <OwnFiberRow />
       </section>
     </AppShell>
   );

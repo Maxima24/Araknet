@@ -10,11 +10,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@ckb-ccc/connector-react": "^2.3.2",
+    "@ckb-ccc/core": "^1.25.0",
+    "@nervosnetwork/fiber-js": "0.10.1",
     "@tanstack/react-query": "^5.108.7",
     "clsx": "^2.1.1",
     "lucide-react": "^1.90.0",
     "next": "15.3.8",
     "pdfjs-dist": "6.5.438",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "server-only": "^0.0.1",
@@ -24,6 +28,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "tailwindcss": "^4",

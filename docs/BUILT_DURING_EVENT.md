@@ -16,5 +16,7 @@ What predates the first commit (and is deliberately NOT in this repo):
   projects (OjaSnap, ZeroBreak). Patterns were learned from them; no code was copied.
 
 Dependencies (backend: `express`, `better-sqlite3`, `@anthropic-ai/sdk`, `@mozilla/readability`,
-`jsdom`, `dompurify`; frontend: Next.js, React, Tailwind, TanStack Query, zustand, lucide-react, `pdfjs-dist`)
+`jsdom`, `dompurify`; frontend: Next.js, React, Tailwind, TanStack Query, zustand, lucide-react, `pdfjs-dist`, `qrcode`,
+`@nervosnetwork/fiber-js` 0.10.1 (the Fiber node that runs in the browser on /wallet), `@ckb-ccc/core` and
+`@ckb-ccc/connector-react` (CKB address/balance and the wallet connector on /wallet/fund))
 and the fnn v0.10.1 / ckb-cli v2.0.0 release binaries are third-party software, used as released.
