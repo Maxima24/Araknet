@@ -16,7 +16,9 @@ import { ApiError, araknet, errorMessage, errorStatus } from "@/lib/data/araknet
 import type { WalletInvoiceStatus } from "@/lib/data/types";
 import { useAppStore } from "@/stores/app-store";
 
-/* Channel sizes. Araknet's node accepts a channel from 100 CKB and adds 100 of its own.
+/* Channel sizes. Araknet's node accepts a channel from 100 CKB. About 100 CKB of each side is the
+   channel's reserve (back on close), so Araknet's side starts with nothing to spend: it can only send back
+   what was paid in.
    What stays at the address after funding must still be a valid cell (61 CKB), plus fees. */
 const KEEP_AT_ADDRESS = 62n * SHANNONS_PER_CKB;
 const MIN_TO_OPEN = 165n * SHANNONS_PER_CKB;
@@ -135,7 +137,7 @@ export function FundPanel({ wallet }: { wallet: WalletState }) {
         <p className="walletnote">
           {full
             ? "Araknet's node isn't taking new browser channels right now (each one locks testnet CKB on our side too). Try later."
-            : `${ckb(funding)} goes into the channel; the rest stays at the address. Araknet's node adds 100 CKB on its side, so it can send answers' worth back to you later.`}
+            : `${ckb(funding)} goes into the channel, and the rest stays at the address. About 100 CKB of the channel is its reserve: you get it back when you close. Answers you buy can be sent back into the channel later.`}
         </p>
       )}
       {failure && <p className="walleterror">{failure}</p>}
