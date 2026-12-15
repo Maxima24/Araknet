@@ -131,6 +131,14 @@ function WalletBody({ keys }: { keys: WalletKeys }) {
           </dd>
         </div>
       </dl>
+      {w.stalled && (
+        <p className="walletnote walletstall">
+          Lost touch with Araknet&rsquo;s node. Your wallet and channel are saved in this browser.{" "}
+          <button type="button" className="smallbtn" onClick={() => window.location.reload()}>
+            Reconnect
+          </button>
+        </p>
+      )}
       {!w.channel && <FundPanel wallet={w} />}
       {w.channel && state === "ChannelReady" && <ReadyPanel wallet={w} channel={w.channel} />}
       {w.channel && state !== "ChannelReady" && state === "ShuttingDown" && <ClosingPanel wallet={w} />}

@@ -156,8 +156,8 @@ export function OpeningPanel({ channel }: { channel: Channel }) {
         {channelStep(channel.state.state_name)}
       </p>
       <p className="walletnote">
-        Keep this tab open until it&rsquo;s ready — the funding transaction is confirmed on CKB testnet, then the
-        channel opens for payments.
+        Usually about 2 minutes. Keep this tab open and in front until it&rsquo;s ready: the funding transaction is
+        confirmed on CKB testnet, then the channel opens for payments.
       </p>
     </div>
   );

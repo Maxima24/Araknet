@@ -26,11 +26,19 @@ export interface WalletState {
   /** the channel with Araknet that matters now: ready, opening or closing */
   channel: Channel | null;
   connected: boolean;
+  /** the page's node has been out of touch with Araknet's node for a while: offer a restart */
+  stalled: boolean;
   refresh: () => Promise<void>;
 }
 
 const POLL_MS = 10_000;
 const FAST_POLL_MS = 3_000;
+const CALL_LIMIT_MS = 8_000; // one node call that never returns must not stop the loop
+const STALLED_AFTER_MS = 45_000;
+
+function withLimit<T>(p: Promise<T>, ms = CALL_LIMIT_MS): Promise<T | null> {
+  return Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+}
 
 /* Only one tab may run this wallet's node: two nodes on one IndexedDB store would
    sign different channel states. The Web Locks API holds the claim for the page's life,
@@ -67,6 +75,8 @@ export function useWallet(keys: WalletKeys): WalletState {
   const [onchain, setOnchain] = useState<bigint | null>(null);
   const [channel, setChannel] = useState<Channel | null>(null);
   const [connected, setConnected] = useState(false);
+  const [stalled, setStalled] = useState(false);
+  const lastInTouch = useRef(Date.now());
   const live = useRef({ node, chain, araknet });
   live.current = { node, chain, araknet };
 
@@ -101,9 +111,9 @@ export function useWallet(keys: WalletKeys): WalletState {
     const { node: n, chain: c, araknet: a } = live.current;
     if (!n || !c || !a) return;
     const [bal, chans, peers] = await Promise.all([
-      c.balance().catch(() => null),
-      n.fiber.listChannels({ pubkey: a.pubkey }).catch(() => null),
-      n.fiber.listPeers().catch(() => null),
+      withLimit(c.balance()).catch(() => null),
+      withLimit(n.fiber.listChannels({ pubkey: a.pubkey })).catch(() => null),
+      withLimit(n.fiber.listPeers()).catch(() => null),
     ]);
     if (bal !== null) setOnchain(bal);
     if (chans) setChannel(pickChannel(chans.channels ?? []));
@@ -111,7 +121,9 @@ export function useWallet(keys: WalletKeys): WalletState {
       (peers as { peers?: { pubkey: string }[] } | null)?.peers?.some((p) => p.pubkey.replace(/^0x/, "") === a.pubkey),
     );
     setConnected(isPeer);
-    if (!isPeer) await n.fiber.connectPeer({ address: a.wssAddress }).catch(() => {});
+    if (isPeer) lastInTouch.current = Date.now();
+    setStalled(!isPeer && Date.now() - lastInTouch.current > STALLED_AFTER_MS);
+    if (!isPeer) await withLimit(n.fiber.connectPeer({ address: a.wssAddress })).catch(() => {});
   }, []);
 
   /* keep reading: faster while connecting, or while a channel is opening or closing */
@@ -125,11 +137,17 @@ export function useWallet(keys: WalletKeys): WalletState {
       if (!stop) timer = setTimeout(tick, busy ? FAST_POLL_MS : POLL_MS);
     };
     tick();
+    /* browsers pause background tabs: catch up the moment this one is in front again */
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       stop = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [phase.kind, refresh, busy]);
 
-  return { phase, node, chain, araknet, onchain, channel, connected, refresh };
+  return { phase, node, chain, araknet, onchain, channel, connected, stalled, refresh };
 }
