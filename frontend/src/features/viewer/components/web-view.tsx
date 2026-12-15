@@ -87,7 +87,8 @@ function AsItIs({ error, url, onRetry }: { error: unknown; url: string; onRetry:
       </div>
     );
   // a page (or plain text) the site lets others frame; other files would only download, unseen
-  if (showHere || (site?.framable && (!type || /^text\/|html|xml|json/.test(type)))) return <DirectFrame url={url} />;
+  if (site?.framable && (!type || /^text\/|html|xml|json/.test(type))) return <DirectFrame url={url} />;
+  if (showHere) return <DirectFrame url={url} unsure />;
   return (
     <ViewerError
       error={error}
@@ -100,7 +101,9 @@ function AsItIs({ error, url, onRetry }: { error: unknown; url: string; onRetry:
   );
 }
 
-function DirectFrame({ url }: { url: string }) {
+/* `unsure`: nobody could tell whether the site allows being shown here (it turned our server
+   away), and a refusing site leaves only the browser's blank page — so the way out stays in view. */
+function DirectFrame({ url, unsure = false }: { url: string; unsure?: boolean }) {
   const [loaded, setLoaded] = useState(false);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -109,7 +112,16 @@ function DirectFrame({ url }: { url: string }) {
   }, [url]);
   return (
     <>
-      {slow && !loaded && (
+      {unsure ? (
+        <div className="vw-hint" role="status">
+          <p>Blank below? Then this site doesn&rsquo;t let other apps show it.</p>
+          <div className="vw-hint-acts">
+            <a className="vw-act" href={url} target="_blank" rel="noopener noreferrer">
+              <ArrowUpRight /> Open in a new tab
+            </a>
+          </div>
+        </div>
+      ) : slow && !loaded && (
         <div className="vw-hint" role="status">
           <p>This site is slow to open here.</p>
           <div className="vw-hint-acts">
