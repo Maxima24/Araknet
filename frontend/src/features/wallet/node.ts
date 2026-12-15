@@ -49,6 +49,17 @@ function walletConfig(fiber: Fiber, araknetWss: string): string {
     .replace(/announce_listening_addr: true/, "announce_listening_addr: false");
 }
 
+/* The node logs to the browser console at "info"; a diagnostic run can ask for more detail
+   (localStorage "araknet.fiberLog" = "debug" or "trace") to time each step of a channel opening. */
+function logLevel(): "info" | "debug" | "trace" {
+  try {
+    const v = localStorage.getItem("araknet.fiberLog");
+    return v === "debug" || v === "trace" ? v : "info";
+  } catch {
+    return "info";
+  }
+}
+
 /* One node per page: React may mount twice, but a second start on the same
    IndexedDB store would fight the first. */
 let nodePromise: Promise<WalletNode> | null = null;
@@ -61,7 +72,7 @@ export function startNode(keys: WalletKeys, araknetWss = ""): Promise<WalletNode
       hexToBytes(keys.fiberKey),
       hexToBytes(keys.ckbKey),
       undefined,
-      "info",
+      logLevel(),
       "/araknet-wallet",
     );
     const info = await fiber.nodeInfo();

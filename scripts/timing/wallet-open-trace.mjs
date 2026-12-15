@@ -11,7 +11,7 @@ const stamp = () => ((Date.now() - t0) / 1000).toFixed(1).padStart(6) + " s";
 c.on((m) => {
   if (m.method === "Runtime.consoleAPICalled") {
     const text = m.params.args.map((a) => a.value ?? a.description ?? "").join(" ").replace(/\x1b\[[0-9;]*m/g, "");
-    lines.push(`${stamp()} ${m.sessionId ? "[worker]" : "[page]"} ${text.slice(0, 400)}`);
+    lines.push(`${stamp()} ${m.sessionId ? "[worker]" : "[page]"} ${text.slice(0, 600)}`);
   }
   if (m.method === "Target.attachedToTarget") {
     const sid = m.params.sessionId;
@@ -24,6 +24,8 @@ await c.send("Page.enable"); await c.send("Runtime.enable");
 await c.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
 const has = (t) => `document.body.innerText.includes(${JSON.stringify(t)})`;
 const clickButton = (s) => c.evaluate(`(()=>{const b=[...document.querySelectorAll('button')].find(e=>e.textContent.trim().startsWith(${JSON.stringify(s)})&&!e.disabled);if(!b)return false;b.click();return true})()`);
+// LOG=debug (or trace) asks the page's node for its detailed log, to see each step
+if (process.env.LOG) await c.send("Page.addScriptToEvaluateOnNewDocument", { source: `try{localStorage.setItem("araknet.fiberLog",${JSON.stringify(process.env.LOG)})}catch{}` });
 await c.send("Page.navigate", { url: site + "/wallet" });
 await c.waitFor(has("Your node"), 90_000);
 await c.waitFor(`[...document.querySelectorAll('button')].some(b=>b.textContent.trim().startsWith("Open a channel with Araknet")&&!b.disabled)`, 120_000);
