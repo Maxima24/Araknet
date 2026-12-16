@@ -91,8 +91,8 @@ every answer, paid to its own Fiber node as the answer settles.
   measured on 36 real answers.
 - **The margin holds at any size.** With light top-model users, profit before staff is ~US$1,200
   a month at 1,000 users and ~US$12M a month at 10 million, a 53–56% margin either way.
-  Break-even is about 50 users on today's single server; infrastructure stays under 0.1% of
-  revenue. Re-run it with your own assumptions: `node scripts/business/scale-model.mjs`.
+  Break-even is about 50 users on today's single server; infrastructure is 2.7% of revenue at
+  1,000 users and under 0.3% from 100,000 up. Re-run it with your own assumptions: `node scripts/business/scale-model.mjs`.
 - **Nothing is locked; everything is metered.** No feature sits behind a tier. Reading pages and
   PDFs in the side panel is free; anything that calls a model costs answers in proportion to
   its cost.

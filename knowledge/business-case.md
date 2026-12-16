@@ -143,7 +143,8 @@ as in §4, every pack sold through a counter, 0.7% to collect rupiah, generous i
 
 - **Break-even is about 50 light users** on today's single server (~US$60 a month). Each light
   user leaves ~US$1.23 a month after model cost, the reseller's 10% and collection fees.
-- **Infrastructure stays under 0.1% of revenue**, even at 10 million users and ~2,100 Fiber
+- **Infrastructure is a small, shrinking share:** 2.7% of revenue at 1,000 users, about 0.3% at
+  100,000 and 1 million, and 0.07% at 10 million users and ~2,100 Fiber
   payments a second at peak (two per answer). It is shared by every user; model cost and
   commission are paid per answer, out of that answer's price.
 - **Growth is customer-funded.** Packs are prepaid, so cash comes in before the model is

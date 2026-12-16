@@ -101,7 +101,8 @@ month in margin, and the counter earns ~US$0.22 a month per customer.
 
 - **Break-even:** ~50 users on today's one server. Every answer is prepaid and carries its own
   model cost and reseller cut.
-- **Infrastructure:** under 0.1% of revenue at every size. Fiber adds no per-payment fee.
+- **Infrastructure:** 2.7% of revenue at 1,000 users, under 0.3% from 100,000 up. Fiber adds no
+  per-payment fee.
 - **Channels** grow with shops and AI sellers, not users. A consumer never opens a channel.
 - Assumptions: light top-model users (3 Sonnet-class questions a day), all packs sold at
   counters, 0.7% to collect rupiah, 20 payments a second per node pair (not yet measured).

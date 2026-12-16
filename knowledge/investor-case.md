@@ -11,7 +11,7 @@ arithmetic is marked **calc**, and our assumptions are marked as such.
 ## 1. The bet
 
 AI will be sold the way airtime is: prepaid, in small amounts, at the counter. Most of the next
-billion AI users have no card and top up their phone in cash. Today the best models reach them
+billion AI users have no credit card and top up their phone prepaid. Today the best models reach them
 only as monthly subscriptions, which cost several times their phone spend. Araknet is the till
 that sells AI to them one answer at a time. Every answer is settled over Fiber, and the shop that
 sold it earns a cut of every answer.
@@ -36,8 +36,8 @@ itself: any AI service, sold by use, to anyone, through the shops they already u
 
 Read together: AI spending is tripling, and it is sold mostly as monthly subscriptions (our reading). The
 people who will add the next billion users are prepaid and mostly cardless, and they buy
-everything else in small units. A card can't carry a Rp90 sale, and a pack bought with QRIS now
-costs nothing to collect. What was missing was a way to settle each answer with the AI seller
+everything else in small units. A card can't carry a Rp90 sale, and Bank Indonesia's merchant fee
+on a QRIS payment this small is now 0%. What was missing was a way to settle each answer with the AI seller
 and the shop. Fiber is that way.
 
 ## 3. It makes money at 1,000 users and at 10 million
@@ -45,7 +45,7 @@ and the shop. Fiber is that way.
 Every answer is paid for in advance. It carries its own model cost and its own reseller cut, and
 it settles over Fiber with no per-payment fee. So the margin doesn't depend on size. With light
 top-model users (3 Sonnet-class questions a day, Rp40,500 a month), every pack sold through a
-counter, 0.7% to collect the rupiah, and generous infrastructure:
+counter, 0.7% to collect the rupiah (a gateway's QRIS rate), and generous infrastructure:
 
 | Users | Revenue a month | Profit before staff | Margin | Peak Fiber payments a second |
 |---:|---:|---:|---:|---:|
@@ -55,7 +55,8 @@ counter, 0.7% to collect the rupiah, and generous infrastructure:
 | 10,000,000 | $22.03M | $12.28M | 56% | 2,083 |
 
 - **Break-even is about 50 light users** on today's single server (~$60 a month).
-- **Infrastructure stays under 0.1% of revenue**, even at 10 million users.
+- **Infrastructure is a small, shrinking share of revenue:** 2.7% at 1,000 users, about 0.3% at
+  100,000 and 1 million, 0.07% at 10 million.
 - **The money comes in first.** Packs are prepaid, so each answer is paid for before its model
   cost is incurred.
 - **Acquisition costs nothing up front.** The counter earns 10% of each answer it sold, when the

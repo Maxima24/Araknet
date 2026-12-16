@@ -174,7 +174,8 @@ reseller cut, and settles with no per-payment fee. So the margin is the same at 
 at 10 million: about 53–56% after model cost, the reseller's 10% and collection fees, with light
 top-model users (3 Sonnet-class questions a day). Profit before staff is ~US$1,200 a month at
 1,000 users and ~US$12M a month at 10 million. Break-even on today's server is about 50 such
-users. Infrastructure stays under 0.1% of revenue (`knowledge/business-case.md` §5b).
+users. Infrastructure is 2.7% of revenue at 1,000 users and under 0.3% from 100,000 up
+(`knowledge/business-case.md` §5b).
 
 Fiber settlement adds no per-answer fee; channel opening and closing are occasional on-chain
 transactions. A light user (Rp40,500 a month) brings ~US$1.24 a month in margin, and the
