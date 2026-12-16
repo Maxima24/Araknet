@@ -54,6 +54,8 @@ export interface ReaderArticle {
   lang: string;
   contentHtml: string; // sanitized server-side; still only ever rendered in a sandboxed srcdoc
   framable: boolean;
+  /** the site turned Araknet's reader away: this is the Internet Archive's saved copy */
+  archived?: { at: string; copy: string };
 }
 
 export interface ReaderPdf {
@@ -63,7 +65,35 @@ export interface ReaderPdf {
   framable: boolean;
 }
 
-export type ReaderResponse = ReaderArticle | ReaderPdf;
+/* A text file: CSV/TSV, JSON, Markdown, code or plain text. Shown as text, never run. */
+export interface ReaderText {
+  kind: "text";
+  url: string;
+  title: string;
+  format: "csv" | "tsv" | "json" | "markdown" | "plain";
+  body: string;
+  truncated: boolean;
+  framable: boolean;
+}
+
+/* A Word, Excel or PowerPoint file. */
+export interface ReaderOffice {
+  kind: "office";
+  url: string;
+  title: string;
+  size: number | null;
+  framable: boolean;
+}
+
+/* What a page with no article says about itself (its meta tags). */
+export interface SitePreview {
+  title: string;
+  description: string;
+  image: string;
+  siteName: string;
+}
+
+export type ReaderResponse = ReaderArticle | ReaderPdf | ReaderText | ReaderOffice;
 
 export interface TopupResponse {
   answersLeft: number;

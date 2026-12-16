@@ -194,13 +194,34 @@ checked again, so the reader can never reach the Fiber nodes' RPC. Pages are red
 readable article (Mozilla Readability) and sanitized (DOMPurify: no scripts, styles, frames,
 forms, handlers, or non-http links); the frontend renders them only in a sandboxed
 `srcdoc` iframe. `framable` reports whether the site's own headers allow a live embed.
-Limits: 3 MB pages, 15 MB PDFs, 12 s, 5 redirects, 120 reads per minute.
+Limits: 3 MB pages, 100 MB PDFs (streamed through, never held), 12 s, 5 redirects, 120 reads
+per minute. The reader first looks at a response's type (or, for a generic type, its name)
+and reads only what that kind needs: a page or text file whole, anything else only its first
+bytes, so a 36 MB report is known to be a PDF in about a second.
+
+**Every kind of link (Dec 15).** Besides pages and PDFs:
+- *Text files* (CSV/TSV, JSON, Markdown, code, plain text) come back as `kind: "text"` with
+  the first 200,000 characters. The panel shows CSV as a table, JSON tidied and Markdown
+  formatted, always rendered as text. "Ask about this page" works on them too.
+- *Word, Excel and PowerPoint* (`kind: "office"`, or a link ending .doc/.docx/.xls/.xlsx/.ppt/
+  .pptx) open in Microsoft's free Office viewer (`view.officeapps.live.com`), which fetches
+  the file from its public link: Microsoft sees that link. Its limits: 10 MB, 5 MB for Excel.
+- *Players*: links to YouTube (videos, Shorts, playlists, start times), Vimeo, Dailymotion,
+  TikTok, Instagram, X posts, Spotify, SoundCloud, Apple Podcasts and Music, Google Maps,
+  Google Docs/Sheets/Slides/Forms and Drive files, Loom, Figma, CodePen, Reddit posts and
+  Twitch open in those sites' own embeddable players, decided from the address alone
+  (`frontend/src/features/viewer/embeds.ts`).
+- *A site that turns the server away* (401, 403, 429, 451, 503) or can't be reached is looked
+  up in the Internet Archive; its latest good copy is read as an article with
+  `archived: {at, copy}`, and the panel says it is the Archive's copy and from when.
+- *A page with no article* (an app) that won't be framed shows a card from its own meta tags
+  (`preview: {title, description, image, siteName}` in the error) with one click to its tab.
+
 When the reader can't give an article, its error says what it learned so the person's own
 browser can still show the link: `contentType` (pictures, video and sound are read for their
 headers only, never their bytes, and the panel plays them from the site), `framable` from a
 real page, and `siteStatus` when the site turned the server away (a refusal page's headers
-prove only an explicit "never frame me", reported as `framable: false`). YouTube and Vimeo
-links play in those sites' embeddable players. A live page that hasn't loaded after 8 s is
+prove only an explicit "never frame me", reported as `framable: false`). A live page that hasn't loaded after 8 s is
 replaced by Reader on its own. `/wallet` is cross-origin isolated, which would block every
 other site's frame, so leaving it inside the app reloads the next page as an ordinary one.
 

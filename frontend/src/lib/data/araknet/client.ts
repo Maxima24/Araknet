@@ -1,4 +1,4 @@
-import type { ErrorClass, Shortfall } from "@/lib/data/types";
+import type { ErrorClass, Shortfall, SitePreview } from "@/lib/data/types";
 
 /* The single typed transport. Every call goes to a relative /api/* path, which
    the catch-all route handler proxies to the backend server-side — the browser
@@ -13,7 +13,7 @@ export class ApiError extends Error {
   /** the most answers a wallet payout may carry, when the server says */
   maxAnswers?: number;
   /** reader: what the site itself said, so the panel can still show it in the person's own browser */
-  site?: { status?: number; framable?: boolean; contentType?: string };
+  site?: { status?: number; framable?: boolean; contentType?: string; preview?: SitePreview };
   constructor(message: string, cls?: ErrorClass, status?: number, shortfall?: Shortfall, maxAnswers?: number) {
     super(message);
     this.cls = cls;
@@ -33,6 +33,7 @@ export interface ErrorBody {
     siteStatus?: unknown;
     framable?: unknown;
     contentType?: unknown;
+    preview?: unknown;
   };
 }
 
@@ -43,6 +44,20 @@ interface CallInit {
 }
 
 const wholeNumber = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+
+const text = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+function sitePreview(v: unknown): SitePreview | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const p = v as Record<string, unknown>;
+  const image = text(p.image, 2000);
+  const out = {
+    title: text(p.title, 200),
+    description: text(p.description, 400),
+    image: /^https?:\/\//i.test(image) ? image : "",
+    siteName: text(p.siteName, 80),
+  };
+  return out.title || out.description ? out : undefined;
+}
 
 /* Turn a failed response's parsed body into the ApiError every caller expects. */
 export function apiErrorFrom(status: number, data: ErrorBody): ApiError {
@@ -56,6 +71,7 @@ export function apiErrorFrom(status: number, data: ErrorBody): ApiError {
       status: wholeNumber(e.siteStatus) ? e.siteStatus : undefined,
       framable: typeof e.framable === "boolean" ? e.framable : undefined,
       contentType: typeof e.contentType === "string" ? e.contentType.slice(0, 80) : undefined,
+      preview: sitePreview(e.preview),
     };
   return err;
 }

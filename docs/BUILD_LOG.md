@@ -269,6 +269,17 @@ node, so they come with the hosted deployment.
   to say "Signing" during that whole wait. It now ticks off checkpoints with proof from the
   chain: the transaction, its block, each confirmation, and CKB's latest block. Thirteen
   traced openings are in `evidence/timings.md`.
+- **Answers no longer stop mid-sentence.** A detailed summary from GPT-6.2 Sol stopped at its
+  1,536-token ceiling and was shown as complete. The ceiling is now 8,192 tokens. An answer that
+  still reaches it says so in a line at the end.
+- **The side panel opens nearly every kind of link (Dec 16).** A probe of 39 kinds of links
+  found 15 that ended at "open in a new tab": TikTok, Instagram, Maps, Word, Excel, PowerPoint,
+  CSV, JSON, raw text, sites that turn servers away, apps, and a 36 MB PDF. Word and Excel
+  links were worse than refused: the panel framed them, so the browser downloaded them. Now
+  links to 20 platforms open in their own players, Office files in Microsoft's viewer, text
+  files as tables, tidied JSON or formatted Markdown, and refused sites as the Internet
+  Archive's copy. Apps show a card from their own meta tags. PDFs stream through up to
+  100 MB.
 
 ## Results
 

@@ -8,7 +8,9 @@ import { useViewerStore } from "@/features/viewer/store";
 import { storeViewMode, storedViewMode, type ViewMode } from "@/features/viewer/view-mode";
 import type { PageAsker } from "@/features/viewer/page-ask";
 import { AskRow } from "@/features/viewer/components/ask-row";
+import { EmbedFrame, OfficeFrame, PreviewCard, TextFile } from "@/features/viewer/components/file-views";
 import { OpenOriginal, PanelHead, ReaderSkeleton, ViewerError } from "@/features/viewer/components/panel-parts";
+import { OFFICE_FILE, embedFor, type Embed } from "@/features/viewer/embeds";
 import type { ReaderArticle } from "@/lib/data/types";
 import { ApiError } from "@/lib/data/araknet/client";
 import { hostOf, safeHttpUrl } from "@/lib/links";
@@ -16,45 +18,49 @@ import { cn } from "@/utils/cn";
 
 const SLOW_LIVE_MS = 8000;
 
-/* Videos play in their own sites' embeddable players, which are made to be framed. */
-export function videoEmbed(url: string): { src: string; title: string } | null {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return null;
-  }
-  const host = u.hostname.replace(/^(www|m|music)\./, "");
-  const ok = (id: string | null | undefined) => (id && /^[\w-]{6,20}$/.test(id) ? id : null);
-  let id: string | null = null;
-  if (host === "youtube.com")
-    id = ok(u.pathname === "/watch" ? u.searchParams.get("v") : u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1]);
-  else if (host === "youtu.be") id = ok(u.pathname.slice(1).split("/")[0]);
-  if (id) return { src: `https://www.youtube-nocookie.com/embed/${id}`, title: "YouTube video" };
-  const vimeo = host === "vimeo.com" ? u.pathname.match(/^\/(\d{5,12})(?:\/|$)/)?.[1] : null;
-  if (vimeo) return { src: `https://player.vimeo.com/video/${vimeo}`, title: "Vimeo video" };
-  return null;
-}
-
+/* Videos, posts, tracks, maps and shared docs open in their sites' own embeddable players;
+   Word, Excel and PowerPoint files in Microsoft's viewer. Both are decided from the address
+   alone, so they open at once. Everything else goes through Araknet's reader. */
 export function WebView(props: { url: string; live?: boolean; asker?: PageAsker }) {
-  const video = useMemo(() => videoEmbed(props.url), [props.url]);
-  return video ? <VideoView url={props.url} video={video} /> : <PageView {...props} />;
+  const embed = useMemo(() => embedFor(props.url), [props.url]);
+  const office = useMemo(() => {
+    try {
+      return OFFICE_FILE.test(new URL(props.url).pathname);
+    } catch {
+      return false;
+    }
+  }, [props.url]);
+  if (embed) return <EmbedView url={props.url} embed={embed} />;
+  if (office) return <OfficeView url={props.url} />;
+  return <PageView {...props} />;
 }
 
-function VideoView({ url, video }: { url: string; video: { src: string; title: string } }) {
+function EmbedView({ url, embed }: { url: string; embed: Embed }) {
   return (
     <>
-      <PanelHead kicker={<Address url={url} />} title={video.title} tools={<OpenOriginal url={url} className="vw-act vw-roomy" />} />
+      <PanelHead kicker={<Address url={url} />} title={embed.title} tools={<OpenOriginal url={url} className="vw-act vw-roomy" />} />
       <div className="vw-body">
-        <iframe
-          className="vw-frame live"
-          title={video.title}
-          src={video.src}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
-        />
+        <EmbedFrame embed={embed} />
+      </div>
+    </>
+  );
+}
+
+function fileName(url: string) {
+  try {
+    const last = new URL(url).pathname.split("/").filter(Boolean).pop() ?? "";
+    return decodeURIComponent(last) || hostOf(url);
+  } catch {
+    return url;
+  }
+}
+
+function OfficeView({ url }: { url: string }) {
+  return (
+    <>
+      <PanelHead kicker={<Address url={url} />} title={fileName(url)} tools={<OpenOriginal url={url} className="vw-act vw-roomy" />} />
+      <div className="vw-body">
+        <OfficeFrame url={url} />
       </div>
     </>
   );
@@ -86,9 +92,20 @@ function AsItIs({ error, url, onRetry }: { error: unknown; url: string; onRetry:
         <audio src={url} controls />
       </div>
     );
-  // a page (or plain text) the site lets others frame; other files would only download, unseen
-  if (site?.framable && (!type || /^text\/|html|xml|json/.test(type))) return <DirectFrame url={url} />;
+  // a page (or plain text) the site lets others frame; other files (a zip, an Office file whose
+  // type merely contains "xml") would only download, unseen
+  if (site?.framable && (!type || /^text\/|^application\/(xhtml\+xml|xml|json)$|\+(xml|json)$/.test(type)))
+    return <DirectFrame url={url} />;
   if (showHere) return <DirectFrame url={url} unsure />;
+  // an app, or a site that refuses both: its own card, and one click to its tab
+  if (site?.preview)
+    return (
+      <PreviewCard
+        url={url}
+        preview={site.preview}
+        onShowHere={site.framable === undefined && site.status ? () => setShowHere(true) : undefined}
+      />
+    );
   return (
     <ViewerError
       error={error}
@@ -159,7 +176,9 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
   }, [data, url, replace]);
 
   const article = data?.kind === "article" ? data : null;
-  const finalUrl = article?.url || url;
+  const textFile = data?.kind === "text" ? data : null;
+  const office = data?.kind === "office" ? data : null;
+  const finalUrl = (article ?? textFile ?? office)?.url || url;
   const host = hostOf(finalUrl);
   const remembered = useMemo(() => storedViewMode(host), [host]);
   const mode: ViewMode = !article?.framable
@@ -213,7 +232,7 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
 
   const [askOpen, setAskOpen] = useState(false);
   const askBtn = useRef<HTMLButtonElement>(null);
-  const canAsk = !!asker && !!article;
+  const canAsk = !!asker && (!!article || !!textFile);
   const fellBack = showLive && slow && !liveLoaded; // the live site is silent: Reader stands in
   const loading = q.isFetching || (showLive && !liveLoaded && !slow);
 
@@ -262,12 +281,16 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
           </button>
         }
         kicker={<Address url={finalUrl} />}
-        title={article?.title || (q.isError ? hostOf(url) : q.isPending ? "Opening…" : host)}
+        title={(article ?? textFile ?? office)?.title || (q.isError ? hostOf(url) : q.isPending ? "Opening…" : host)}
         tools={tools}
       />
       <div className="vw-body">
         {q.isPending || data?.kind === "pdf" ? (
           <ReaderSkeleton />
+        ) : office ? (
+          <OfficeFrame url={office.url} size={office.size} />
+        ) : textFile ? (
+          <TextFile file={textFile} />
         ) : q.isError || !article ? (
           <AsItIs error={q.error} url={url} onRetry={() => void q.refetch()} />
         ) : showLive ? (
@@ -298,13 +321,16 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
             />
           </>
         ) : (
-          <ReaderFrame key="reader" article={article} />
+          <>
+            {article.archived && <ArchivedNote article={article} />}
+            <ReaderFrame key="reader" article={article} />
+          </>
         )}
       </div>
       {canAsk && askOpen && asker && (
         <AskRow
           asker={asker}
-          page={{ url: safeHttpUrl(finalUrl) ?? url, title: article.title || host, host }}
+          page={{ url: safeHttpUrl(finalUrl) ?? url, title: (article ?? textFile)?.title || host, host }}
           onHide={() => {
             setAskOpen(false);
             askBtn.current?.focus(); // focus stays in the panel
@@ -312,6 +338,24 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
         />
       )}
     </>
+  );
+}
+
+/* The site turned Araknet's reader away; this is the Internet Archive's saved copy, and says so. */
+function ArchivedNote({ article }: { article: ReaderArticle }) {
+  const when = new Date(article.archived?.at ?? "");
+  const date = Number.isNaN(when.getTime())
+    ? "an earlier date"
+    : when.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <div className="vw-hint" role="status">
+      <p>This site turned Araknet&rsquo;s reader away, so this is the Internet Archive&rsquo;s copy from {date}.</p>
+      <div className="vw-hint-acts">
+        <a className="vw-act" href={article.url} target="_blank" rel="noopener noreferrer">
+          <ArrowUpRight /> Open the live site
+        </a>
+      </div>
+    </div>
   );
 }
 

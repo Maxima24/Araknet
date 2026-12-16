@@ -1,0 +1,156 @@
+"use client";
+
+import { useMemo } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { AnswerMarkdown } from "@/features/chat/components/answer-markdown";
+import { officeViewer, type Embed } from "@/features/viewer/embeds";
+import type { ReaderText, SitePreview } from "@/lib/data/types";
+
+/* A site's own embeddable player (a video, a post, a track, a map, a shared doc). */
+export function EmbedFrame({ embed }: { embed: Embed }) {
+  return (
+    <iframe
+      className="vw-frame live"
+      title={embed.title}
+      src={embed.src}
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
+      allowFullScreen
+      referrerPolicy="strict-origin-when-cross-origin"
+      sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox allow-forms"
+    />
+  );
+}
+
+/* Word, Excel and PowerPoint, in Microsoft's free web viewer, which fetches the file from its
+   public link. Its limits: 10 MB for Word and PowerPoint, 5 MB for Excel. */
+export function OfficeFrame({ url, size }: { url: string; size?: number | null }) {
+  const excel = /\.xlsx?$/i.test(new URL(url).pathname);
+  const tooBig = !!size && size > (excel ? 5 : 10) * 1024 * 1024;
+  return (
+    <>
+      {tooBig && (
+        <div className="vw-hint" role="status">
+          <p>This file may be too large for the viewer ({excel ? "5" : "10"} MB at most).</p>
+          <div className="vw-hint-acts">
+            <a className="vw-act" href={url} target="_blank" rel="noopener noreferrer">
+              <ArrowUpRight /> Open in a new tab
+            </a>
+          </div>
+        </div>
+      )}
+      <iframe
+        className="vw-frame live"
+        title="Office document"
+        src={officeViewer(url)}
+        referrerPolicy="no-referrer"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"
+      />
+      <p className="vw-credit">Shown with Microsoft&rsquo;s free Office viewer.</p>
+    </>
+  );
+}
+
+/* CSV and TSV rows: quoted fields, doubled quotes and line breaks inside quotes. */
+export function parseDelimited(text: string, sep: string, maxRows = 1000): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < text.length && rows.length < maxRows; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') (field += '"'), i++;
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"' && field === "") quoted = true;
+    else if (c === sep) row.push(field), (field = "");
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+    } else field += c;
+  }
+  if ((field || row.length) && rows.length < maxRows) row.push(field), rows.push(row);
+  return rows;
+}
+
+const MAX_COLS = 60;
+
+/* A text file laid out by kind: a table, tidied JSON, formatted Markdown, or the text as it is.
+   Everything is rendered as text by React: nothing in the file can run. */
+export function TextFile({ file }: { file: ReaderText }) {
+  const view = useMemo(() => {
+    if (file.format === "csv" || file.format === "tsv") {
+      const rows = parseDelimited(file.body, file.format === "csv" ? "," : "\t");
+      if (rows.length > 1 && rows[0].length > 1) return { kind: "table" as const, rows };
+    }
+    if (file.format === "json") {
+      try {
+        return { kind: "pre" as const, text: JSON.stringify(JSON.parse(file.body), null, 2) };
+      } catch {
+        /* not whole JSON (cut off, or JSON lines): shown as it is */
+      }
+    }
+    if (file.format === "markdown") return { kind: "markdown" as const };
+    return { kind: "pre" as const, text: file.body };
+  }, [file]);
+  return (
+    <div className="vw-scroll">
+      {file.truncated && <p className="vw-cut">The start of a long file is shown here. The whole file opens in a new tab.</p>}
+      {view.kind === "markdown" ? (
+        <article className="vw-doc">
+          <AnswerMarkdown text={file.body} />
+        </article>
+      ) : view.kind === "table" ? (
+        <div className="vw-tablewrap">
+          <table className="vw-table">
+            <thead>
+              <tr>
+                {view.rows[0].slice(0, MAX_COLS).map((c, i) => (
+                  <th key={i}>{c}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {view.rows.slice(1).map((r, i) => (
+                <tr key={i}>
+                  {r.slice(0, MAX_COLS).map((c, j) => (
+                    <td key={j}>{c}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <pre className="vw-pre">{view.text}</pre>
+      )}
+    </div>
+  );
+}
+
+/* A site that works only in its own tab (an app, or a site that refuses both our reader and
+   framing): what it says about itself, and one click to open it. */
+export function PreviewCard({ url, preview, onShowHere }: { url: string; preview: SitePreview; onShowHere?: () => void }) {
+  return (
+    <div className="vw-card" role="status">
+      {preview.image && <img className="vw-card-img" src={preview.image} alt="" referrerPolicy="no-referrer" loading="lazy" />}
+      <p className="vw-card-site">{preview.siteName}</p>
+      <p className="vw-card-title">{preview.title || preview.siteName}</p>
+      {preview.description && <p className="vw-card-desc">{preview.description}</p>}
+      <p className="vw-card-why">This site only works in its own tab.</p>
+      <div className="vw-error-acts">
+        <a className="btn" href={url} target="_blank" rel="noopener noreferrer">
+          Open in a new tab <ArrowUpRight size={15} />
+        </a>
+        {onShowHere && (
+          <button type="button" className="btn outline" onClick={onShowHere}>
+            Show the site here
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

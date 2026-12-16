@@ -11,6 +11,7 @@ import http from "node:http";
 import https from "node:https";
 import net from "node:net";
 import zlib from "node:zlib";
+import { PassThrough } from "node:stream";
 import { JSDOM } from "jsdom";
 import { Readability } from "@mozilla/readability";
 import createDOMPurify from "dompurify";
@@ -28,7 +29,8 @@ export class ReaderUnreachable extends Error {
 }
 
 const PAGE_LIMIT = 3 * 1024 * 1024;
-const FILE_LIMIT = 15 * 1024 * 1024;
+const PDF_LIMIT = 100 * 1024 * 1024; // streamed through to the person's browser, never held here
+const TEXT_SHOW = 200_000; // characters of a text file the panel shows
 const TIMEOUT_MS = 12_000;
 const MAX_REDIRECTS = 5;
 const USER_AGENT = "Mozilla/5.0 (compatible; AraknetReader/1.0)";
@@ -89,7 +91,9 @@ export function checkUrl(raw) {
   return u;
 }
 
-function getOnce(u, limit) {
+// mode "body": the whole body, up to limit. "peek": a page or text file whole, anything else
+// only its first bytes (enough to tell a PDF). "stream": the body as a stream, for the caller.
+function getOnce(u, limit, mode = "body") {
   return new Promise((resolve, reject) => {
     const mod = u.protocol === "https:" ? https : http;
     const req = mod.get(
@@ -111,7 +115,7 @@ function getOnce(u, limit) {
         }
         // pictures, video and sound are shown by the person's own browser, straight from the
         // site: only the headers are needed here, never the bytes
-        if (/^(image|video|audio)\//i.test(String(res.headers["content-type"] ?? ""))) {
+        if (mode !== "stream" && /^(image|video|audio)\//i.test(String(res.headers["content-type"] ?? ""))) {
           resolve({ status: res.statusCode, headers: res.headers, body: Buffer.alloc(0) });
           return req.destroy();
         }
@@ -120,18 +124,35 @@ function getOnce(u, limit) {
           enc === "gzip" ? res.pipe(zlib.createGunzip()) :
           enc === "deflate" ? res.pipe(zlib.createInflate()) :
           enc === "br" ? res.pipe(zlib.createBrotliDecompress()) : res;
+        if (mode === "stream") {
+          body.on("close", () => req.destroy());
+          return resolve({ status: res.statusCode, headers: res.headers, stream: body });
+        }
+        const kind = kindOf(contentType(res.headers), u.pathname);
+        if (mode === "peek" && kind !== "html" && kind !== "text") {
+          const done = (head) => {
+            resolve({ status: res.statusCode, headers: res.headers, body: head });
+            req.destroy();
+          };
+          body.once("data", (c) => done(c.subarray(0, 1024)));
+          body.once("end", () => done(Buffer.alloc(0)));
+          body.once("error", reject);
+          return;
+        }
         const chunks = [];
         let size = 0;
         body.on("data", (c) => {
           size += c.length;
-          if (size > limit) {
-            req.destroy();
-            reject(
-              Object.assign(new ReaderRefusal("that page is too large to open here", 413), {
-                details: { framable: framable(res.headers), contentType: contentType(res.headers) },
-              }),
-            );
-          } else chunks.push(c);
+          if (size <= limit) return void chunks.push(c);
+          req.destroy();
+          // a long text file is shown in part; a page has to be whole to be read
+          if (mode === "peek" && kind === "text")
+            return resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) });
+          reject(
+            Object.assign(new ReaderRefusal("that page is too large to open here", 413), {
+              details: { framable: framable(res.headers), contentType: contentType(res.headers) },
+            }),
+          );
         });
         body.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
         body.on("error", reject);
@@ -148,11 +169,12 @@ function getOnce(u, limit) {
   });
 }
 
-async function fetchPublic(raw, limit) {
+async function fetchPublic(raw, limit, mode = "body") {
   let u = checkUrl(raw);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const r = await getOnce(u, limit);
+    const r = await getOnce(u, limit, mode);
     if (!r.redirect) {
+      if (r.status >= 400) r.stream?.destroy();
       if (r.status >= 400)
         // a site that refuses our server may still open in the person's own browser. A refusal
         // page's headers say nothing sure about the real page's, except an outright "never frame me"
@@ -166,8 +188,81 @@ async function fetchPublic(raw, limit) {
   throw new ReaderUnreachable("the site redirected too many times");
 }
 
-const isPdf = (res) => /application\/pdf/i.test(String(res.headers["content-type"] ?? "")) || res.body.subarray(0, 5).toString() === "%PDF-";
-const fileTitle = (u) => decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() ?? u.hostname);
+const fileTitle = (u) => {
+  const last = u.pathname.split("/").filter(Boolean).pop() ?? u.hostname;
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+};
+
+// What a response is, from its type, or from its name when the type says nothing useful.
+const OFFICE_TYPE = /^application\/(msword|vnd\.ms-(excel|powerpoint)|vnd\.openxmlformats-officedocument\.)/i;
+const OFFICE_NAME = /\.(docx?|xlsx?|pptx?)$/i;
+const TEXT_TYPE = /^(text\/|application\/([\w.-]+\+)?(json|xml|yaml|x-yaml|toml|javascript|ecmascript|x-ndjson|x-sh|sql)$)/i;
+const TEXT_NAME = /\.(txt|md|markdown|csv|tsv|json|ndjson|ya?ml|toml|xml|log|ini|cfg|conf|js|mjs|ts|tsx|jsx|py|rb|go|rs|java|kt|c|h|cc|cpp|hpp|cs|swift|php|sh|sql|css|scss|r|lua|dart|sol)$/i;
+const GENERIC_TYPE = /^(application\/(octet-stream|binary|x-download|force-download)|binary\/octet-stream|)$/i;
+export function kindOf(type, pathname = "") {
+  const t = String(type ?? "").toLowerCase();
+  if (t === "text/html" || t === "application/xhtml+xml") return "html";
+  if (t === "application/pdf" || t === "application/x-pdf") return "pdf";
+  if (/^(image|video|audio)\//.test(t)) return "media";
+  if (OFFICE_TYPE.test(t)) return "office";
+  if (TEXT_TYPE.test(t)) return "text";
+  if (GENERIC_TYPE.test(t)) {
+    if (/\.pdf$/i.test(pathname)) return "pdf";
+    if (OFFICE_NAME.test(pathname)) return "office";
+    if (TEXT_NAME.test(pathname)) return "text";
+  }
+  return "other";
+}
+
+// How the panel lays a text file out.
+export function textFormat(type, pathname = "") {
+  const t = String(type ?? "").toLowerCase();
+  if (t === "text/csv" || /\.csv$/i.test(pathname)) return "csv";
+  if (t === "text/tab-separated-values" || /\.tsv$/i.test(pathname)) return "tsv";
+  if (/(^application\/|\+)json$/.test(t) || /\.json$/i.test(pathname)) return "json";
+  if (/^text\/(x-)?markdown$/.test(t) || /\.(md|markdown)$/i.test(pathname)) return "markdown";
+  return "plain";
+}
+
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const unescapeHtml = (s) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) =>
+    e[0] === "#" ? String.fromCodePoint(parseInt(e.slice(1).replace(/^x/i, ""), e[1].toLowerCase() === "x" ? 16 : 10) || 32) : (ENTITIES[e.toLowerCase()] ?? m),
+  );
+
+// A page with no article (an app, a video site): what it says about itself in its meta tags,
+// so the panel can show a card instead of an error. Plain strings only; the image must be http(s).
+export function pagePreview(html, url) {
+  const head = String(html).slice(0, 300_000);
+  const meta = (...names) => {
+    for (const name of names) {
+      const tag = new RegExp(`<meta\\b[^>]*(?:property|name)\\s*=\\s*["']${name.replace(/[.:]/g, "\\$&")}["'][^>]*>`, "i").exec(head)?.[0];
+      const content = tag && /\bcontent\s*=\s*(["'])([\s\S]*?)\1/i.exec(tag)?.[2];
+      if (content?.trim()) return unescapeHtml(content).replace(/\s+/g, " ").trim();
+    }
+    return "";
+  };
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  const title = meta("og:title", "twitter:title") || unescapeHtml(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(head)?.[1] ?? "").replace(/\s+/g, " ").trim();
+  const description = meta("og:description", "twitter:description", "description");
+  let image = meta("og:image", "og:image:url", "twitter:image");
+  try {
+    image = image ? new URL(image, url).href : "";
+  } catch {
+    image = "";
+  }
+  if (!title && !description) return null;
+  return {
+    title: title.slice(0, 200),
+    description: description.slice(0, 400),
+    image: /^https?:\/\//i.test(image) ? image : "",
+    siteName: (meta("og:site_name") || host).slice(0, 80),
+  };
+}
 
 const contentType = (headers) => String(headers["content-type"] ?? "text/html").split(";")[0].trim().toLowerCase();
 
@@ -251,25 +346,59 @@ function remember(key, value) {
   return value;
 }
 
+// A site that turns our server away, or can't be reached, may still be in the Internet Archive.
+const REFUSED = new Set([401, 403, 429, 451, 503]);
+export const archiveTime = (ts) =>
+  `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}T${ts.slice(8, 10)}:${ts.slice(10, 12)}:${ts.slice(12, 14)}Z`;
+async function fromArchive(key) {
+  const found = await fetchPublic(`https://archive.org/wayback/available?url=${encodeURIComponent(key)}`, 64 * 1024);
+  const snap = JSON.parse(decode(found.body, "")).archived_snapshots?.closest;
+  const ts = String(snap?.timestamp ?? "");
+  if (!snap?.available || String(snap.status) !== "200" || !/^\d{14}$/.test(ts)) return null;
+  // id_ asks for the page exactly as it was saved, without the archive's own toolbar
+  const res = await fetchPublic(`https://web.archive.org/web/${ts}id_/${key}`, PAGE_LIMIT, "peek");
+  if (kindOf(contentType(res.headers), res.url.pathname) !== "html") return null;
+  const article = extractArticle(decode(res.body, res.headers["content-type"]), key);
+  return { kind: "article", url: key, ...article, framable: false, archived: { at: archiveTime(ts), copy: `https://web.archive.org/web/${ts}/${key}` } };
+}
+
 export async function read(rawUrl) {
   const key = checkUrl(rawUrl).href;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
-  const res = await fetchPublic(key, FILE_LIMIT);
+  let res;
+  try {
+    res = await fetchPublic(key, PAGE_LIMIT, "peek");
+  } catch (e) {
+    if (e instanceof ReaderUnreachable && (REFUSED.has(e.details?.siteStatus) || !e.details?.siteStatus)) {
+      const saved = await fromArchive(key).catch(() => null);
+      if (saved) return remember(key, saved);
+    }
+    throw e;
+  }
   const url = res.url.href;
-  if (isPdf(res)) return remember(key, { kind: "pdf", url, title: fileTitle(res.url), framable: framable(res.headers) });
-  const asIs = { framable: framable(res.headers), contentType: contentType(res.headers), url };
-  const type = asIs.contentType;
-  if (!/html/i.test(type))
+  const type = contentType(res.headers);
+  const kind = kindOf(type, res.url.pathname);
+  const asIs = { framable: framable(res.headers), contentType: type, url };
+  const title = fileTitle(res.url);
+  if (kind === "pdf" || res.body.subarray(0, 5).toString() === "%PDF-")
+    return remember(key, { kind: "pdf", url, title, framable: asIs.framable });
+  if (kind === "office")
+    return remember(key, { kind: "office", url, title, size: Number(res.headers["content-length"]) || null, framable: false });
+  if (kind === "text") {
+    const all = decode(res.body, res.headers["content-type"]);
+    const truncated = all.length > TEXT_SHOW || Number(res.headers["content-length"]) > res.body.length;
+    return remember(key, { kind: "text", url, title, format: textFormat(type, res.url.pathname), body: all.slice(0, TEXT_SHOW), truncated, framable: asIs.framable });
+  }
+  if (kind !== "html")
     throw Object.assign(new ReaderRefusal("this kind of file doesn't open here — open the original instead", 415), { details: asIs });
-  if (res.body.length > PAGE_LIMIT)
-    throw Object.assign(new ReaderRefusal("that page is too large to open here", 413), { details: asIs });
   const html = decode(res.body, res.headers["content-type"]);
   let article;
   try {
     article = extractArticle(html, url);
   } catch (e) {
-    if (e instanceof ReaderRefusal) e.details = asIs; // no article (a video page, an app): the site itself may still show
+    // no article (an app, a video page): the site itself may still show, and its card can
+    if (e instanceof ReaderRefusal) e.details = { ...asIs, preview: pagePreview(html, url) };
     throw e;
   }
   return remember(key, { kind: "article", url, ...article, framable: asIs.framable });
@@ -286,15 +415,56 @@ export async function readForPanel(rawUrl) {
 const QUESTION_TEXT_LIMIT = 12_000;
 export async function readForQuestion(rawUrl) {
   const page = await read(rawUrl);
-  if (page.kind !== "article" || !page.text)
-    throw new ReaderRefusal("I can't read this page well enough to answer about it — try the original.");
-  const text = page.text.length > QUESTION_TEXT_LIMIT ? page.text.slice(0, QUESTION_TEXT_LIMIT) + "\n[…page continues]" : page.text;
-  return { url: page.url, title: page.title, siteName: page.siteName, text };
+  const all = page.kind === "article" ? page.text : page.kind === "text" ? page.body : "";
+  if (!all) throw new ReaderRefusal("I can't read this page well enough to answer about it — try the original.");
+  const text = all.length > QUESTION_TEXT_LIMIT ? all.slice(0, QUESTION_TEXT_LIMIT) + "\n[…page continues]" : all;
+  return { url: page.url, title: page.title, siteName: page.siteName ?? new URL(page.url).hostname, text };
 }
 
-// The bytes of a PDF, so Araknet's own viewer can show it inside the panel.
-export async function file(rawUrl) {
-  const res = await fetchPublic(rawUrl, FILE_LIMIT);
-  if (res.body.subarray(0, 5).toString() !== "%PDF-") throw new ReaderRefusal("only PDF documents open in the viewer", 415);
-  return { name: fileTitle(res.url).replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "document.pdf", bytes: res.body };
+// A PDF for Araknet's own viewer, streamed through: it must start like a PDF, and it is cut off
+// past PDF_LIMIT. Nothing is held here, so a 90 MB report costs no memory.
+export async function fileStream(rawUrl) {
+  const res = await fetchPublic(rawUrl, PDF_LIMIT, "stream");
+  const src = res.stream;
+  const head = await new Promise((resolve, reject) => {
+    let got = Buffer.alloc(0);
+    const stop = () => {
+      src.off("data", onData);
+      src.off("end", onEnd);
+      src.off("error", onError);
+      src.pause();
+    };
+    const onData = (c) => {
+      got = Buffer.concat([got, c]);
+      if (got.length >= 5) stop(), resolve(got);
+    };
+    const onEnd = () => (stop(), resolve(got));
+    const onError = (e) => (stop(), reject(new ReaderUnreachable(`the site could not be reached (${e.code ?? e.message})`)));
+    src.on("data", onData);
+    src.once("end", onEnd);
+    src.once("error", onError);
+  });
+  if (head.subarray(0, 5).toString() !== "%PDF-") {
+    src.destroy();
+    throw new ReaderRefusal("only PDF documents open in the viewer", 415);
+  }
+  const out = new PassThrough();
+  let size = head.length;
+  out.write(head);
+  src.on("data", (c) => {
+    size += c.length;
+    if (size > PDF_LIMIT) return void (src.destroy(), out.destroy(new ReaderRefusal("that document is too large to open here", 413)));
+    if (!out.write(c)) src.pause();
+  });
+  out.on("drain", () => src.resume());
+  out.on("close", () => src.destroy());
+  src.once("end", () => out.end());
+  src.once("error", (e) => out.destroy(e));
+  src.resume();
+  const plain = !res.headers["content-encoding"];
+  return {
+    name: fileTitle(res.url).replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "document.pdf",
+    length: plain && Number(res.headers["content-length"]) > 0 ? Number(res.headers["content-length"]) : null,
+    stream: out,
+  };
 }

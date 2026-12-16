@@ -75,14 +75,17 @@ app.get("/api/reader", wrap(({ query }) => (readBudget(), reader.readForPanel(qu
 app.get("/api/reader/file", async (req, res) => {
   try {
     readBudget();
-    const { name, bytes } = await reader.file(req.query.url);
+    const { name, length, stream } = await reader.fileStream(req.query.url);
     res.set({
       "content-type": "application/pdf",
       "content-disposition": `inline; filename="${name.endsWith(".pdf") ? name : name + ".pdf"}"`,
       "x-content-type-options": "nosniff",
       "cache-control": "private, max-age=600",
+      ...(length ? { "content-length": String(length) } : {}),
     });
-    res.end(bytes);
+    res.on("close", () => stream.destroy()); // the person closed the panel: stop fetching
+    stream.on("error", () => res.destroy()); // cut off mid-way: the viewer sees an incomplete download
+    stream.pipe(res);
   } catch (e) {
     res.status(e.httpStatus ?? 500).json({ error: { class: e.httpClass ?? "transport", message: e.message } });
   }

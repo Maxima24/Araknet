@@ -64,3 +64,46 @@ test("best case and worst case: embedding is detected from the site's own header
   assert.equal(reader.framable({ "content-security-policy": "frame-ancestors *" }), true);
   assert.equal(reader.framable({ "content-security-policy": "default-src 'self'" }), true);
 });
+
+test("best case and worst case: what a link is, from its type or (for a generic type) its name", () => {
+  const k = (t, p = "/x") => reader.kindOf(t, p);
+  assert.equal(k("text/html"), "html");
+  assert.equal(k("application/xhtml+xml"), "html");
+  assert.equal(k("application/pdf"), "pdf");
+  assert.equal(k("application/octet-stream", "/report.PDF"), "pdf");
+  assert.equal(k("image/svg+xml"), "media");
+  assert.equal(k("video/mp4"), "media");
+  assert.equal(k("application/vnd.openxmlformats-officedocument.wordprocessingml.document"), "office");
+  assert.equal(k("application/vnd.ms-powerpoint"), "office");
+  assert.equal(k("application/octet-stream", "/q3.xlsx"), "office");
+  for (const t of ["text/plain", "text/csv", "text/markdown", "application/json", "application/ld+json", "application/rss+xml", "text/x-python"])
+    assert.equal(k(t), "text", t);
+  assert.equal(k("", "/notes.md"), "text");
+  assert.equal(k("application/zip", "/a.zip"), "other");
+  assert.equal(k("application/octet-stream", "/setup.exe"), "other"); // never shown as text
+});
+
+test("best case: a text file's layout follows its type, then its name", () => {
+  assert.equal(reader.textFormat("text/csv"), "csv");
+  assert.equal(reader.textFormat("text/plain", "/data.tsv"), "tsv");
+  assert.equal(reader.textFormat("application/vnd.api+json"), "json");
+  assert.equal(reader.textFormat("text/plain", "/README.md"), "markdown");
+  assert.equal(reader.textFormat("text/plain", "/rfc2616.txt"), "plain");
+});
+
+test("best case and worst case: a page with no article still gets a card from its meta tags", () => {
+  const html = `<html><head><title>Fallback</title>
+    <meta content="Swap &amp; earn" property="og:title">
+    <meta property="og:description" content="Trade tokens &#8212; fast.">
+    <meta property="og:image" content="/img/card.png"><meta property="og:site_name" content="Uniswap"></head><body><div id="root"></div></body></html>`;
+  assert.deepEqual(reader.pagePreview(html, "https://app.uniswap.org/"), {
+    title: "Swap & earn", description: "Trade tokens — fast.", image: "https://app.uniswap.org/img/card.png", siteName: "Uniswap",
+  });
+  const bare = reader.pagePreview(`<title> Just a title </title><meta property="og:image" content="javascript:alert(1)">`, "https://www.example.org/a");
+  assert.deepEqual(bare, { title: "Just a title", description: "", image: "", siteName: "example.org" });
+  assert.equal(reader.pagePreview("<div>nothing here</div>", "https://example.org/"), null);
+});
+
+test("best case: an Internet Archive timestamp reads as a date", () => {
+  assert.equal(reader.archiveTime("20251103141502"), "2025-11-03T14:15:02Z");
+});

@@ -1,0 +1,45 @@
+# Side panel probe BEFORE the Dec 16 change (hosted site, code 4101377), Dec 15 ~23:15 UTC.
+# Scored by an earlier probe that only read /api/reader. Corrected by hand against web-view.tsx:
+# the page itself showed images, audio, video (3 rows marked FAILS below) and played YouTube links (2 rows),
+# and the docx/xlsx rows marked LIVE really failed: the panel framed them and the browser downloaded them.
+# Real result: 24 of 39 opened inside the panel; 15 ended at 'open in a new tab'.
+news-article   OPENS       0.7s  article
+wikipedia      OPENS       2.5s  article +live
+docs-site      OPENS       0.8s  article +live
+github-repo    OPENS       0.7s  article
+github-file    OPENS       2.1s  article
+raw-markdown   FAILS       2.0s  415 this kind of file doesn't open here — open the original | text/plain framable=False
+stackoverflow  FAILS       1.4s  502 the site answered 403 |  framable=False
+medium         FAILS       1.4s  502 the site answered 403 |  framable=False
+substack       OPENS       1.2s  article
+reddit         FAILS       0.7s  502 the site answered 403 |  framable=False
+x-post         OPENS       1.3s  article
+youtube        FAILS       1.4s  422 this page has no readable article — open the original i | text/html framable=False
+youtube-short  FAILS       1.5s  422 this page has no readable article — open the original i | text/html framable=False
+vimeo          OPENS       0.6s  article +live
+spotify        OPENS       0.8s  article
+tiktok         FAILS       1.2s  422 this page has no readable article — open the original i | text/html framable=False
+instagram      FAILS       1.3s  422 this page has no readable article — open the original i | text/html framable=False
+google-maps    FAILS       0.9s  422 this page has no readable article — open the original i | text/html framable=False
+arxiv-abs      OPENS       0.7s  article
+arxiv-pdf      OPENS       0.7s  pdf +live
+gov-pdf        FAILS      27.7s  413 that page is too large to open here | application/pdf framable=False
+image-png      FAILS       0.7s  415 this kind of file doesn't open here — open the original | image/png framable=True
+image-jpg      FAILS       0.8s  415 this kind of file doesn't open here — open the original | image/jpeg framable=True
+image-svg      LIVE        0.7s  415 image/svg+xml framed as is
+video-mp4      FAILS       0.7s  415 this kind of file doesn't open here — open the original | video/mp4 framable=True
+audio-mp3      FAILS       0.7s  415 this kind of file doesn't open here — open the original | audio/mpeg framable=True
+docx           LIVE        0.7s  415 application/vnd.openxmlformats-officedocument.wordprocessingml.document framed as is
+xlsx           LIVE        0.6s  415 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet framed as is
+pptx           FAILS       1.9s  415 this kind of file doesn't open here — open the original | application/vnd.openxmlformats-officedocument.presentationml.presentation framable=False
+csv            FAILS       1.0s  415 this kind of file doesn't open here — open the original | text/csv framable=False
+json-api       FAILS       0.6s  415 this kind of file doesn't open here — open the original | application/json framable=False
+plain-text     LIVE        0.8s  415 text/plain framed as is
+spa-app        FAILS       0.9s  422 this page has no readable article — open the original i | text/html framable=False
+notion         OPENS       0.6s  article
+amazon         OPENS       0.8s  article
+nytimes        FAILS       0.7s  502 the site answered 403 |  framable=False
+coingecko      OPENS       0.6s  article
+tokopedia      OPENS       0.6s  article
+detik-id       OPENS       2.4s  article
+opens in the panel: 20 of 39  ({'OPENS': 16, 'FAILS': 19, 'LIVE': 4})
