@@ -30,7 +30,8 @@ Open **https://51-21-195-212.sslip.io**. No sign-up is needed.
 | 7 | **Activity → Request refund → Return answers** | Unused bought answers go back as a real Fiber payment. Starter answers are not refundable |
 
 On chain: the channel funding transactions and a cooperative close that paid out exactly what
-the books say are in [On-chain proof](#on-chain-proof).
+the books say are in [On-chain proof](#on-chain-proof). How it makes money at 1,000 users and at 10
+million is in [Business model](#business-model).
 
 ## REAL vs SIMULATED
 
