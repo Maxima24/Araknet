@@ -307,6 +307,21 @@ node, so they come with the hosted deployment.
   YouTube while its player loads; a missing one is replaced by the videos matching the link's
   words. The model is also told to link a video as a YouTube search unless it knows the exact
   address. Lists take 0.5–1.0 s, the check 0.5 s (`evidence/timings/youtube-live.txt`).
+- **Across sites (Dec 16).** Asked which other sites have Devpost's problem, to fix it across
+  the board. A survey of 113 popular sites through the live panel
+  (`scripts/timing/site-survey.mjs`) found about 40 behind bot checks (Cloudflare, DataDome,
+  Akamai, PerimeterX, Vercel), and 20 more the reader fetched but got next to nothing from
+  (front pages and pages built by scripts). Real content went from 68 to 89 sites and dead
+  ends from 21 to 9 (`evidence/timings/site-survey-after.txt`):
+  - a page that is a list of links shows its headlines (`backend/src/outline.js`), from the
+    page or from its Archive copy; with no list, the site's card;
+  - Stack Exchange, npm and Medium from their own open copies (`backend/src/feeds.js`); RSS
+    and Atom links as lists;
+  - bot checks sent as ordinary pages, and 404/406/410, ask the Archive; Reddit from old
+    Reddit's copies; bigger Archive copies;
+  - a refused site that doesn't forbid frames (the CKB explorer) shows live in the panel.
+  Still dead ends: Quora, Upwork, Britannica, Amazon, FT, two apps, and whatever the Archive
+  fails to answer on the day.
 - **Devpost (Dec 16).** Asked to make devpost.com/hackathons, which "turned Araknet away",
   work. Devpost shows servers a Cloudflare bot check instead of every page, and refuses framing;
   Araknet doesn't get past bot checks. The Archive's copy of the list was only Devpost's menu.

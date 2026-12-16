@@ -26,6 +26,7 @@ wall-clock, from the click to the result shown on screen, unless stated otherwis
 | A link or PDF in the side panel (reader API call) | **0.7–4.3 s** | `timings/reader-live.txt` |
 | Links that open inside the side panel (39 kinds: sites, PDFs, Office files, CSV/JSON, videos, posts, maps) | **38 of 39** (was 24); the 39th, a web app, gets a card with one click to its tab | `timings/side-panel-probe-after.txt` |
 | A YouTube search, channel or hashtag link in the side panel, as a list of videos | **0.5–1.0 s** (8 links, all listed); a link to one video checked in **0.48–0.50 s** | `timings/youtube-live.txt` |
+| 113 popular sites in the side panel (news, Indonesian sites, developer, crypto, shops, travel, jobs, learning, social, hackathons) | Real content for **89 of 113** (was 68); near-empty pages **0** (was 20); dead ends **9** (was 21) | `timings/site-survey.txt`, `timings/site-survey-after.txt` |
 | Devpost in the side panel: the hackathon list, from Devpost's public feed | **0.6–0.9 s** (4 lists); a hackathon page with no Archive copy shows its details in **3.4–4.3 s** (4 of 4) | `timings/devpost-live.txt` |
 | A site that turns Araknet's reader away (Medium, StackOverflow, NYT, Reddit) | **0.9–2.6 s** to say so and name the Internet Archive copy's date, **9–12 s** to show the copy | `timings/side-panel-probe-after.txt` |
 | A long answer: the model writes it (1,493 words from GPT-6.2 Sol, before the payment) | **37.9 s**, complete; before the length fix the same question stopped mid-sentence | `timings/long-answer-gpt-sol.txt` |
@@ -215,6 +216,39 @@ after asking" and "node in 0.0 s" lines are not fresh timings.
     3.4–4.3 s (4 of 4), found by the address or by the link's words. Before, it failed after
     about 10 s.
   - An Archive copy that is only a site's menu is no longer shown as the page, for any site.
+- **113 popular sites, Dec 16** (`timings/site-survey-links.tsv`, `scripts/timing/site-survey.mjs`;
+  before `timings/site-survey.txt`, after `timings/site-survey-after.txt`; screenshots in
+  `timings/side-panel-dec16/across/`):
+  - About 40 of the 113 show servers a bot check, as Devpost does: Cloudflare (about 22, e.g.
+    Stack Overflow, npm, Quora, Etherscan, OpenSea, Product Hunt, Udemy, Investopedia), DataDome
+    (NYT, WSJ, Reuters, Tripadvisor, Yelp, Expedia), Akamai (eBay), PerimeterX (Bloomberg),
+    Vercel (the CKB explorer, CoinDesk). Araknet doesn't get past bot checks.
+  - Another 20 the reader could fetch but got next to nothing from: front pages and sections
+    (TechCrunch, Wired, Kompas, CNN Indonesia), shop categories, pages built by scripts.
+
+    | What the panel shows | Before | After |
+    |---|---|---|
+    | The live site, an article, or a list | 46 | 59 |
+    | The Internet Archive's copy (article or its headlines) | 22 | 30 |
+    | Next to nothing | 20 | 0 |
+    | The site's own card, one click to its tab | 4 | 12 |
+    | The live site in the person's own browser, after the reader was turned away | 0 | 3 |
+    | A dead end ("open in a new tab") | 21 | 9 |
+
+  - What changed: a page that is a list of links shows its headlines, each opening in the panel
+    (0.6–4.6 s); a page with no text and no list gets its card; Stack Exchange questions, npm
+    packages and Medium come from those sites' own open copies; a bot check sent as an
+    ordinary page, and 404/406/410, now ask the Archive; Reddit uses the Archive's copy of old
+    Reddit; Archive copies up to 6 MB; a refused site that doesn't forbid frames shows live.
+  - Stack Exchange's API answered in 0.4–0.8 s in 2 of 3 runs; in the third it didn't answer
+    and the panel fell back to the Archive's copy (10 s). The Archive itself answered errors
+    for NYT and Product Hunt in the last run; both opened in the run before. Sites change
+    their answers between runs (Tribunnews refused us, then served us), so counts move by a
+    few.
+  - Still dead ends: Quora, Upwork, Britannica (no Archive copy, frames forbidden), Amazon (its
+    Archive copy is only menus), FT (its copy is a 573-character stub), Forbes's crypto-prices
+    app and Shopee (apps with no title or card), and the two Archive errors above. The Guardian
+    and Yelp have asked the Archive to keep no copies; they show live in the panel instead.
 
 ## Method notes
 

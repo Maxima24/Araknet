@@ -224,6 +224,25 @@ bytes, so a 36 MB report is known to be a PDF in about a second.
   A hackathon's page (`<name>.devpost.com`) gets the Archive's copy if there is one; if not, the
   feed is searched by the address and then by `hint`, at the same time as the Archive lookup,
   and the hackathon's details come back as a one-item listing with a `note` saying why.
+- *A page that is a list of links* (a front page, a section, a shop category, a list of
+  events) that won't be framed, and where Reader finds under 600 characters or mostly links,
+  comes back as a `listing` of its headlines (`backend/src/outline.js`: links in the body, not
+  menus, header or footer; links in headings preferred; pictures from the same card; other
+  sites' links only when the page mostly points elsewhere), `total: null`. With no list either,
+  it is refused with the site's card (`preview`). The Archive's copies get the same treatment,
+  with `archived`.
+- *Open copies* (`backend/src/feeds.js`), asked before the page itself: a Stack Exchange
+  question comes from api.stackexchange.com with its top 5 answers (no key: 300 requests a
+  day from our server); an npm package from registry.npmjs.org with its README from jsDelivr
+  (`kind: "text"`, Markdown); Medium tags, people and publications from their RSS feeds as a
+  `listing`, and a post in full when its feed still carries it. Any RSS or Atom link is shown
+  as a `listing`. If an open copy fails, the page and the Archive are tried as usual.
+- *Bot checks sent as ordinary pages* (DataDome, Cloudflare, Imperva, PerimeterX, under 60 KB)
+  count as being turned away. 404, 406 and 410 also ask the Archive; the panel then says the
+  site reports the page missing. Reddit's Archive copies come from old.reddit.com. Archive
+  copies may be up to 6 MB.
+- *Turned away, no usable copy, frames not forbidden* (the CKB explorer, The Guardian, Yelp):
+  the panel shows the live site in the person's own browser, with "Blank below?" and a link out.
 - *An Archive copy that is mostly link text and short* (a page built by scripts, saved as its
   menu) is refused (404) rather than shown as the page.
 - *A link to one YouTube video* is checked with `GET /api/reader/video?id=` (YouTube's oEmbed)
