@@ -8,6 +8,8 @@
 //   LIST     a list: from the site's open feed (YouTube, Devpost, Medium), or a page of links as its headlines
 //   ARCHIVE  turned away; the Internet Archive's copy, with real text or as its headlines
 //   CARD     the site's own card, one click to its tab
+//   TRY-LIVE turned away, no usable copy, but the site doesn't forbid frames: the live site in
+//            the person's own browser (which may still show the site's own check)
 //   DEAD     turned away and no usable copy: "open in a new tab"
 import { readFileSync } from "node:fs";
 import { embedFor } from "../../frontend/src/features/viewer/embeds.ts";
@@ -50,6 +52,7 @@ async function survey([group, name, url]) {
     return { group, name, url, v: "LIVE", s, how: `framed as is (reader got ${e.siteStatus ?? r.status})` };
   if (e.preview) return { group, name, url, v: "CARD", s, how: `card "${String(e.preview.title).slice(0, 40)}"` };
   const why = `${e.siteStatus ?? r.status}${e.message ? ` ${String(e.message).slice(0, 40)}` : ""}`;
+  const end = (s2, how) => ({ group, name, url, v: e.siteStatus && e.framable !== false ? "TRY-LIVE" : "DEAD", s: s2, how });
   if (e.archived) {
     const a = await get(`/api/reader/archive?url=${encodeURIComponent(url)}`).catch(() => null);
     const total = (Date.now() - t) / 1000;
@@ -57,11 +60,12 @@ async function survey([group, name, url]) {
       return { group, name, url, v: "ARCHIVE", s: total, how: `${why}; headlines on the Archive copy of ${a.d.archived?.at?.slice(0, 10)}: ${a.d.items.length}` };
     if (a?.ok && a.d.kind === "article") {
       const { chars } = textOf(a.d);
-      return { group, name, url, v: chars < 600 ? "DEAD" : "ARCHIVE", s: total, how: `${why}; Archive copy of ${a.d.archived.at.slice(0, 10)}, ${chars} chars` };
+      if (chars >= 600) return { group, name, url, v: "ARCHIVE", s: total, how: `${why}; Archive copy of ${a.d.archived.at.slice(0, 10)}, ${chars} chars` };
+      return end(total, `${why}; Archive copy of ${a.d.archived.at.slice(0, 10)}, only ${chars} chars`);
     }
-    return { group, name, url, v: "DEAD", s: total, how: `${why}; Archive: ${a?.d?.error?.message ?? "no answer"}` };
+    return end(total, `${why}; Archive: ${a?.d?.error?.message ?? "no answer"}`);
   }
-  return { group, name, url, v: "DEAD", s, how: `${why}; no Archive copy` };
+  return end(s, `${why}; no Archive copy`);
 }
 
 const out = [];
@@ -71,4 +75,4 @@ for (let i = 0; i < rows.length; i += 4) {
 }
 for (const o of out) console.log([o.group, o.name, o.v, `${o.s.toFixed(1)}s`, o.how, o.url].join("\t"));
 const n = (v) => out.filter((o) => o.v === v).length;
-console.log(`\n${out.length} links: ` + ["PLAYER", "LIVE", "READER", "LIST", "ARCHIVE", "CARD", "THIN", "DEAD", "PROBE-ERR"].map((v) => `${v} ${n(v)}`).join(" · "));
+console.log(`\n${out.length} links: ` + ["PLAYER", "LIVE", "READER", "LIST", "ARCHIVE", "CARD", "TRY-LIVE", "THIN", "DEAD", "PROBE-ERR"].map((v) => `${v} ${n(v)}`).join(" · "));

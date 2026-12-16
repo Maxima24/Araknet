@@ -376,27 +376,37 @@ async function findSnapshot(key) {
   return /^\d{14}$/.test(last) ? last : null;
 }
 
+/* The address whose Archive copy reads best: Reddit's own design is built by scripts, its old
+   design (old.reddit.com) is plain HTML with every post listed */
+function archiveSource(key) {
+  const u = new URL(key);
+  if (!/^(www\.|new\.|np\.)?reddit\.com$/i.test(u.hostname)) return key;
+  u.hostname = "old.reddit.com";
+  return u.href;
+}
+
 export async function archiveCopy(rawUrl) {
   const key = checkUrl(rawUrl).href;
   const hit = cache.get(`archive:${key}`);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
-  const ts = await findSnapshot(key).catch(() => null);
+  const source = archiveSource(key);
+  const ts = await findSnapshot(source).catch(() => null);
   if (!ts) throw new ReaderRefusal("the Internet Archive has no copy of this page", 404);
   // id_ asks for the page exactly as it was saved, without the archive's own toolbar
-  const res = await fetchPublic(`https://web.archive.org/web/${ts}id_/${key}`, ARCHIVE_PAGE_LIMIT, "peek", ARCHIVE_TIMEOUT_MS);
+  const res = await fetchPublic(`https://web.archive.org/web/${ts}id_/${source}`, ARCHIVE_PAGE_LIMIT, "peek", ARCHIVE_TIMEOUT_MS);
   if (kindOf(contentType(res.headers), res.url.pathname) !== "html")
     throw new ReaderRefusal("the Internet Archive's copy of this page can't be read here", 415);
   const html = decode(res.body, res.headers["content-type"]);
-  const archived = { at: archiveTime(ts), copy: `https://web.archive.org/web/${ts}/${key}` };
+  const archived = { at: archiveTime(ts), copy: `https://web.archive.org/web/${ts}/${source}` };
   let article = null;
   try {
-    article = extractArticle(html, key);
+    article = extractArticle(html, source);
   } catch (e) {
     if (!(e instanceof ReaderRefusal)) throw e;
   }
   // a front page or a list: the links on the copy, which lead to the site's own pages
   if (!article || isThin(article)) {
-    const list = outlineOf(html, key, article?.title, archived);
+    const list = outlineOf(html, source, article?.title, archived);
     if (list) return remember(`archive:${key}`, list);
   }
   if (!article) throw new ReaderRefusal("the Internet Archive's copy of this page has no readable article", 422);
@@ -481,7 +491,7 @@ async function whenRefused(e, key, hint) {
   if (e instanceof ReaderUnreachable && (REFUSED.has(status) || ARCHIVE_TOO.has(status) || !status || e.details?.botCheck)) {
     const name = devpostHackathon(key);
     const [ts, one] = await Promise.all([
-      findSnapshot(key).catch(() => null),
+      findSnapshot(archiveSource(key)).catch(() => null),
       name ? devpostDetails(name, hint, key).catch(() => null) : null,
     ]);
     if (ts) e.details = { ...e.details, archived: archiveTime(ts) };
