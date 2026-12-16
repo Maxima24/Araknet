@@ -119,7 +119,29 @@ export interface VideoCheck {
   channel?: string;
 }
 
-export type ReaderResponse = ReaderArticle | ReaderPdf | ReaderText | ReaderOffice | ReaderVideos;
+/* A list read from a site's public feed where its pages turn the reader away (Devpost) */
+export interface ListingItem {
+  title: string;
+  url: string;
+  image: string;
+  by: string;
+  facts: string[];
+  tags: string[];
+  state: "open" | "upcoming" | "ended" | "";
+}
+export interface ReaderListing {
+  kind: "listing";
+  url: string;
+  title: string;
+  source: string;
+  total: number;
+  items: ListingItem[];
+  next: string | null;
+  note?: string; // set when the list stands in for a page the site and the Archive couldn't give
+  framable: false;
+}
+
+export type ReaderResponse = ReaderArticle | ReaderPdf | ReaderText | ReaderOffice | ReaderVideos | ReaderListing;
 
 export interface TopupResponse {
   answersLeft: number;

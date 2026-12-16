@@ -8,7 +8,7 @@ import { useViewerStore } from "@/features/viewer/store";
 import { storeViewMode, storedViewMode, type ViewMode } from "@/features/viewer/view-mode";
 import type { PageAsker } from "@/features/viewer/page-ask";
 import { AskRow } from "@/features/viewer/components/ask-row";
-import { EmbedFrame, OfficeFrame, PreviewCard, TextFile, VideoList } from "@/features/viewer/components/file-views";
+import { CardList, EmbedFrame, OfficeFrame, PreviewCard, TextFile, VideoList } from "@/features/viewer/components/file-views";
 import { OpenOriginal, PanelHead, ReaderSkeleton, ViewerError } from "@/features/viewer/components/panel-parts";
 import { OFFICE_FILE, embedFor, type Embed } from "@/features/viewer/embeds";
 import type { ReaderArticle } from "@/lib/data/types";
@@ -251,8 +251,8 @@ function DirectFrame({ url, unsure = false }: { url: string; unsure?: boolean })
    page's article in our typography, in a sandboxed frame with an opaque
    origin — otherwise, one click away either way. A live site that doesn't
    load in time is replaced by Reader by itself, and comes back if it loads. */
-function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: PageAsker }) {
-  const q = useReader(url);
+function PageView({ url, live, hint, asker }: { url: string; live?: boolean; hint?: string; asker?: PageAsker }) {
+  const q = useReader(url, hint);
   const replace = useViewerStore((s) => s.replace);
   const data = q.data;
 
@@ -265,7 +265,8 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
   const textFile = data?.kind === "text" ? data : null;
   const office = data?.kind === "office" ? data : null;
   const videos = data?.kind === "videos" ? data : null;
-  const finalUrl = (article ?? textFile ?? office ?? videos)?.url || url;
+  const listing = data?.kind === "listing" ? data : null;
+  const finalUrl = (article ?? textFile ?? office ?? videos ?? listing)?.url || url;
   const host = hostOf(finalUrl);
   const remembered = useMemo(() => storedViewMode(host), [host]);
   const mode: ViewMode = !article?.framable
@@ -368,7 +369,7 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
           </button>
         }
         kicker={<Address url={finalUrl} />}
-        title={(article ?? textFile ?? office ?? videos)?.title || (q.isError ? hostOf(url) : q.isPending ? "Opening…" : host)}
+        title={(article ?? textFile ?? office ?? videos ?? listing)?.title || (q.isError ? hostOf(url) : q.isPending ? "Opening…" : host)}
         tools={tools}
       />
       <div className="vw-body">
@@ -379,6 +380,10 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
         ) : videos ? (
           <div className="vw-scroll">
             <VideoList videos={videos.videos} />
+          </div>
+        ) : listing ? (
+          <div className="vw-scroll">
+            <CardList listing={listing} />
           </div>
         ) : textFile ? (
           <TextFile file={textFile} />

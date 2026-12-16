@@ -3735,6 +3735,116 @@ body {
   color: var(--color-muted);
 }
 
+/* lists from a site's public feed (Devpost's hackathons) */
+.vw-list-count {
+  margin: 14px clamp(14px, 3vw, 24px) 0;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.vw-items {
+  list-style: none;
+  margin: 0;
+  padding: 12px clamp(14px, 3vw, 24px) 8px;
+  display: grid;
+  gap: 10px;
+}
+.vw-item {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #2a171c;
+  border-radius: 12px;
+  background: #160b0e;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.vw-item {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+button.vw-item:hover {
+  border-color: #5a2a33;
+  background: #1c0e12;
+}
+button.vw-item:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 2px;
+}
+.vw-item-img {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 9px;
+  object-fit: cover;
+  background: #1a0f12;
+}
+.vw-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.vw-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.vw-item-state {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: #2a171c;
+  color: #cdbcc0;
+}
+.vw-item-state.open {
+  background: rgba(64, 160, 96, 0.18);
+  color: #8fd4a6;
+}
+.vw-item-state.upcoming {
+  background: rgba(214, 160, 60, 0.18);
+  color: #e6c27a;
+}
+.vw-item-title {
+  font-size: 15px;
+  line-height: 1.35;
+  color: #f0e4e6;
+}
+.vw-item-facts {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #cdbcc0;
+}
+.vw-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.vw-item-tags span {
+  padding: 1px 8px;
+  border: 1px solid #3a2228;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.vw-list-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px clamp(14px, 3vw, 24px) 28px;
+}
+.vw-list-more:empty {
+  display: none;
+}
+
 /* text files, Office files and cards for sites that only work in their own tab */
 .vw-credit {
   margin: 0;

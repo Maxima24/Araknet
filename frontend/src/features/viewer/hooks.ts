@@ -5,10 +5,14 @@ import type { ReaderArticle, ReaderResponse, VideoCheck } from "@/lib/data/types
 
 /* The reader: GET /api/reader turns a page into a clean article (or says it
    is a PDF). Cached per URL so back/forward in the panel is instant. */
-export function useReader(url: string) {
+// hint: the words the link was on; they help find a page some sites won't give (Devpost)
+export function useReader(url: string, hint?: string) {
   return useQuery({
     queryKey: ["reader", url],
-    queryFn: () => araknet<ReaderResponse>("/api/reader?url=" + encodeURIComponent(url)),
+    queryFn: () =>
+      araknet<ReaderResponse>(
+        "/api/reader?url=" + encodeURIComponent(url) + (hint ? "&hint=" + encodeURIComponent(hint) : ""),
+      ),
     // a site that answered (refused, no article, another kind of file) won't change its mind on
     // a retry; only a failed connection is worth one more try
     retry: (n, e) => n < 1 && !(e instanceof ApiError && (e.site || (e.status ?? 0) < 500)),

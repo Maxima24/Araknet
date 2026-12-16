@@ -71,7 +71,7 @@ function readBudget() {
   if (++readWindow.count > READS_PER_MINUTE)
     throw Object.assign(new Error("the reader is busy — try again in a minute"), { httpStatus: 429, httpClass: "refusal" });
 }
-app.get("/api/reader", wrap(({ query }) => (readBudget(), reader.readForPanel(query.url))));
+app.get("/api/reader", wrap(({ query }) => (readBudget(), reader.readForPanel(query.url, query.hint))));
 app.get("/api/reader/archive", wrap(({ query }) => (readBudget(), reader.archiveForPanel(query.url))));
 app.get("/api/reader/video", wrap(({ query }) => (readBudget(), reader.videoCheck(query.id))));
 app.get("/api/reader/file", async (req, res) => {

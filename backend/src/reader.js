@@ -16,6 +16,7 @@ import { JSDOM } from "jsdom";
 import { Readability } from "@mozilla/readability";
 import createDOMPurify from "dompurify";
 import { YOUTUBE_HEADERS, parseVideoList, youtubeList } from "./youtube.js";
+import { devpostHackathon, devpostList, hackathonFrom, hackathonSearches, parseHackathons } from "./devpost.js";
 
 export class ReaderRefusal extends Error {
   httpClass = "refusal";
@@ -383,10 +384,22 @@ export async function archiveCopy(rawUrl) {
   if (kindOf(contentType(res.headers), res.url.pathname) !== "html")
     throw new ReaderRefusal("the Internet Archive's copy of this page can't be read here", 415);
   const article = extractArticle(decode(res.body, res.headers["content-type"]), key);
+  // a page that builds itself with scripts was saved as its bare frame: only the site's menu
+  if (mostlyLinks(article.contentHtml))
+    throw new ReaderRefusal("the Internet Archive's copy of this page is only the site's menu", 404);
   return remember(`archive:${key}`, {
     kind: "article", url: key, ...article, framable: false,
     archived: { at: archiveTime(ts), copy: `https://web.archive.org/web/${ts}/${key}` },
   });
+}
+
+/* Text that is mostly link text, and short: a menu, not a page */
+function mostlyLinks(html) {
+  const words = (s) => s.replace(/<[^>]*>/g, " ").replace(/&[#\w]+;/g, " ").replace(/\s+/g, " ").trim().length;
+  const all = words(String(html ?? ""));
+  let linked = 0;
+  for (const m of String(html ?? "").matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) linked += words(m[1]);
+  return all < 3000 && linked > all * 0.6;
 }
 
 export async function archiveForPanel(rawUrl) {
@@ -394,7 +407,18 @@ export async function archiveForPanel(rawUrl) {
   return forPanel;
 }
 
-export async function read(rawUrl) {
+/* A Devpost hackathon's details from Devpost's public list, found by its address or the link's words */
+async function devpostDetails(name, hint, key) {
+  for (const search of hackathonSearches(name, hint)) {
+    const r = await fetchPublic(search, PAGE_LIMIT, "body").catch(() => null);
+    const one = r && hackathonFrom(decode(r.body, ""), name, key);
+    if (one) return one;
+  }
+  return null;
+}
+
+// hint: the words the link was on, when the panel knows them
+export async function read(rawUrl, hint = "") {
   const key = checkUrl(rawUrl).href;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
@@ -406,14 +430,28 @@ export async function read(rawUrl) {
     if (page?.videos.length) return remember(key, page);
     // nothing found: treated as any other page below
   }
+  // Devpost's hackathon list: from the public feed the page itself is built from
+  const dp = devpostList(key);
+  if (dp) {
+    const res = await fetchPublic(dp.fetch, PAGE_LIMIT, "body").catch(() => null);
+    const page = res && parseHackathons(decode(res.body, ""), dp, key);
+    if (page) return remember(key, page);
+  }
   let res;
   try {
     res = await fetchPublic(key, PAGE_LIMIT, "peek");
   } catch (e) {
     // turned away or out of reach: say whether the Internet Archive holds a copy, and from when
     if (e instanceof ReaderUnreachable && (REFUSED.has(e.details?.siteStatus) || !e.details?.siteStatus)) {
-      const ts = await findSnapshot(key).catch(() => null);
+      // a Devpost hackathon is looked up in Devpost's own list at the same time, for when the
+      // Archive has no copy
+      const name = devpostHackathon(key);
+      const [ts, one] = await Promise.all([
+        findSnapshot(key).catch(() => null),
+        name ? devpostDetails(name, hint, key).catch(() => null) : null,
+      ]);
       if (ts) e.details = { ...e.details, archived: archiveTime(ts) };
+      else if (one) return remember(key, one);
     }
     throw e;
   }
@@ -470,8 +508,8 @@ export async function videoCheck(id) {
   }
 }
 
-export async function readForPanel(rawUrl) {
-  const { text, ...forPanel } = await read(rawUrl);
+export async function readForPanel(rawUrl, hint) {
+  const { text, ...forPanel } = await read(rawUrl, typeof hint === "string" ? hint : "");
   return forPanel;
 }
 

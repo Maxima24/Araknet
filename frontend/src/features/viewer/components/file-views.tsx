@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { AnswerMarkdown } from "@/features/chat/components/answer-markdown";
 import { officeViewer, type Embed } from "@/features/viewer/embeds";
 import { useViewerStore } from "@/features/viewer/store";
-import type { ReaderText, ReaderVideo, SitePreview } from "@/lib/data/types";
+import type { ListingItem, ReaderListing, ReaderText, ReaderVideo, SitePreview } from "@/lib/data/types";
 
 /* A site's own embeddable player (a video, a post, a track, a map, a shared doc). */
 export function EmbedFrame({ embed }: { embed: Embed }) {
@@ -48,6 +48,84 @@ export function VideoList({ videos }: { videos: ReaderVideo[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+const STATE_LABEL = { open: "Open", upcoming: "Upcoming", ended: "Ended" } as const;
+
+function ItemCard({ item }: { item: ListingItem }) {
+  return (
+    <>
+      {item.image && <img className="vw-item-img" src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+      <span className="vw-item-body">
+        {(item.state || item.by) && (
+          <span className="vw-item-top">
+            {item.state && <span className={`vw-item-state ${item.state}`}>{STATE_LABEL[item.state]}</span>}
+            {item.by && <span className="vw-item-by">{item.by}</span>}
+          </span>
+        )}
+        <span className="vw-item-title">{item.title}</span>
+        {item.facts.length > 0 && <span className="vw-item-facts">{item.facts.join(" · ")}</span>}
+        {item.tags.length > 0 && (
+          <span className="vw-item-tags">
+            {item.tags.map((t) => (
+              <span key={t}>{t}</span>
+            ))}
+          </span>
+        )}
+      </span>
+    </>
+  );
+}
+
+/* A list from a site's public feed (Devpost's hackathons). Picking one opens its page here;
+   "Show more" opens the next page of the list, and Back returns. */
+export function CardList({ listing }: { listing: ReaderListing }) {
+  const open = useViewerStore((s) => s.open);
+  const go = (url: string, hint?: string) => open({ kind: "web", url, ...(hint ? { hint } : {}) });
+  const single = !!listing.note;
+  return (
+    <>
+      {listing.note && (
+        <div className="vw-hint" role="status">
+          <p>{listing.note}</p>
+        </div>
+      )}
+      {!single && (
+        <p className="vw-list-count">
+          {listing.total.toLocaleString()} found on {listing.source}
+          {listing.total > listing.items.length ? `, ${listing.items.length} shown` : ""}
+        </p>
+      )}
+      {listing.items.length === 0 && <p className="vw-cut">{listing.source} found nothing for this.</p>}
+      <ul className="vw-items">
+        {listing.items.map((item) => (
+          <li key={item.url}>
+            {single ? (
+              <div className="vw-item">
+                <ItemCard item={item} />
+              </div>
+            ) : (
+              <button type="button" className="vw-item" onClick={() => go(item.url, item.title)}>
+                <ItemCard item={item} />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="vw-list-more">
+        {listing.next && (
+          <button type="button" className="btn outline" onClick={() => go(listing.next!)}>
+            Show more
+          </button>
+        )}
+        {single && listing.source === "Devpost" && (
+          <button type="button" className="btn outline" onClick={() => go("https://devpost.com/hackathons")}>
+            All hackathons on Devpost
+          </button>
+        )}
+      </div>
+    </>
   );
 }
 
