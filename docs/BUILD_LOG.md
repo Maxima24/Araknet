@@ -296,6 +296,17 @@ node, so they come with the hosted deployment.
     file, with a seconds count.
   - A CSV that starts straight with data had its first row styled as column names. Now a header
     is shown only when the first row looks like one.
+- **YouTube stays inside Araknet (Dec 16).** Asked why YouTube "carries judges away to another
+  tab". Video links already played in the panel, but three other paths left Araknet:
+  - a YouTube search link ended at "Open in a new tab";
+  - a channel link showed an empty page;
+  - a link to a video that doesn't exist, which models sometimes write, showed YouTube's "Video
+    unavailable", whose only button opens YouTube.
+  Fixes: searches, channels and hashtags now come back from the reader as a list of videos
+  (`backend/src/youtube.js`), and picking one plays it in the panel. A video link is checked with
+  YouTube while its player loads; a missing one is replaced by the videos matching the link's
+  words. The model is also told to link a video as a YouTube search unless it knows the exact
+  address. Lists take 0.5–1.0 s, the check 0.5 s (`evidence/timings/youtube-live.txt`).
 - **The business case at scale (Dec 16).** `scripts/business/scale-model.mjs` computes profit at
   1,000 to 10 million users from the measured cost per answer: a 53–56% margin at every size,
   break-even at about 50 users. It also showed that the new 8,192-token ceiling lets a long

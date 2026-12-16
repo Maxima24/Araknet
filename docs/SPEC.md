@@ -160,6 +160,7 @@ The frontend never parses error strings — status codes carry the class.
 | `GET /api/models` | — (public) | `{models: [{name, label, description, price, thinking}], default}` — never keys/URLs; `price` in answers |
 | `GET /api/reader?url=` | — (public) | `{kind: "article", url, title, siteName, byline, excerpt, lang, contentHtml, framable}` or `{kind: "pdf", url, title, framable}` |
 | `GET /api/reader/file?url=` | — (public) | the PDF's bytes, `application/pdf` (PDFs only) |
+| `GET /api/reader/video?id=` | — (public) | `{id, playable: true, title, channel}`, or `{id, playable: false, reason: "missing"\|"not-allowed"}`, or `{id, playable: null}` when YouTube couldn't be asked |
 | `GET /api/admin/llm` | header `x-admin-token` | `{active, envFallback, providers: [{name, provider, baseUrl, model, label, enabled, price, thinking, description, maxAnswerTokens, keySet, keyHint, active}]}` |
 | `POST /api/admin/llm` | token + `{name, provider, baseUrl?, model, label?, apiKey? or keyFrom?, enabled?, price?, thinking?, description?, maxAnswerTokens?}` | upserted provider, masked (key never echoed) |
 | `POST /api/admin/llm/activate` | token + `{name}` | the new default provider, masked |
@@ -211,6 +212,16 @@ bytes, so a 36 MB report is known to be a PDF in about a second.
   Google Docs/Sheets/Slides/Forms and Drive files, Loom, Figma, CodePen, Reddit posts and
   Twitch open in those sites' own embeddable players, decided from the address alone
   (`frontend/src/features/viewer/embeds.ts`).
+- *YouTube pages that are lists* (a search, a channel or any of its tabs, a hashtag) come back as
+  `{kind: "videos", url, title, list, videos: [{id, title, channel, length, meta}]}`, at most 30,
+  read from the data YouTube puts in the page (`backend/src/youtube.js`). The server sends
+  YouTube's "reject all" cookie choice (`SOCS=CAI`) so it isn't sent to the cookie page. The panel
+  shows them as a grid; picking one plays it in the panel's player, and Back returns to the list.
+- *A link to one YouTube video* is checked with `GET /api/reader/video?id=` (YouTube's oEmbed)
+  while the player loads; the title comes from there. If the video doesn't exist or its owner
+  doesn't allow other apps to play it, the panel says so instead of showing a dead player, and
+  lists the videos YouTube finds for the words the link was on. The chat passes those words
+  with the link.
 - *A site that turns the server away* (401, 403, 429, 451, 503) or can't be reached is looked
   up in the Internet Archive (4 s limit). The error then carries `archived`, the copy's date,
   within about 2 s. The panel says the site turned the reader away and that it is getting the

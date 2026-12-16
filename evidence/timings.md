@@ -25,6 +25,7 @@ wall-clock, from the click to the result shown on screen, unless stated otherwis
 | A channel held open 10 minutes | 20 checks, **0** disconnects, **0** Reconnect prompts | `timings/wallet-hold-10min.txt` |
 | A link or PDF in the side panel (reader API call) | **0.7–4.3 s** | `timings/reader-live.txt` |
 | Links that open inside the side panel (39 kinds: sites, PDFs, Office files, CSV/JSON, videos, posts, maps) | **38 of 39** (was 24); the 39th, a web app, gets a card with one click to its tab | `timings/side-panel-probe-after.txt` |
+| A YouTube search, channel or hashtag link in the side panel, as a list of videos | **0.5–1.0 s** (8 links, all listed); a link to one video checked in **0.48–0.50 s** | `timings/youtube-live.txt` |
 | A site that turns Araknet's reader away (Medium, StackOverflow, NYT, Reddit) | **0.9–2.6 s** to say so and name the Internet Archive copy's date, **9–12 s** to show the copy | `timings/side-panel-probe-after.txt` |
 | A long answer: the model writes it (1,493 words from GPT-6.2 Sol, before the payment) | **37.9 s**, complete; before the length fix the same question stopped mid-sentence | `timings/long-answer-gpt-sol.txt` |
 
@@ -185,6 +186,20 @@ after asking" and "node in 0.0 s" lines are not fresh timings.
     `timings/side-panel-dec16/` (`scripts/timing/panel-shots.mjs`; what each showed is in
     `shots.jsonl` there). The wait for a refused site's Archive copy is in `waiting/`; Word,
     Excel and PowerPoint after the fix are in `office/`.
+- **YouTube, Dec 16** (`timings/youtube-live.txt`, screenshots in `timings/side-panel-dec16/youtube/`
+  from `scripts/timing/youtube-shots.mjs`):
+  - Before: a YouTube search link said "Open in a new tab", and a channel link showed an empty
+    page. A link to a video that doesn't exist (models sometimes write one) showed YouTube's
+    "Video unavailable", whose only button opens YouTube in a new tab.
+  - After: searches, channels and hashtags list their videos in 0.5–1.0 s (8 of 8 links). Picking
+    one plays it in the panel, and Back returns to the list. In headless Chrome the picked video
+    started on its own (the screenshot shows its captions running).
+  - A video link is checked with YouTube in 0.48–0.50 s while the player loads. Two made-up ids
+    were caught. For one, the panel said the video isn't on YouTube and listed 30 videos matching
+    the link's words ("Fiber network explained").
+  - Not covered: YouTube's own buttons inside its player ("Watch on YouTube", the title) still
+    open YouTube in a new tab when clicked. Autoplay was seen in headless Chrome only; Safari may
+    ask for a tap on play.
 
 ## Method notes
 

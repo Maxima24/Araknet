@@ -1,0 +1,17 @@
+# YouTube in the side panel, live site (https://51-21-195-212.sslip.io), 2026-12-16T07:34Z, from the Mac on home internet, via curl
+# commit 32505fb. List = GET /api/reader?url=<YouTube page>; check = GET /api/reader/video?id=<11 chars>.
+# Searches carry a random number so the server's 10-minute cache can't answer them.
+# A playlist link opens in YouTube's playlist player in the panel; its list here is what the reader can also give.
+list  200 0.848820 s  videos 9 videos | YouTube: fiber payment network 18571  https://www.youtube.com/results?search_query=fiber+payment+network+18571
+list  200 1.003252 s  videos 30 videos | YouTube: how payment channels work 10117  https://www.youtube.com/results?search_query=how+payment+channels+work+10117
+list  200 0.911413 s  videos 29 videos | YouTube: nervos ckb 4392  https://www.youtube.com/results?search_query=nervos+ckb+4392
+list  200 0.456353 s  videos 30 videos | Fireship  https://www.youtube.com/@Fireship
+list  200 0.667787 s  videos 30 videos | 3Blue1Brown  https://www.youtube.com/@3blue1brown
+list  200 0.692063 s  videos 30 videos | Fireship  https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA
+list  200 0.495727 s  videos 30 videos | Coding Challenges  https://www.youtube.com/playlist?list=PLRqwX-V7Uu6ZiZxtDDRCi6uhfTH4FilpH
+list  200 0.886712 s  videos 28 videos | YouTube: #blockchain  https://www.youtube.com/hashtag/blockchain
+check {"id":"M7lc1UVf-VE","playable":true,"title":"YouTube Developers Live: Embedded Web Player Customization","channel":"Google for Developers"} 0.478768 s
+check {"id":"9bZkp7q19f0","playable":true,"title":"PSY - GANGNAM STYLE(강남스타일) M/V","channel":"officialpsy"} 0.502091 s
+check {"id":"kJQP7kiw5Fk","playable":true,"title":"Luis Fonsi - Despacito ft. Daddy Yankee","channel":"LuisFonsiVEVO"} 0.481268 s
+check {"id":"xXxFakeId12","playable":false,"reason":"missing"} 0.488112 s
+check {"id":"Zz9Zz9Zz9Zz","playable":false,"reason":"missing"} 0.495607 s
