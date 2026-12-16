@@ -3659,6 +3659,82 @@ body {
 .vw-media audio {
   width: min(100%, 520px);
 }
+/* YouTube lists: a search or a channel's videos, each playing in the panel when picked */
+.vw-videos {
+  list-style: none;
+  margin: 0;
+  padding: 16px clamp(14px, 3vw, 24px) 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 18px 14px;
+}
+.vw-video {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vw-video:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+.vw-video-thumb {
+  position: relative;
+  display: block;
+  margin-bottom: 3px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid #2a171c;
+  border-radius: 10px;
+  background: #1a0f12;
+}
+.vw-video-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+.vw-video:hover .vw-video-thumb img,
+.vw-video:focus-visible .vw-video-thumb img {
+  transform: scale(1.04);
+}
+.vw-video-len {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.82);
+  color: #fff;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.vw-video-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #f0e4e6;
+}
+.vw-video:hover .vw-video-title {
+  color: #fff;
+}
+.vw-video-meta {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
 /* text files, Office files and cards for sites that only work in their own tab */
 .vw-credit {
   margin: 0;

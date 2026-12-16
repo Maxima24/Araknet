@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, Link2, MessageCircleQuestion, MoreHorizontal, RotateCw } from "lucide-react";
-import { useArchive, useReader } from "@/features/viewer/hooks";
+import { useArchive, useReader, useVideoCheck } from "@/features/viewer/hooks";
 import { readerDocument } from "@/features/viewer/reader-document";
 import { useViewerStore } from "@/features/viewer/store";
 import { storeViewMode, storedViewMode, type ViewMode } from "@/features/viewer/view-mode";
 import type { PageAsker } from "@/features/viewer/page-ask";
 import { AskRow } from "@/features/viewer/components/ask-row";
-import { EmbedFrame, OfficeFrame, PreviewCard, TextFile } from "@/features/viewer/components/file-views";
+import { EmbedFrame, OfficeFrame, PreviewCard, TextFile, VideoList } from "@/features/viewer/components/file-views";
 import { OpenOriginal, PanelHead, ReaderSkeleton, ViewerError } from "@/features/viewer/components/panel-parts";
 import { OFFICE_FILE, embedFor, type Embed } from "@/features/viewer/embeds";
 import type { ReaderArticle } from "@/lib/data/types";
@@ -21,7 +21,7 @@ const SLOW_LIVE_MS = 8000;
 /* Videos, posts, tracks, maps and shared docs open in their sites' own embeddable players;
    Word, Excel and PowerPoint files in Microsoft's viewer. Both are decided from the address
    alone, so they open at once. Everything else goes through Araknet's reader. */
-export function WebView(props: { url: string; live?: boolean; asker?: PageAsker }) {
+export function WebView(props: { url: string; live?: boolean; hint?: string; autoplay?: boolean; asker?: PageAsker }) {
   const embed = useMemo(() => embedFor(props.url), [props.url]);
   const office = useMemo(() => {
     try {
@@ -30,19 +30,61 @@ export function WebView(props: { url: string; live?: boolean; asker?: PageAsker 
       return false;
     }
   }, [props.url]);
-  if (embed) return <EmbedView url={props.url} embed={embed} />;
+  if (embed) return <EmbedView url={props.url} embed={embed} hint={props.hint} autoplay={props.autoplay} />;
   if (office) return <OfficeView url={props.url} />;
   return <PageView {...props} />;
 }
 
-function EmbedView({ url, embed }: { url: string; embed: Embed }) {
+function EmbedView({ url, embed, hint, autoplay }: { url: string; embed: Embed; hint?: string; autoplay?: boolean }) {
+  // a YouTube link is checked while its player loads: models sometimes write links to videos
+  // that don't exist, and the player then only offers "Watch on YouTube", which leaves Araknet
+  const check = useVideoCheck(embed.youtubeId ?? null);
+  const gone = check.data?.playable === false ? check.data : null;
+  const src = autoplay ? `${embed.src}${embed.src.includes("?") ? "&" : "?"}autoplay=1` : embed.src;
   return (
     <>
-      <PanelHead kicker={<Address url={url} />} title={embed.title} tools={<OpenOriginal url={url} className="vw-act vw-roomy" />} />
+      <PanelHead
+        kicker={<Address url={url} />}
+        title={gone ? "Video not available" : check.data?.title || embed.title}
+        tools={<OpenOriginal url={url} className="vw-act vw-roomy" />}
+      />
       <div className="vw-body">
-        <EmbedFrame embed={embed} />
+        {gone ? <MissingVideo reason={gone.reason} hint={hint} /> : <EmbedFrame embed={{ ...embed, src }} />}
       </div>
     </>
+  );
+}
+
+/* Words a link might be on that say nothing about the video */
+const VAGUE = /^(here|this|link|video|this video|the video|watch|watch here|watch it|click here|youtube|on youtube)$/i;
+
+/* A YouTube link to a video that doesn't exist, or that its owner keeps from playing in other
+   apps. Instead of a dead player: say so, and show the YouTube videos that match the link's own
+   words, each playing here. */
+function MissingVideo({ reason, hint }: { reason?: string; hint?: string }) {
+  const words = hint && hint.length >= 3 && !VAGUE.test(hint) && !/^https?:\/\//i.test(hint) ? hint : null;
+  return (
+    <div className="vw-scroll">
+      <div className="vw-hint" role="status">
+        <p>
+          {reason === "not-allowed"
+            ? "This video\u2019s owner doesn\u2019t let it play inside other apps."
+            : "This video isn\u2019t on YouTube: the link may be mistyped, or the video was removed."}
+          {words ? ` Videos on YouTube that match \u201c${words}\u201d:` : ""}
+        </p>
+      </div>
+      {words && <MatchingVideos words={words} />}
+    </div>
+  );
+}
+
+function MatchingVideos({ words }: { words: string }) {
+  const q = useReader(`https://www.youtube.com/results?search_query=${encodeURIComponent(words)}`);
+  if (q.isPending) return <ReaderSkeleton />;
+  return q.data?.kind === "videos" ? (
+    <VideoList videos={q.data.videos} />
+  ) : (
+    <p className="vw-cut">YouTube&rsquo;s search couldn&rsquo;t be reached just now.</p>
   );
 }
 
@@ -222,7 +264,8 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
   const article = data?.kind === "article" ? data : null;
   const textFile = data?.kind === "text" ? data : null;
   const office = data?.kind === "office" ? data : null;
-  const finalUrl = (article ?? textFile ?? office)?.url || url;
+  const videos = data?.kind === "videos" ? data : null;
+  const finalUrl = (article ?? textFile ?? office ?? videos)?.url || url;
   const host = hostOf(finalUrl);
   const remembered = useMemo(() => storedViewMode(host), [host]);
   const mode: ViewMode = !article?.framable
@@ -325,7 +368,7 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
           </button>
         }
         kicker={<Address url={finalUrl} />}
-        title={(article ?? textFile ?? office)?.title || (q.isError ? hostOf(url) : q.isPending ? "Opening…" : host)}
+        title={(article ?? textFile ?? office ?? videos)?.title || (q.isError ? hostOf(url) : q.isPending ? "Opening…" : host)}
         tools={tools}
       />
       <div className="vw-body">
@@ -333,6 +376,10 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
           <ReaderSkeleton />
         ) : office ? (
           <OfficeFrame url={office.url} size={office.size} />
+        ) : videos ? (
+          <div className="vw-scroll">
+            <VideoList videos={videos.videos} />
+          </div>
         ) : textFile ? (
           <TextFile file={textFile} />
         ) : q.isError || !article ? (

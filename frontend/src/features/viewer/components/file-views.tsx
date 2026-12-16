@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { AnswerMarkdown } from "@/features/chat/components/answer-markdown";
 import { officeViewer, type Embed } from "@/features/viewer/embeds";
-import type { ReaderText, SitePreview } from "@/lib/data/types";
+import { useViewerStore } from "@/features/viewer/store";
+import type { ReaderText, ReaderVideo, SitePreview } from "@/lib/data/types";
 
 /* A site's own embeddable player (a video, a post, a track, a map, a shared doc). */
 export function EmbedFrame({ embed }: { embed: Embed }) {
@@ -18,6 +19,35 @@ export function EmbedFrame({ embed }: { embed: Embed }) {
       referrerPolicy="strict-origin-when-cross-origin"
       sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox allow-forms"
     />
+  );
+}
+
+/* Videos from a YouTube search or channel. Picking one plays it here, in the panel's player;
+   the panel's back button returns to the list. */
+export function VideoList({ videos }: { videos: ReaderVideo[] }) {
+  const open = useViewerStore((s) => s.open);
+  if (!videos.length) return <p className="vw-cut">YouTube found no videos for this.</p>;
+  return (
+    <ul className="vw-videos">
+      {videos.map((v) => (
+        <li key={v.id}>
+          <button
+            type="button"
+            className="vw-video"
+            onClick={() => open({ kind: "web", url: `https://www.youtube.com/watch?v=${v.id}`, autoplay: true })}
+          >
+            <span className="vw-video-thumb">
+              <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" referrerPolicy="no-referrer" />
+              {v.length && <span className="vw-video-len">{v.length}</span>}
+            </span>
+            <span className="vw-video-title">{v.title}</span>
+            {(v.channel || v.meta) && (
+              <span className="vw-video-meta">{[v.channel, v.meta].filter(Boolean).join(" · ")}</span>
+            )}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

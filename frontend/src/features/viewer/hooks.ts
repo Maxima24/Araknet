@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiErrorFrom, araknet, ApiError, type ErrorBody } from "@/lib/data/araknet/client";
-import type { ReaderArticle, ReaderResponse } from "@/lib/data/types";
+import type { ReaderArticle, ReaderResponse, VideoCheck } from "@/lib/data/types";
 
 /* The reader: GET /api/reader turns a page into a clean article (or says it
    is a PDF). Cached per URL so back/forward in the panel is instant. */
@@ -26,6 +26,19 @@ export function useArchive(url: string) {
     retry: false,
     staleTime: 10 * 60_000,
     gcTime: 15 * 60_000,
+  });
+}
+
+/* Whether a YouTube video exists and may play here. Asked alongside showing the player, so a
+   good video never waits for it; a missing one is replaced by videos matching the link. */
+export function useVideoCheck(id: string | null) {
+  return useQuery({
+    queryKey: ["video-check", id],
+    queryFn: () => araknet<VideoCheck>("/api/reader/video?id=" + encodeURIComponent(id ?? "")),
+    enabled: !!id,
+    retry: false,
+    staleTime: 30 * 60_000,
+    gcTime: 30 * 60_000,
   });
 }
 

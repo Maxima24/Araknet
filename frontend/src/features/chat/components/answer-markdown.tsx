@@ -252,7 +252,8 @@ function MdLink({
       onClick={(ev) => {
         if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
         ev.preventDefault();
-        useViewerStore.getState().openUrl(href);
+        const words = ev.currentTarget.querySelector(".mdlink-text")?.textContent?.trim();
+        useViewerStore.getState().openUrl(href, words && words !== href ? words : undefined);
       }}
     >
       <span className="mdlink-text">{children}</span>

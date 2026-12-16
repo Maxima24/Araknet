@@ -5,6 +5,7 @@
 export interface Embed {
   src: string;
   title: string;
+  youtubeId?: string; // a single YouTube video, so the panel can check it exists
 }
 
 const pick = (v: string | null | undefined, re: RegExp) => (v && re.test(v) ? v : null);
@@ -44,7 +45,7 @@ export function embedFor(url: string, pageHost = typeof window === "undefined" ?
       h === "youtu.be" ? pick(parts[0], VIDEO_ID) :
       u.pathname === "/watch" ? pick(u.searchParams.get("v"), VIDEO_ID) :
       /^(shorts|embed|live)$/.test(parts[0] ?? "") ? pick(parts[1], VIDEO_ID) : null;
-    if (v) return { src: `https://www.youtube-nocookie.com/embed/${v}${startAt(u)}`, title: "YouTube video" };
+    if (v) return { src: `https://www.youtube-nocookie.com/embed/${v}${startAt(u)}`, title: "YouTube video", youtubeId: v };
     const list = u.pathname === "/playlist" ? pick(u.searchParams.get("list"), /^[\w-]{10,64}$/) : null;
     if (list) return { src: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, title: "YouTube playlist" };
   }

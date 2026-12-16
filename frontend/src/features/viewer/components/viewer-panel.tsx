@@ -60,7 +60,14 @@ export function ViewerPanel({ asker }: { asker?: PageAsker }) {
     <aside className={cn("viewer", expanded && "expanded")} aria-label={label} ref={attach} tabIndex={-1}>
       <PanelSizer panel={panel} expanded={expanded} />
       {entry.kind === "web" ? (
-        <WebView key={`${index}:${entry.url}`} url={entry.url} live={entry.live} asker={asker} />
+        <WebView
+          key={`${index}:${entry.url}`}
+          url={entry.url}
+          live={entry.live}
+          hint={entry.hint}
+          autoplay={entry.autoplay}
+          asker={asker}
+        />
       ) : entry.kind === "pdf" ? (
         <PdfView key={`${index}:${entry.url}`} url={entry.url} title={entry.title} />
       ) : (

@@ -6,7 +6,8 @@ import { isPdfUrl } from "@/lib/links";
    opened in this panel, and closing it starts the next visit fresh. */
 
 export type ViewerEntry =
-  | { kind: "web"; url: string; live?: boolean }
+  // hint: the words the link was on; autoplay: a video picked from a list in the panel
+  | { kind: "web"; url: string; live?: boolean; hint?: string; autoplay?: boolean }
   | { kind: "pdf"; url: string; title?: string }
   | { kind: "doc"; title: string; body: string };
 
@@ -28,8 +29,8 @@ interface ViewerState {
   /* Esc: an expanded panel shrinks back first; the next Esc closes it */
   escape: () => void;
   open: (entry: ViewerEntry) => void;
-  /* a link: PDFs get the PDF view, everything else the reader */
-  openUrl: (url: string) => void;
+  /* a link: PDFs get the PDF view, everything else the reader. hint: the link's own words */
+  openUrl: (url: string, hint?: string) => void;
   /* swap the current entry in place (reader said "pdf", Reader/Live toggle) */
   replace: (entry: ViewerEntry) => void;
   back: () => void;
@@ -57,7 +58,8 @@ export const useViewerStore = create<ViewerState>((set, get) => ({
     set({ stack: next, index: next.length - 1 });
   },
 
-  openUrl: (url) => get().open(isPdfUrl(url) ? { kind: "pdf", url } : { kind: "web", url }),
+  openUrl: (url, hint) =>
+    get().open(isPdfUrl(url) ? { kind: "pdf", url } : { kind: "web", url, ...(hint ? { hint: hint.slice(0, 120) } : {}) }),
 
   replace: (entry) =>
     set((s) => (s.index < 0 ? s : { stack: s.stack.map((e, i) => (i === s.index ? entry : e)) })),

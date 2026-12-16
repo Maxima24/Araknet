@@ -93,7 +93,33 @@ export interface SitePreview {
   siteName: string;
 }
 
-export type ReaderResponse = ReaderArticle | ReaderPdf | ReaderText | ReaderOffice;
+/* A YouTube search, channel or playlist page, as the videos it lists */
+export interface ReaderVideo {
+  id: string;
+  title: string;
+  channel: string;
+  length: string;
+  meta: string;
+}
+export interface ReaderVideos {
+  kind: "videos";
+  url: string;
+  title: string;
+  list: "search" | "channel" | "playlist";
+  videos: ReaderVideo[];
+  framable: false;
+}
+
+/* Whether a YouTube video exists and may play inside other apps (null: couldn't ask) */
+export interface VideoCheck {
+  id: string;
+  playable: boolean | null;
+  reason?: "missing" | "not-allowed";
+  title?: string;
+  channel?: string;
+}
+
+export type ReaderResponse = ReaderArticle | ReaderPdf | ReaderText | ReaderOffice | ReaderVideos;
 
 export interface TopupResponse {
   answersLeft: number;

@@ -16,6 +16,8 @@ const SYSTEM =
   "question first, concisely. No preamble, no follow-up questions.\n" +
   "When you point to a website, write it as a markdown link with the full https address, " +
   "for example [Nervos](https://www.nervos.org). Only link to pages you are confident exist.\n" +
+  "For a video, unless you know its exact address, link to a YouTube search for it, for " +
+  "example [Fiber network explained](https://www.youtube.com/results?search_query=fiber+network+explained).\n" +
   "When the user asks you to write a document (a CV, cover letter, letter, essay, report, " +
   "plan, proposal or similar), put the complete document in markdown inside a fenced block " +
   "that opens with ```document title=\"<short title>\" and closes with ```. Outside the " +

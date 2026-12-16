@@ -15,6 +15,7 @@ import { PassThrough } from "node:stream";
 import { JSDOM } from "jsdom";
 import { Readability } from "@mozilla/readability";
 import createDOMPurify from "dompurify";
+import { YOUTUBE_HEADERS, parseVideoList, youtubeList } from "./youtube.js";
 
 export class ReaderRefusal extends Error {
   httpClass = "refusal";
@@ -93,7 +94,7 @@ export function checkUrl(raw) {
 
 // mode "body": the whole body, up to limit. "peek": a page or text file whole, anything else
 // only its first bytes (enough to tell a PDF). "stream": the body as a stream, for the caller.
-function getOnce(u, limit, mode = "body", timeoutMs = TIMEOUT_MS) {
+function getOnce(u, limit, mode = "body", timeoutMs = TIMEOUT_MS, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
     const mod = u.protocol === "https:" ? https : http;
     const req = mod.get(
@@ -106,6 +107,7 @@ function getOnce(u, limit, mode = "body", timeoutMs = TIMEOUT_MS) {
           accept: "text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.5",
           "accept-encoding": "gzip, deflate, br",
           "accept-language": "en",
+          ...extraHeaders,
         },
       },
       (res) => {
@@ -169,10 +171,10 @@ function getOnce(u, limit, mode = "body", timeoutMs = TIMEOUT_MS) {
   });
 }
 
-async function fetchPublic(raw, limit, mode = "body", timeoutMs = TIMEOUT_MS) {
+export async function fetchPublic(raw, limit, mode = "body", timeoutMs = TIMEOUT_MS, extraHeaders = {}) {
   let u = checkUrl(raw);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const r = await getOnce(u, limit, mode, timeoutMs);
+    const r = await getOnce(u, limit, mode, timeoutMs, extraHeaders);
     if (!r.redirect) {
       if (r.status >= 400) r.stream?.destroy();
       if (r.status >= 400)
@@ -396,6 +398,14 @@ export async function read(rawUrl) {
   const key = checkUrl(rawUrl).href;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+  // a YouTube search, channel or playlist: its videos, each playable in the panel
+  const yt = youtubeList(key);
+  if (yt) {
+    const res = await fetchPublic(yt.fetch, PAGE_LIMIT, "body", TIMEOUT_MS, YOUTUBE_HEADERS).catch(() => null);
+    const page = res && parseVideoList(decode(res.body, res.headers["content-type"]), yt, key);
+    if (page?.videos.length) return remember(key, page);
+    // nothing found: treated as any other page below
+  }
   let res;
   try {
     res = await fetchPublic(key, PAGE_LIMIT, "peek");
@@ -436,6 +446,30 @@ export async function read(rawUrl) {
 }
 
 // What the side panel receives: everything except the plain text, which stays on the server.
+/* Whether a YouTube video exists and may play inside other apps, from YouTube's oEmbed:
+   200 = yes; 400/404 = no such video (a mistyped or made-up link); 401/403 = its owner
+   doesn't allow it, or it is private. playable: null when YouTube couldn't be asked. */
+export async function videoCheck(id) {
+  if (!/^[\w-]{11}$/.test(String(id ?? ""))) throw new ReaderRefusal("that is not a YouTube video id", 400);
+  const hit = cache.get(`video:${id}`);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+  const watch = `https://www.youtube.com/watch?v=${id}`;
+  try {
+    const r = await fetchPublic(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watch)}`, 64 * 1024, "body", 6_000);
+    const j = JSON.parse(decode(r.body, ""));
+    return remember(`video:${id}`, {
+      id, playable: true,
+      title: String(j.title ?? "").slice(0, 200),
+      channel: String(j.author_name ?? "").slice(0, 100),
+    });
+  } catch (e) {
+    const status = e.details?.siteStatus;
+    if (status === 400 || status === 404) return remember(`video:${id}`, { id, playable: false, reason: "missing" });
+    if (status === 401 || status === 403) return remember(`video:${id}`, { id, playable: false, reason: "not-allowed" });
+    return { id, playable: null };
+  }
+}
+
 export async function readForPanel(rawUrl) {
   const { text, ...forPanel } = await read(rawUrl);
   return forPanel;

@@ -73,6 +73,7 @@ function readBudget() {
 }
 app.get("/api/reader", wrap(({ query }) => (readBudget(), reader.readForPanel(query.url))));
 app.get("/api/reader/archive", wrap(({ query }) => (readBudget(), reader.archiveForPanel(query.url))));
+app.get("/api/reader/video", wrap(({ query }) => (readBudget(), reader.videoCheck(query.id))));
 app.get("/api/reader/file", async (req, res) => {
   try {
     readBudget();
