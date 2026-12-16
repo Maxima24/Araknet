@@ -301,8 +301,8 @@ function PacksSection() {
         <em>Your budget.</em>
       </h2>
       <p className="rev" style={{ "--rd": "180ms" } as React.CSSProperties}>
-        A pantry, not a plan: stock a coffee&rsquo;s worth of answers and draw on them whenever. No
-        renewal. No tier. They&rsquo;re your answers; they wait.
+        Pick the tier that fits how you use AI: one to try, a week&rsquo;s worth or a month&rsquo;s
+        worth, bought once like pulsa. No renewal. They&rsquo;re your answers; they wait.
       </p>
       <PackCards />
       <div className="microtag">No subscription</div>

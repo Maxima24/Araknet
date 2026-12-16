@@ -6,13 +6,36 @@ import { useQueryClient } from "@tanstack/react-query";
 import { setAnswersLeft, topUp } from "@/features/account/hooks";
 import { CURRENCIES, priceOfAnswers, usdOfAnswers, useCurrency, useCurrencyStore } from "@/features/account/currency";
 import { getUserId } from "@/features/chat/session";
+import { useModels } from "@/features/chat/hooks";
+import type { ModelChoice } from "@/lib/data/types";
 import { useAppStore } from "@/stores/app-store";
 
+/* The three packs as tiers, the way data packages are sold: one to try, a week's worth and a
+   month's worth for a light user, who asks about 3 top-model answers a day
+   (knowledge/business-case.md). Each card says what it buys at the roster's own prices. Bought
+   once, never renewed, and the answers don't expire. */
 const PACKS = [
-  [25, "A little curiosity"],
-  [100, "Room to explore"],
-  [500, "More room to think"],
+  { n: 25, tier: "Try it" },
+  { n: 100, tier: "A week's worth" },
+  { n: 500, tier: "A month's worth" },
 ] as const;
+
+/* The top model a light user leans on: Claude Sonnet when the roster has it, else the cheapest
+   top model (3 answers or more). */
+function referenceModel(models: ModelChoice[] | undefined): ModelChoice | null {
+  const top = (models ?? []).filter((m) => m.price >= 3).sort((a, b) => a.price - b.price);
+  return top.find((m) => /sonnet/i.test(m.label)) ?? top[0] ?? null;
+}
+
+/* "20 Claude Sonnet answers: about 3 a day for a week. Or 100 everyday ones." */
+function packUse(n: number, ref: ModelChoice | null): string {
+  if (!ref) return `${n} everyday answers, or fewer from the top models.`;
+  const k = Math.floor(n / ref.price);
+  const days = Math.round(k / 3);
+  const span = days >= 25 && days <= 40 ? "a month" : days >= 5 && days <= 9 ? "a week" : `${days} days`;
+  const lead = days >= 5 ? `${k} ${ref.label} answers: about 3 a day for ${span}.` : `${k} ${ref.label} answers.`;
+  return `${lead} Or ${n} everyday ones.`;
+}
 
 export const SIMULATED_LINE = "Testnet demo: top-ups are simulated — no real money.";
 
@@ -22,17 +45,18 @@ export const SIMULATED_LINE = "Testnet demo: top-ups are simulated — no real m
 export function PackCards() {
   const [checkout, setCheckout] = useState<number | null>(null);
   const code = useCurrency();
+  const ref = referenceModel(useModels().data?.models);
   return (
     <>
       <CurrencyToggle />
       <div className="monoliths">
-        {PACKS.map(([n, blurb], i) => (
+        {PACKS.map(({ n, tier }, i) => (
           <article
             className={i === 1 ? "monolith featured rev" : "monolith rev"}
             style={{ "--rd": `${i * 110}ms` } as React.CSSProperties}
             key={n}
           >
-            <span className="tiny">PREPAID ANSWERS</span>
+            <span className="tiny">{tier}</span>
             <div className="qty">{n}</div>
             <div>answers</div>
             <div className="packprice">
@@ -40,7 +64,7 @@ export function PackCards() {
               <span>once — no renewal</span>
             </div>
             <div className="usdhint">≈ {usdOfAnswers(n)}</div>
-            <p>{blurb}. Same experience, no monthly plan.</p>
+            <p>{packUse(n, ref)} No expiry, no monthly plan.</p>
             <button type="button" className="btn outline" onClick={() => setCheckout(n)}>
               Choose pack ↗
             </button>
