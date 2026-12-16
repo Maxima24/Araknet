@@ -83,7 +83,7 @@ function ItemCard({ item }: { item: ListingItem }) {
 export function CardList({ listing }: { listing: ReaderListing }) {
   const open = useViewerStore((s) => s.open);
   const go = (url: string, hint?: string) => open({ kind: "web", url, ...(hint ? { hint } : {}) });
-  const single = !!listing.note;
+  const single = listing.items.length === 1 && !!listing.note;
   return (
     <>
       {listing.note && (
@@ -91,11 +91,14 @@ export function CardList({ listing }: { listing: ReaderListing }) {
           <p>{listing.note}</p>
         </div>
       )}
-      {!single && (
+      {!single && listing.total !== null && (
         <p className="vw-list-count">
           {listing.total.toLocaleString()} found on {listing.source}
           {listing.total > listing.items.length ? `, ${listing.items.length} shown` : ""}
         </p>
+      )}
+      {listing.total === null && !listing.archived && (
+        <p className="vw-list-count">This page is a list rather than an article. Its headlines, each opening here:</p>
       )}
       {listing.items.length === 0 && <p className="vw-cut">{listing.source} found nothing for this.</p>}
       <ul className="vw-items">

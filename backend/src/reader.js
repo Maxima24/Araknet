@@ -16,6 +16,7 @@ import { JSDOM } from "jsdom";
 import { Readability } from "@mozilla/readability";
 import createDOMPurify from "dompurify";
 import { YOUTUBE_HEADERS, parseVideoList, youtubeList } from "./youtube.js";
+import { pageOutline } from "./outline.js";
 import { devpostHackathon, devpostList, hackathonFrom, hackathonSearches, parseHackathons } from "./devpost.js";
 
 export class ReaderRefusal extends Error {
@@ -383,14 +384,38 @@ export async function archiveCopy(rawUrl) {
   const res = await fetchPublic(`https://web.archive.org/web/${ts}id_/${key}`, PAGE_LIMIT, "peek", ARCHIVE_TIMEOUT_MS);
   if (kindOf(contentType(res.headers), res.url.pathname) !== "html")
     throw new ReaderRefusal("the Internet Archive's copy of this page can't be read here", 415);
-  const article = extractArticle(decode(res.body, res.headers["content-type"]), key);
+  const html = decode(res.body, res.headers["content-type"]);
+  const archived = { at: archiveTime(ts), copy: `https://web.archive.org/web/${ts}/${key}` };
+  let article = null;
+  try {
+    article = extractArticle(html, key);
+  } catch (e) {
+    if (!(e instanceof ReaderRefusal)) throw e;
+  }
+  // a front page or a list: the links on the copy, which lead to the site's own pages
+  if (!article || isThin(article)) {
+    const list = outlineOf(html, key, article?.title, archived);
+    if (list) return remember(`archive:${key}`, list);
+  }
+  if (!article) throw new ReaderRefusal("the Internet Archive's copy of this page has no readable article", 422);
   // a page that builds itself with scripts was saved as its bare frame: only the site's menu
-  if (mostlyLinks(article.contentHtml))
+  if (mostlyLinks(article.contentHtml) || article.text.length < 200)
     throw new ReaderRefusal("the Internet Archive's copy of this page is only the site's menu", 404);
-  return remember(`archive:${key}`, {
-    kind: "article", url: key, ...article, framable: false,
-    archived: { at: archiveTime(ts), copy: `https://web.archive.org/web/${ts}/${key}` },
-  });
+  return remember(`archive:${key}`, { kind: "article", url: key, ...article, framable: false, archived });
+}
+
+/* Reader found next to nothing, or mostly links: not an article */
+const isThin = (article) => article.text.length < 600 || mostlyLinks(article.contentHtml);
+
+/* A page that is a list of links (a front page, a section) as the panel's list of them */
+function outlineOf(html, url, title, archived) {
+  const items = pageOutline(html, url);
+  if (!items.length) return null;
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  return {
+    kind: "listing", url, title: pagePreview(html, url)?.title || title || host, source: host,
+    total: null, items, next: null, framable: false, ...(archived ? { archived } : {}),
+  };
 }
 
 /* Text that is mostly link text, and short: a menu, not a page */
@@ -476,9 +501,25 @@ export async function read(rawUrl, hint = "") {
   try {
     article = extractArticle(html, url);
   } catch (e) {
-    // no article (an app, a video page): the site itself may still show, and its card can
-    if (e instanceof ReaderRefusal) e.details = { ...asIs, preview: pagePreview(html, url) };
+    if (e instanceof ReaderRefusal) {
+      // no article: a page of links that won't be framed shows them; anything else (an app, a
+      // video page) may still show itself, and its card can
+      const list = !asIs.framable && outlineOf(html, url);
+      if (list) return remember(key, list);
+      e.details = { ...asIs, preview: pagePreview(html, url) };
+    }
     throw e;
+  }
+  // a front page or a section that won't be framed: its headlines, not Reader's stray lines
+  if (!asIs.framable && isThin(article)) {
+    const list = outlineOf(html, url, article.title);
+    if (list) return remember(key, list);
+    // little text and no list (a page its scripts build): the site's own card
+    const preview = article.text.length < 600 && pagePreview(html, url);
+    if (preview)
+      throw Object.assign(new ReaderRefusal("this page has no readable article — open the original instead"), {
+        details: { ...asIs, preview },
+      });
   }
   return remember(key, { kind: "article", url, ...article, framable: asIs.framable });
 }

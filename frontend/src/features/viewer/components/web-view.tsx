@@ -11,7 +11,7 @@ import { AskRow } from "@/features/viewer/components/ask-row";
 import { CardList, EmbedFrame, OfficeFrame, PreviewCard, TextFile, VideoList } from "@/features/viewer/components/file-views";
 import { OpenOriginal, PanelHead, ReaderSkeleton, ViewerError } from "@/features/viewer/components/panel-parts";
 import { OFFICE_FILE, embedFor, type Embed } from "@/features/viewer/embeds";
-import type { ReaderArticle } from "@/lib/data/types";
+import type { ReaderArticle, ReaderListing } from "@/lib/data/types";
 import { ApiError } from "@/lib/data/araknet/client";
 import { hostOf, safeHttpUrl } from "@/lib/links";
 import { cn } from "@/utils/cn";
@@ -196,9 +196,16 @@ function ArchiveView({ url, at, otherwise }: { url: string; at: string; otherwis
       </>
     );
   if (q.isError || !q.data) return <>{otherwise}</>;
+  if (q.data.kind === "listing")
+    return (
+      <div className="vw-scroll">
+        <ArchivedNote page={q.data} list />
+        <CardList listing={q.data} />
+      </div>
+    );
   return (
     <>
-      <ArchivedNote article={q.data} />
+      <ArchivedNote page={q.data} />
       <ReaderFrame article={q.data} />
     </>
   );
@@ -424,7 +431,7 @@ function PageView({ url, live, hint, asker }: { url: string; live?: boolean; hin
           </>
         ) : (
           <>
-            {article.archived && <ArchivedNote article={article} />}
+            {article.archived && <ArchivedNote page={article} />}
             <ReaderFrame key="reader" article={article} />
           </>
         )}
@@ -444,13 +451,17 @@ function PageView({ url, live, hint, asker }: { url: string; live?: boolean; hin
 }
 
 /* The site turned Araknet's reader away; this is the Internet Archive's saved copy, and says so. */
-function ArchivedNote({ article }: { article: ReaderArticle }) {
-  const date = savedOn(article.archived?.at ?? "");
+function ArchivedNote({ page, list = false }: { page: ReaderArticle | ReaderListing; list?: boolean }) {
+  const date = savedOn(page.archived?.at ?? "");
   return (
     <div className="vw-hint" role="status">
-      <p>This site turned Araknet&rsquo;s reader away, so this is the Internet Archive&rsquo;s copy from {date}.</p>
+      <p>
+        {list
+          ? `This site turned Araknet\u2019s reader away, so these are the headlines on the Internet Archive\u2019s copy from ${date}.`
+          : `This site turned Araknet\u2019s reader away, so this is the Internet Archive\u2019s copy from ${date}.`}
+      </p>
       <div className="vw-hint-acts">
-        <a className="vw-act" href={article.url} target="_blank" rel="noopener noreferrer">
+        <a className="vw-act" href={page.url} target="_blank" rel="noopener noreferrer">
           <ArrowUpRight /> Open the live site
         </a>
       </div>

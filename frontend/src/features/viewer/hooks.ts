@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiErrorFrom, araknet, ApiError, type ErrorBody } from "@/lib/data/araknet/client";
-import type { ReaderArticle, ReaderResponse, VideoCheck } from "@/lib/data/types";
+import type { ReaderArticle, ReaderListing, ReaderResponse, VideoCheck } from "@/lib/data/types";
 
 /* The reader: GET /api/reader turns a page into a clean article (or says it
    is a PDF). Cached per URL so back/forward in the panel is instant. */
@@ -26,7 +26,7 @@ export function useReader(url: string, hint?: string) {
 export function useArchive(url: string, enabled = true) {
   return useQuery({
     queryKey: ["reader-archive", url],
-    queryFn: () => araknet<ReaderArticle>("/api/reader/archive?url=" + encodeURIComponent(url)),
+    queryFn: () => araknet<ReaderArticle | ReaderListing>("/api/reader/archive?url=" + encodeURIComponent(url)),
     enabled,
     retry: false,
     staleTime: 10 * 60_000,

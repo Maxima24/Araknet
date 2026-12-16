@@ -119,7 +119,8 @@ export interface VideoCheck {
   channel?: string;
 }
 
-/* A list read from a site's public feed where its pages turn the reader away (Devpost) */
+/* A list: from a site's public feed where its pages turn the reader away (Devpost), or a page
+   that is a list of links rather than an article (a front page), as its headlines (total null) */
 export interface ListingItem {
   title: string;
   url: string;
@@ -134,10 +135,11 @@ export interface ReaderListing {
   url: string;
   title: string;
   source: string;
-  total: number;
+  total: number | null;
   items: ListingItem[];
   next: string | null;
   note?: string; // set when the list stands in for a page the site and the Archive couldn't give
+  archived?: { at: string; copy: string }; // the headlines on the Internet Archive's copy
   framable: false;
 }
 
