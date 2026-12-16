@@ -31,6 +31,14 @@ async function probe([name, url]) {
   if (/^(image|video|audio)\//.test(type)) return [name, "OPENS", s, `${type} shown by the browser`];
   if (e.framable && (!type || FRAMES_AS_IS.test(type))) return [name, "OPENS", s, `${type} framed as is`];
   if (e.preview) return [name, "CARD", s, `card: "${e.preview.title.slice(0, 40)}" + open in a new tab`];
+  if (e.archived) {
+    // the page says "turned away, getting the Internet Archive's copy" at once, then asks for it
+    const a = await fetch(`${site}/api/reader/archive?url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(60_000) })
+      .then(async (r) => (r.ok ? r.json() : null)).catch(() => null);
+    const total = (Date.now() - t) / 1000;
+    if (a?.kind === "article")
+      return [name, "OPENS", total, `article, Internet Archive copy of ${a.archived.at.slice(0, 10)} (said so after ${s.toFixed(1)} s)`];
+  }
   return [name, "FAILS", s, `${res.status} ${String(e.message ?? "").slice(0, 50)} | ${type} framable=${e.framable}`];
 }
 

@@ -13,7 +13,7 @@ export class ApiError extends Error {
   /** the most answers a wallet payout may carry, when the server says */
   maxAnswers?: number;
   /** reader: what the site itself said, so the panel can still show it in the person's own browser */
-  site?: { status?: number; framable?: boolean; contentType?: string; preview?: SitePreview };
+  site?: { status?: number; framable?: boolean; contentType?: string; preview?: SitePreview; archived?: string };
   constructor(message: string, cls?: ErrorClass, status?: number, shortfall?: Shortfall, maxAnswers?: number) {
     super(message);
     this.cls = cls;
@@ -34,6 +34,7 @@ export interface ErrorBody {
     framable?: unknown;
     contentType?: unknown;
     preview?: unknown;
+    archived?: unknown;
   };
 }
 
@@ -66,12 +67,14 @@ export function apiErrorFrom(status: number, data: ErrorBody): ApiError {
     e && wholeNumber(e.need) && wholeNumber(e.have) ? { need: e.need, have: e.have } : undefined;
   const maxAnswers = e && wholeNumber(e.maxAnswers) ? e.maxAnswers : undefined;
   const err = new ApiError(e?.message || "HTTP " + status, e?.class, status, shortfall, maxAnswers);
-  if (e && (typeof e.framable === "boolean" || wholeNumber(e.siteStatus) || typeof e.contentType === "string"))
+  if (e && (typeof e.framable === "boolean" || wholeNumber(e.siteStatus) || typeof e.contentType === "string" || typeof e.archived === "string"))
     err.site = {
       status: wholeNumber(e.siteStatus) ? e.siteStatus : undefined,
       framable: typeof e.framable === "boolean" ? e.framable : undefined,
       contentType: typeof e.contentType === "string" ? e.contentType.slice(0, 80) : undefined,
       preview: sitePreview(e.preview),
+      // the Internet Archive holds a copy of the page, saved at this time
+      archived: typeof e.archived === "string" && /^\d{4}-\d\d-\d\dT[\d:]+Z$/.test(e.archived) ? e.archived : undefined,
     };
   return err;
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, Link2, MessageCircleQuestion, MoreHorizontal, RotateCw } from "lucide-react";
-import { useReader } from "@/features/viewer/hooks";
+import { useArchive, useReader } from "@/features/viewer/hooks";
 import { readerDocument } from "@/features/viewer/reader-document";
 import { useViewerStore } from "@/features/viewer/store";
 import { storeViewMode, storedViewMode, type ViewMode } from "@/features/viewer/view-mode";
@@ -106,7 +106,7 @@ function AsItIs({ error, url, onRetry }: { error: unknown; url: string; onRetry:
         onShowHere={site.framable === undefined && site.status ? () => setShowHere(true) : undefined}
       />
     );
-  return (
+  const refused = (
     <ViewerError
       error={error}
       url={url}
@@ -115,6 +115,50 @@ function AsItIs({ error, url, onRetry }: { error: unknown; url: string; onRetry:
       // turned away by the site, which may still show itself to the person's own browser
       onShowHere={site?.status && site.framable !== false ? () => setShowHere(true) : undefined}
     />
+  );
+  // turned away, but the Internet Archive holds a copy: fetch it, and say so while waiting
+  return site?.archived ? <ArchiveView url={url} at={site.archived} otherwise={refused} /> : refused;
+}
+
+function savedOn(at: string) {
+  const when = new Date(at);
+  return Number.isNaN(when.getTime())
+    ? "an earlier date"
+    : when.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+function ArchiveView({ url, at, otherwise }: { url: string; at: string; otherwise: ReactNode }) {
+  const q = useArchive(url);
+  const [waited, setWaited] = useState(0);
+  useEffect(() => {
+    if (!q.isPending) return;
+    const t = setInterval(() => setWaited((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [q.isPending]);
+  if (q.isPending)
+    return (
+      <>
+        <div className="vw-loadbar" aria-hidden="true" />
+        <div className="vw-hint" role="status">
+          <p>
+            This site turned Araknet&rsquo;s reader away. Getting the Internet Archive&rsquo;s copy from {savedOn(at)}
+            &hellip; it usually takes 5&ndash;20 seconds{waited >= 3 ? ` (${waited} s)` : ""}.
+          </p>
+          <div className="vw-hint-acts">
+            <a className="vw-act" href={url} target="_blank" rel="noopener noreferrer">
+              <ArrowUpRight /> Open the live site instead
+            </a>
+          </div>
+        </div>
+        <ReaderSkeleton />
+      </>
+    );
+  if (q.isError || !q.data) return <>{otherwise}</>;
+  return (
+    <>
+      <ArchivedNote article={q.data} />
+      <ReaderFrame article={q.data} />
+    </>
   );
 }
 
@@ -343,10 +387,7 @@ function PageView({ url, live, asker }: { url: string; live?: boolean; asker?: P
 
 /* The site turned Araknet's reader away; this is the Internet Archive's saved copy, and says so. */
 function ArchivedNote({ article }: { article: ReaderArticle }) {
-  const when = new Date(article.archived?.at ?? "");
-  const date = Number.isNaN(when.getTime())
-    ? "an earlier date"
-    : when.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  const date = savedOn(article.archived?.at ?? "");
   return (
     <div className="vw-hint" role="status">
       <p>This site turned Araknet&rsquo;s reader away, so this is the Internet Archive&rsquo;s copy from {date}.</p>

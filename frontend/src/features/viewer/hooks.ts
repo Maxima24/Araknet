@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiErrorFrom, araknet, ApiError, type ErrorBody } from "@/lib/data/araknet/client";
-import type { ReaderResponse } from "@/lib/data/types";
+import type { ReaderArticle, ReaderResponse } from "@/lib/data/types";
 
 /* The reader: GET /api/reader turns a page into a clean article (or says it
    is a PDF). Cached per URL so back/forward in the panel is instant. */
@@ -12,6 +12,18 @@ export function useReader(url: string) {
     // a site that answered (refused, no article, another kind of file) won't change its mind on
     // a retry; only a failed connection is worth one more try
     retry: (n, e) => n < 1 && !(e instanceof ApiError && (e.site || (e.status ?? 0) < 500)),
+    staleTime: 10 * 60_000,
+    gcTime: 15 * 60_000,
+  });
+}
+
+/* The Internet Archive's copy of a page whose site turned our reader away. It often takes
+   7-15 s to come from the Archive, so it is asked for only once the panel says so. */
+export function useArchive(url: string) {
+  return useQuery({
+    queryKey: ["reader-archive", url],
+    queryFn: () => araknet<ReaderArticle>("/api/reader/archive?url=" + encodeURIComponent(url)),
+    retry: false,
     staleTime: 10 * 60_000,
     gcTime: 15 * 60_000,
   });

@@ -93,14 +93,14 @@ export function checkUrl(raw) {
 
 // mode "body": the whole body, up to limit. "peek": a page or text file whole, anything else
 // only its first bytes (enough to tell a PDF). "stream": the body as a stream, for the caller.
-function getOnce(u, limit, mode = "body") {
+function getOnce(u, limit, mode = "body", timeoutMs = TIMEOUT_MS) {
   return new Promise((resolve, reject) => {
     const mod = u.protocol === "https:" ? https : http;
     const req = mod.get(
       u,
       {
         lookup: publicLookup,
-        timeout: TIMEOUT_MS,
+        timeout: timeoutMs,
         headers: {
           "user-agent": USER_AGENT,
           accept: "text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.5",
@@ -169,10 +169,10 @@ function getOnce(u, limit, mode = "body") {
   });
 }
 
-async function fetchPublic(raw, limit, mode = "body") {
+async function fetchPublic(raw, limit, mode = "body", timeoutMs = TIMEOUT_MS) {
   let u = checkUrl(raw);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const r = await getOnce(u, limit, mode);
+    const r = await getOnce(u, limit, mode, timeoutMs);
     if (!r.redirect) {
       if (r.status >= 400) r.stream?.destroy();
       if (r.status >= 400)
@@ -347,19 +347,39 @@ function remember(key, value) {
 }
 
 // A site that turns our server away, or can't be reached, may still be in the Internet Archive.
+// Finding out takes about half a second; the copy itself often takes 7-15 s to come from the
+// Archive, so the panel asks for it separately (archiveCopy) and says what it is waiting for.
 const REFUSED = new Set([401, 403, 429, 451, 503]);
+const ARCHIVE_TIMEOUT_MS = 30_000;
 export const archiveTime = (ts) =>
   `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}T${ts.slice(8, 10)}:${ts.slice(10, 12)}:${ts.slice(12, 14)}Z`;
-async function fromArchive(key) {
-  const found = await fetchPublic(`https://archive.org/wayback/available?url=${encodeURIComponent(key)}`, 64 * 1024);
+async function findSnapshot(key) {
+  const found = await fetchPublic(`https://archive.org/wayback/available?url=${encodeURIComponent(key)}`, 64 * 1024, "body", 4_000);
   const snap = JSON.parse(decode(found.body, "")).archived_snapshots?.closest;
   const ts = String(snap?.timestamp ?? "");
-  if (!snap?.available || String(snap.status) !== "200" || !/^\d{14}$/.test(ts)) return null;
+  return snap?.available && String(snap.status) === "200" && /^\d{14}$/.test(ts) ? ts : null;
+}
+
+export async function archiveCopy(rawUrl) {
+  const key = checkUrl(rawUrl).href;
+  const hit = cache.get(`archive:${key}`);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+  const ts = await findSnapshot(key).catch(() => null);
+  if (!ts) throw new ReaderRefusal("the Internet Archive has no copy of this page", 404);
   // id_ asks for the page exactly as it was saved, without the archive's own toolbar
-  const res = await fetchPublic(`https://web.archive.org/web/${ts}id_/${key}`, PAGE_LIMIT, "peek");
-  if (kindOf(contentType(res.headers), res.url.pathname) !== "html") return null;
+  const res = await fetchPublic(`https://web.archive.org/web/${ts}id_/${key}`, PAGE_LIMIT, "peek", ARCHIVE_TIMEOUT_MS);
+  if (kindOf(contentType(res.headers), res.url.pathname) !== "html")
+    throw new ReaderRefusal("the Internet Archive's copy of this page can't be read here", 415);
   const article = extractArticle(decode(res.body, res.headers["content-type"]), key);
-  return { kind: "article", url: key, ...article, framable: false, archived: { at: archiveTime(ts), copy: `https://web.archive.org/web/${ts}/${key}` } };
+  return remember(`archive:${key}`, {
+    kind: "article", url: key, ...article, framable: false,
+    archived: { at: archiveTime(ts), copy: `https://web.archive.org/web/${ts}/${key}` },
+  });
+}
+
+export async function archiveForPanel(rawUrl) {
+  const { text, ...forPanel } = await archiveCopy(rawUrl);
+  return forPanel;
 }
 
 export async function read(rawUrl) {
@@ -370,9 +390,10 @@ export async function read(rawUrl) {
   try {
     res = await fetchPublic(key, PAGE_LIMIT, "peek");
   } catch (e) {
+    // turned away or out of reach: say whether the Internet Archive holds a copy, and from when
     if (e instanceof ReaderUnreachable && (REFUSED.has(e.details?.siteStatus) || !e.details?.siteStatus)) {
-      const saved = await fromArchive(key).catch(() => null);
-      if (saved) return remember(key, saved);
+      const ts = await findSnapshot(key).catch(() => null);
+      if (ts) e.details = { ...e.details, archived: archiveTime(ts) };
     }
     throw e;
   }
@@ -414,7 +435,10 @@ export async function readForPanel(rawUrl) {
 // prompt. Only readable articles qualify.
 const QUESTION_TEXT_LIMIT = 12_000;
 export async function readForQuestion(rawUrl) {
-  const page = await read(rawUrl);
+  const page = await read(rawUrl).catch((e) => {
+    if (e.details?.archived) return archiveCopy(rawUrl); // the copy the panel is showing
+    throw e;
+  });
   const all = page.kind === "article" ? page.text : page.kind === "text" ? page.body : "";
   if (!all) throw new ReaderRefusal("I can't read this page well enough to answer about it — try the original.");
   const text = all.length > QUESTION_TEXT_LIMIT ? all.slice(0, QUESTION_TEXT_LIMIT) + "\n[…page continues]" : all;

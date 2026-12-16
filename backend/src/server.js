@@ -72,6 +72,7 @@ function readBudget() {
     throw Object.assign(new Error("the reader is busy — try again in a minute"), { httpStatus: 429, httpClass: "refusal" });
 }
 app.get("/api/reader", wrap(({ query }) => (readBudget(), reader.readForPanel(query.url))));
+app.get("/api/reader/archive", wrap(({ query }) => (readBudget(), reader.archiveForPanel(query.url))));
 app.get("/api/reader/file", async (req, res) => {
   try {
     readBudget();
