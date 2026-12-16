@@ -19,3 +19,7 @@ app's colours (from `frontend/src/app/globals.css`), with screenshots of the app
 
 Each slide becomes one 16:9 page (960×540 pt). The page size comes from the `@page` rule in
 `deck.html`.
+
+**Pictures of the slides** are in `../slides/`: `slide-01.png` to `slide-14.png` (2560×1440) and
+`overview.png`, all 14 on one sheet. They were made from `deck.html` with headless Chrome on Dec 16;
+re-make them after changing the deck.
