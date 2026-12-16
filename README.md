@@ -54,22 +54,22 @@ million is in [Business model](#business-model).
 
 ## How Araknet compares
 
-Other Fiber entries closest to Araknet, as of a read-only scan on 2026-12-13. Rival facts come
-from their public READMEs and live pages, which are linked. Their numbers are their own. Ours
-come from the files cited.
+Other Fiber entries closest to Araknet, as of a read-only scan on 2026-12-13 (Meter's page re-read
+on 2026-12-16). Rival facts come from their public READMEs and live pages, which are linked. Their
+numbers are their own. Ours come from the files cited.
 
 | | **Araknet** | [Meterline](https://github.com/AdminNull0/meterline) | [Meter](https://meter.heclab.xyz) | [Blitz](https://github.com/Ritik200238/blitz) | [Fiber PayLink](https://github.com/masboyalexandria/fiber-paylink) |
 |---|---|---|---|---|---|
 | What it is | Top-model AI answers for people who don't use crypto, sold through resellers | Pay per AI answer, for freelancers and students | Consumer AI chat, paid while it streams | AI agents pay people for micro-tasks | Payment links for Indonesian sellers |
-| What the user sees | "Answers left", prices in rupiah or rupees | Prices in CKB | Prices in CKB, their own node | Stablecoin amounts (RUSD), a browser node | A browser Fiber node |
-| Models | Claude Haiku / Sonnet / Opus, GPT-6.2 Sol, Gemini 4 Neon, DeepSeek | Small open models (Llama-3.2-3B, Nemotron) | 13 routes, 4 free | — | — |
+| What the user sees | "Answers left", prices in rupiah or rupees, with a US-dollar hint beside them | Prices in CKB | Prices in CKB; free chat with no account; a wallet for paid models | Stablecoin amounts (RUSD), a browser node | A browser Fiber node |
+| Models | Claude Haiku / Sonnet / Opus, GPT-6.2 Sol, Gemini 4 Neon, DeepSeek | Small open models (Llama-3.2-3B, Nemotron) | 6 tiers of its own (Lite free; Auto, Flash, Pro, Max; Research with web search) | — | — |
 | Price | Fixed per model, shown before asking; one Fiber payment per answer | Per answer (Quick / Deep) | Per ~100-token chunk while streaming | Per task | Per link |
 | Reseller / platform cut over Fiber | **10% per answer, automatic, its own payment** (check 05) | No | No | — | 1% platform fee as its own payment, pasted by the merchant |
 | Refund of unused balance | **Yes, a real Fiber payment** (check 07) | Not in README | — (the money stays in the user's own channel) | Refund after a forced close | — |
 | Books checked against the nodes | **Yes, live on /status** (`backend/src/billing.js`) | Not documented | Not documented | Yes, every 30 s, plus a chaos test | Not documented |
 | Receipt check in the browser | Yes, Verify all | Public receipts ledger | Receipts with hash and amount | Yes | Evidence manifest of tx hashes |
 | Settle time | **Median 108 ms, p95 251 ms** (`evidence/latency.md`) | ~0.5 s | Not published | 70–207 ms | Not published |
-| Who holds the keys | The operator for rupiah packs (prepaid credit, like airtime); **the user** for the optional Fiber wallet in the browser or their own node | One server-side payer node | **The user** (email sign-in, own node) | **The user** (browser nodes) | **The user** (browser nodes) |
+| Who holds the keys | The operator for rupiah packs (prepaid credit, like airtime); **the user** for the optional Fiber wallet in the browser or their own node | One server-side payer node | **The user** (their own wallet, or one made by email sign-in) | **The user** (browser nodes) | **The user** (browser nodes) |
 | Public Fiber network | Our paymaster node is public (`/ip4/51.21.195.212/tcp/8228`, plus secure WebSocket for browser wallets); an outside node on another machine opened a channel to it and paid, cashed out and earned commission over it (`evidence/outside-node.md`). Routing through third-party hubs: not yet | **Public channel** | **Payment node on the public graph** | **Routes over the public network** | **Routes via a public hub** |
 | Live link | **https://51-21-195-212.sslip.io** (live since Dec 15) | **Yes, 24/7** | **Yes** | Not yet (Dec 13) | **Yes** |
 
@@ -77,7 +77,7 @@ come from the files cited.
 asking; a reseller paid per answer automatically; refunds; books proven against the nodes;
 settlement in a median of 108 ms; on-chain funding and a cooperative close with an exact payout.
 **Where they lead:** Meter, Blitz and PayLink give users their own keys and route over the
-public Fiber network. Meter streams with a Stop button and has free models. Meterline is filed
+public Fiber network. Meter streams with a Stop button, has a free tier with no account, and web search. Meterline is filed
 with a video and has been live 24/7. Blitz has the most engineering (445 commits).
 
 ## Business model

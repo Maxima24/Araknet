@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { setAnswersLeft, topUp } from "@/features/account/hooks";
-import { CURRENCIES, priceOfAnswers, useCurrency, useCurrencyStore } from "@/features/account/currency";
+import { CURRENCIES, priceOfAnswers, usdOfAnswers, useCurrency, useCurrencyStore } from "@/features/account/currency";
 import { getUserId } from "@/features/chat/session";
 import { useAppStore } from "@/stores/app-store";
 
@@ -39,6 +39,7 @@ export function PackCards() {
               <b>{priceOfAnswers(code, n)}</b>
               <span>once — no renewal</span>
             </div>
+            <div className="usdhint">≈ {usdOfAnswers(n)}</div>
             <p>{blurb}. Same experience, no monthly plan.</p>
             <button type="button" className="btn outline" onClick={() => setCheckout(n)}>
               Choose pack ↗
@@ -111,7 +112,8 @@ function CheckoutModal({ answers, onClose }: { answers: number; onClose: () => v
         <div className="tiny">SIMULATED TOP-UP</div>
         <h2>{answers} more answers.</h2>
         <p className="checkoutprice">
-          <b>{priceOfAnswers(code, answers)}</b> once, for {answers} answers.
+          <b>{priceOfAnswers(code, answers)}</b> <span className="usdhint">≈ {usdOfAnswers(answers)}</span> once,
+          for {answers} answers.
         </p>
         <p>
           {SIMULATED_LINE} No card or account details are collected; the answers are added to your

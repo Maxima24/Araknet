@@ -40,6 +40,17 @@ export function formatMoney(code: Currency, amount: number): string {
 
 export const priceOfAnswers = (code: Currency, answers: number) => formatMoney(code, answers * ANSWER_PRICE[code]);
 
+/* For visitors who think in dollars (judges, investors abroad): roughly what the rupiah price
+   comes to, at the rate the business case uses (Rp18,387 per US$, JISDOR, 10 Dec 2026). Only a
+   hint beside the real price, which is set in rupiah. Small amounts keep a third decimal, so one
+   answer reads US$0.005 rather than US$0.00. */
+const IDR_PER_USD = 18_387;
+export function usdOfAnswers(answers: number): string {
+  const v = (answers * ANSWER_PRICE.IDR) / IDR_PER_USD;
+  const n = v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: v < 0.1 ? 3 : 2 });
+  return "US$" + n;
+}
+
 /* The chosen currency is shared by every price on screen and remembered.
    The server render and the first client paint use the default (rupiah);
    a remembered choice is applied right after. */

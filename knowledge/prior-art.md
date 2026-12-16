@@ -54,6 +54,10 @@ Full table and sources: `research_notes/Fiber field and market Dec 13/field-scan
   a channel to Meter's node — its payment node "meter-receiver" is on the public Fiber testnet
   graph (seen from our service node, Dec 13). No public repo found; entry in this hackathon
   unconfirmed. Screenshots and served code: session scratchpad `meter/`.
+- **Re-read Dec 16 2026** (its front page): six tiers of its own — Lite (free, no account), Auto,
+  Flash, Pro, Max, Research (web search, 2.6 CKB a search); paid answers need a wallet, either the
+  person's own or one made by email sign-in through KeyWay; Stop prevents the next invoice but a
+  payment in flight can settle; no refund policy, reseller program or fiat option on the page.
 - What it means: Araknet is **not** the first consumer pay-per-answer AI chat on Fiber. Never
   claim "first". Compete on who it serves and what it proves (below).
 

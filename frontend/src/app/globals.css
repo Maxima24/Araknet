@@ -5429,6 +5429,23 @@ td .smallbtn {
   color: #b79ba2;
   white-space: nowrap;
 }
+/* the dollar hint for visitors from abroad: quieter than the rupiah price */
+.mp-usd {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  color: #9c7f87;
+  white-space: nowrap;
+}
+.usdhint {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: #9c7f87;
+}
+.monolith .usdhint {
+  margin-top: 4px;
+}
 
 /* landing footer links */
 .footlinks {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Zap } from "lucide-react";
-import { priceOfAnswers, useCurrency } from "@/features/account/currency";
+import { priceOfAnswers, usdOfAnswers, useCurrency } from "@/features/account/currency";
 import { answersText } from "@/features/chat/models";
 import type { ModelChoice } from "@/lib/data/types";
 import { cn } from "@/utils/cn";
@@ -39,7 +39,7 @@ const GROUPS = [
 /* The composer's model chip: what you're asking with and what it costs, in
    plain sight ("Quick · 1 answer"). It opens the full roster — each model
    with its description, its price in answers, and roughly what that is in
-   the visitor's currency. With no roster it is just the price. */
+   the visitor's currency and in US dollars. With no roster it is just the price. */
 export function ModelPopover({ models, value, onChange, have }: ModelPopoverProps) {
   const [open, setOpen] = useState(false);
   /* the room above the chip, below the top bar: a long roster scrolls inside it */
@@ -167,6 +167,7 @@ export function ModelPopover({ models, value, onChange, have }: ModelPopoverProp
                       {m.price}
                       <small>{m.price === 1 ? "answer" : "answers"}</small>
                       <span className="mp-money">≈ {priceOfAnswers(code, m.price)}</span>
+                      <span className="mp-usd">{usdOfAnswers(m.price)}</span>
                     </span>
                   </button>
                 ))}
