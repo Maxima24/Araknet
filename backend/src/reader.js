@@ -354,10 +354,20 @@ const ARCHIVE_TIMEOUT_MS = 30_000;
 export const archiveTime = (ts) =>
   `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}T${ts.slice(8, 10)}:${ts.slice(10, 12)}:${ts.slice(12, 14)}Z`;
 async function findSnapshot(key) {
-  const found = await fetchPublic(`https://archive.org/wayback/available?url=${encodeURIComponent(key)}`, 64 * 1024, "body", 4_000);
-  const snap = JSON.parse(decode(found.body, "")).archived_snapshots?.closest;
-  const ts = String(snap?.timestamp ?? "");
-  return snap?.available && String(snap.status) === "200" && /^\d{14}$/.test(ts) ? ts : null;
+  const q = encodeURIComponent(key);
+  const closest = await fetchPublic(`https://archive.org/wayback/available?url=${q}`, 64 * 1024, "body", 4_000)
+    .then((r) => JSON.parse(decode(r.body, "")).archived_snapshots?.closest)
+    .catch(() => null);
+  const ts = String(closest?.timestamp ?? "");
+  if (closest?.available && String(closest.status) === "200" && /^\d{14}$/.test(ts)) return ts;
+  // the closest copy is a redirect or an empty page (NYT's often are): ask the Archive's index
+  // for the latest good one, which takes 1-5 s
+  const index = await fetchPublic(
+    `https://web.archive.org/cdx/search/cdx?url=${q}&filter=statuscode:200&filter=mimetype:text/html&limit=-1&fl=timestamp`,
+    4096, "body", 6_000,
+  );
+  const last = decode(index.body, "").trim().split("\n").pop();
+  return /^\d{14}$/.test(last) ? last : null;
 }
 
 export async function archiveCopy(rawUrl) {
