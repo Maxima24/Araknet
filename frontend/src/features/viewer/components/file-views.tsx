@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { AnswerMarkdown } from "@/features/chat/components/answer-markdown";
 import { officeViewer, type Embed } from "@/features/viewer/embeds";
@@ -26,8 +26,18 @@ export function EmbedFrame({ embed }: { embed: Embed }) {
 export function OfficeFrame({ url, size }: { url: string; size?: number | null }) {
   const excel = /\.xlsx?$/i.test(new URL(url).pathname);
   const tooBig = !!size && size > (excel ? 5 : 10) * 1024 * 1024;
+  // Microsoft's viewer stays a blank white page for 8-20 s while it converts the file, and what
+  // happens inside it can't be seen from here: so for the first 20 s the panel says it is working
+  const [waited, setWaited] = useState(0);
+  useEffect(() => {
+    setWaited(0);
+    const t = setInterval(() => setWaited((s) => Math.min(s + 1, 20)), 1000);
+    return () => clearInterval(t);
+  }, [url]);
+  const opening = waited < 20;
   return (
     <>
+      {opening && <div className="vw-loadbar" aria-hidden="true" />}
       {tooBig && (
         <div className="vw-hint" role="status">
           <p>This file may be too large for the viewer ({excel ? "5" : "10"} MB at most).</p>
@@ -45,7 +55,11 @@ export function OfficeFrame({ url, size }: { url: string; size?: number | null }
         referrerPolicy="no-referrer"
         sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"
       />
-      <p className="vw-credit">Shown with Microsoft&rsquo;s free Office viewer.</p>
+      <p className="vw-credit" role="status">
+        {opening
+          ? `Microsoft\u2019s free Office viewer is opening the file. It can take 10\u201320 seconds${waited >= 3 ? ` (${waited} s)` : ""}.`
+          : "Shown with Microsoft\u2019s free Office viewer."}
+      </p>
     </>
   );
 }
@@ -78,13 +92,24 @@ export function parseDelimited(text: string, sep: string, maxRows = 1000): strin
 
 const MAX_COLS = 60;
 
+/* Whether a table's first row names its columns. Many files start straight with data, so a row
+   with an empty cell, a repeated cell, or a number in it is taken as data. */
+export function hasHeader(rows: string[][]): boolean {
+  const first = rows[0].map((c) => c.trim());
+  return (
+    first.every((c) => c !== "" && !/^[-+$€£¥₹]?\s*[\d.,]+%?$/.test(c)) &&
+    new Set(first.map((c) => c.toLowerCase())).size === first.length
+  );
+}
+
 /* A text file laid out by kind: a table, tidied JSON, formatted Markdown, or the text as it is.
    Everything is rendered as text by React: nothing in the file can run. */
 export function TextFile({ file }: { file: ReaderText }) {
   const view = useMemo(() => {
     if (file.format === "csv" || file.format === "tsv") {
       const rows = parseDelimited(file.body, file.format === "csv" ? "," : "\t");
-      if (rows.length > 1 && rows[0].length > 1) return { kind: "table" as const, rows };
+      if (rows.length > 1 && rows[0].length > 1)
+        return { kind: "table" as const, rows, header: hasHeader(rows) ? rows[0] : null };
     }
     if (file.format === "json") {
       try {
@@ -106,15 +131,17 @@ export function TextFile({ file }: { file: ReaderText }) {
       ) : view.kind === "table" ? (
         <div className="vw-tablewrap">
           <table className="vw-table">
-            <thead>
-              <tr>
-                {view.rows[0].slice(0, MAX_COLS).map((c, i) => (
-                  <th key={i}>{c}</th>
-                ))}
-              </tr>
-            </thead>
+            {view.header && (
+              <thead>
+                <tr>
+                  {view.header.slice(0, MAX_COLS).map((c, i) => (
+                    <th key={i}>{c}</th>
+                  ))}
+                </tr>
+              </thead>
+            )}
             <tbody>
-              {view.rows.slice(1).map((r, i) => (
+              {(view.header ? view.rows.slice(1) : view.rows).map((r, i) => (
                 <tr key={i}>
                   {r.slice(0, MAX_COLS).map((c, j) => (
                     <td key={j}>{c}</td>
