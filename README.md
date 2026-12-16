@@ -175,6 +175,7 @@ scripts are in `scripts/timing/`.
 | Open a link or PDF in the side panel | **0.7–4.3 s**; **38 of 39** kinds of link open inside the panel (was 24) |
 | A site that turns Araknet's reader away | **1–3 s** to say so, **9–12 s** to show the Internet Archive's copy |
 | A YouTube search, channel or hashtag link in the side panel | **0.5–1.0 s** to list its videos, each playing in the panel; a link to one video is checked in **0.5 s** |
+| Devpost (its pages show servers a bot check) | **0.6–0.9 s** for its hackathon list, from Devpost's public feed; **3.4–4.3 s** for a hackathon's details when the Internet Archive has no copy of its page |
 
 The step a consumer repeats, paying for an answer, takes milliseconds. Opening a channel is
 once per wallet. Araknet's part of it, building and signing the funding transaction, halved once

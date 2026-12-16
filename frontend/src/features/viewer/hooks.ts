@@ -23,10 +23,11 @@ export function useReader(url: string, hint?: string) {
 
 /* The Internet Archive's copy of a page whose site turned our reader away. It often takes
    7-15 s to come from the Archive, so it is asked for only once the panel says so. */
-export function useArchive(url: string) {
+export function useArchive(url: string, enabled = true) {
   return useQuery({
     queryKey: ["reader-archive", url],
     queryFn: () => araknet<ReaderArticle>("/api/reader/archive?url=" + encodeURIComponent(url)),
+    enabled,
     retry: false,
     staleTime: 10 * 60_000,
     gcTime: 15 * 60_000,

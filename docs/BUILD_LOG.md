@@ -307,6 +307,14 @@ node, so they come with the hosted deployment.
   YouTube while its player loads; a missing one is replaced by the videos matching the link's
   words. The model is also told to link a video as a YouTube search unless it knows the exact
   address. Lists take 0.5–1.0 s, the check 0.5 s (`evidence/timings/youtube-live.txt`).
+- **Devpost (Dec 16).** Asked to make devpost.com/hackathons, which "turned Araknet away",
+  work. Devpost shows servers a Cloudflare bot check instead of every page, and refuses framing;
+  Araknet doesn't get past bot checks. The Archive's copy of the list was only Devpost's menu.
+  Devpost's public feed (the one its own list is built from; robots.txt allows every reader)
+  answers, so the list now comes from there as cards (0.6–0.9 s), and a hackathon whose page the
+  Archive doesn't hold shows its details from the feed (3.4–4.3 s). The panel now passes a link's
+  words to the reader, which is how a short address like devwoc.devpost.com is found. Archive
+  copies that are only a menu are no longer shown as the page.
 - **The business case at scale (Dec 16).** `scripts/business/scale-model.mjs` computes profit at
   1,000 to 10 million users from the measured cost per answer: a 53–56% margin at every size,
   break-even at about 50 users. It also showed that the new 8,192-token ceiling lets a long

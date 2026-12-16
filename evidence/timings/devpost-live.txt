@@ -1,0 +1,15 @@
+# Devpost in the side panel, live site (https://51-21-195-212.sslip.io), 2026-12-16T07:54Z, from the Mac on home internet, via curl
+# commit df9b56e. GET /api/reader?url=<link>[&hint=<the link's words>]. Addresses not asked before, so the server's 10-minute cache can't answer.
+# Devpost answers servers (and curl from the Mac) with a Cloudflare bot check (403, 'Just a moment...'); Araknet doesn't get past it.
+200 0.914965 s  listing 24/14513 | Hackathons on Devpost  https://devpost.com/hackathons?page=4
+200 0.644160 s  listing 0/0 | Hackathons on Devpost: “ai agents 635”  https://devpost.com/hackathons?search=ai+agents+635
+200 0.846320 s  listing 24/34 | Hackathons on Devpost: “defi”  https://devpost.com/hackathons?search=defi&status[]=open
+200 0.847462 s  listing 24/9123 | Hackathons on Devpost  https://devpost.com/hackathons?challenge_type[]=in-person&order_by=prize-amount
+200 4.234186 s  listing 1/1 | HACKRISE'26 | details from the list  https://hackrise-26.devpost.com/  hint="HackRise 2026"
+200 4.292424 s  listing 1/1 | HackTitan | details from the list  https://hacktitan.devpost.com/  hint="HackTitan"
+200 3.383324 s  listing 1/1 | Future Materials | details from the list  https://future-materials.devpost.com/rules
+200 4.276300 s  listing 1/1 | Dev Winter of Creativity | details from the list  https://devwoc.devpost.com/resources  hint="Dev Winter of Creativity"
+# the Archive's copy for a refused hackathon page, which the panel asks for after saying so. Both had been asked minutes
+# earlier, so these came from the server's cache; the first asks took 7.6 s (Syntax Summit, curl) and under 16 s (Codegeist, in the browser run).
+archive 200 0.764897 s  Syntax Summit | copy from 2026-08-07T06:36:01Z  https://syntax-summit.devpost.com/
+archive 200 0.645642 s  Codegeist 2026: Build with context. Ship with confidence. | copy from 2026-12-09T05:56:30Z  https://codegeist2026.devpost.com/

@@ -266,6 +266,9 @@ function PageView({ url, live, hint, asker }: { url: string; live?: boolean; hin
   const office = data?.kind === "office" ? data : null;
   const videos = data?.kind === "videos" ? data : null;
   const listing = data?.kind === "listing" ? data : null;
+  // turned away, with an Archive copy: the panel's title is the copy's (the same query the view uses)
+  const site = q.error instanceof ApiError ? q.error.site : undefined;
+  const archive = useArchive(url, !!site?.archived);
   const finalUrl = (article ?? textFile ?? office ?? videos ?? listing)?.url || url;
   const host = hostOf(finalUrl);
   const remembered = useMemo(() => storedViewMode(host), [host]);
@@ -369,7 +372,10 @@ function PageView({ url, live, hint, asker }: { url: string; live?: boolean; hin
           </button>
         }
         kicker={<Address url={finalUrl} />}
-        title={(article ?? textFile ?? office ?? videos ?? listing)?.title || (q.isError ? hostOf(url) : q.isPending ? "Opening…" : host)}
+        title={
+          (article ?? textFile ?? office ?? videos ?? listing)?.title ||
+          (q.isError ? archive.data?.title || hostOf(url) : q.isPending ? "Opening…" : host)
+        }
         tools={tools}
       />
       <div className="vw-body">

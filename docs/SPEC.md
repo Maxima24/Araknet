@@ -158,7 +158,7 @@ The frontend never parses error strings — status codes carry the class.
 | `GET /api/reconcile` | — | `{userSpend, serviceReceipts, resellerReceipts, refunds, smokeTestSpend, channelDeltas, balancedInternal, outside: {walletIn, walletOut, commissionsOutside, feesPaid, channels: {paymaster\|service\|reseller: {channels, delta, expected}}, lateChannels, balanced}, balanced: bool}` |
 | `GET /api/health` | — | `{nodes: {...ChannelReady bool}, reconcilerClean: bool}` |
 | `GET /api/models` | — (public) | `{models: [{name, label, description, price, thinking}], default}` — never keys/URLs; `price` in answers |
-| `GET /api/reader?url=` | — (public) | `{kind: "article", url, title, siteName, byline, excerpt, lang, contentHtml, framable}` or `{kind: "pdf", url, title, framable}` |
+| `GET /api/reader?url=[&hint=]` | — (public; `hint`: the words the link was on) | `{kind: "article", url, title, siteName, byline, excerpt, lang, contentHtml, framable}` or `{kind: "pdf", url, title, framable}` |
 | `GET /api/reader/file?url=` | — (public) | the PDF's bytes, `application/pdf` (PDFs only) |
 | `GET /api/reader/video?id=` | — (public) | `{id, playable: true, title, channel}`, or `{id, playable: false, reason: "missing"\|"not-allowed"}`, or `{id, playable: null}` when YouTube couldn't be asked |
 | `GET /api/admin/llm` | header `x-admin-token` | `{active, envFallback, providers: [{name, provider, baseUrl, model, label, enabled, price, thinking, description, maxAnswerTokens, keySet, keyHint, active}]}` |
@@ -217,6 +217,15 @@ bytes, so a 36 MB report is known to be a PDF in about a second.
   read from the data YouTube puts in the page (`backend/src/youtube.js`). The server sends
   YouTube's "reject all" cookie choice (`SOCS=CAI`) so it isn't sent to the cookie page. The panel
   shows them as a grid; picking one plays it in the panel's player, and Back returns to the list.
+- *Devpost* shows servers a bot check instead of its pages; Araknet doesn't get past it.
+  `devpost.com/hackathons` (with its search and filters) comes back as `{kind: "listing", url,
+  title, source, total, items: [{title, url, image, by, facts, tags, state}], next}` from Devpost's
+  public feed (`devpost.com/api/hackathons`, the one its page is built from; `backend/src/devpost.js`).
+  A hackathon's page (`<name>.devpost.com`) gets the Archive's copy if there is one; if not, the
+  feed is searched by the address and then by `hint`, at the same time as the Archive lookup,
+  and the hackathon's details come back as a one-item listing with a `note` saying why.
+- *An Archive copy that is mostly link text and short* (a page built by scripts, saved as its
+  menu) is refused (404) rather than shown as the page.
 - *A link to one YouTube video* is checked with `GET /api/reader/video?id=` (YouTube's oEmbed)
   while the player loads; the title comes from there. If the video doesn't exist or its owner
   doesn't allow other apps to play it, the panel says so instead of showing a dead player, and

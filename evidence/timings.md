@@ -26,6 +26,7 @@ wall-clock, from the click to the result shown on screen, unless stated otherwis
 | A link or PDF in the side panel (reader API call) | **0.7–4.3 s** | `timings/reader-live.txt` |
 | Links that open inside the side panel (39 kinds: sites, PDFs, Office files, CSV/JSON, videos, posts, maps) | **38 of 39** (was 24); the 39th, a web app, gets a card with one click to its tab | `timings/side-panel-probe-after.txt` |
 | A YouTube search, channel or hashtag link in the side panel, as a list of videos | **0.5–1.0 s** (8 links, all listed); a link to one video checked in **0.48–0.50 s** | `timings/youtube-live.txt` |
+| Devpost in the side panel: the hackathon list, from Devpost's public feed | **0.6–0.9 s** (4 lists); a hackathon page with no Archive copy shows its details in **3.4–4.3 s** (4 of 4) | `timings/devpost-live.txt` |
 | A site that turns Araknet's reader away (Medium, StackOverflow, NYT, Reddit) | **0.9–2.6 s** to say so and name the Internet Archive copy's date, **9–12 s** to show the copy | `timings/side-panel-probe-after.txt` |
 | A long answer: the model writes it (1,493 words from GPT-6.2 Sol, before the payment) | **37.9 s**, complete; before the length fix the same question stopped mid-sentence | `timings/long-answer-gpt-sol.txt` |
 
@@ -200,6 +201,20 @@ after asking" and "node in 0.0 s" lines are not fresh timings.
   - Not covered: YouTube's own buttons inside its player ("Watch on YouTube", the title) still
     open YouTube in a new tab when clicked. Autoplay was seen in headless Chrome only; Safari may
     ask for a tap on play.
+- **Devpost, Dec 16** (`timings/devpost-live.txt`, screenshots in `timings/side-panel-dec16/devpost/`
+  from `scripts/timing/devpost-shots.mjs`):
+  - Devpost shows servers a Cloudflare bot check ("Just a moment...", 403) instead of any page,
+    including each hackathon's own site, and refuses to be framed. Araknet doesn't get past bot
+    checks. Before, devpost.com/hackathons said it turned the reader away, then showed the
+    Internet Archive's copy, which is only Devpost's menu: the list is built by scripts.
+  - After: the list comes from Devpost's public feed, the one its own page is built from, in
+    0.6–0.9 s, with its search and filters. 24 cards a page with dates, time left, prizes,
+    organiser and themes; "Show more" opens the next 24.
+  - Picking a hackathon opens its page in the panel. Codegeist showed the Archive's copy from
+    Dec 9 (full text). A hackathon the Archive doesn't hold showed its details from the feed in
+    3.4–4.3 s (4 of 4), found by the address or by the link's words. Before, it failed after
+    about 10 s.
+  - An Archive copy that is only a site's menu is no longer shown as the page, for any site.
 
 ## Method notes
 
