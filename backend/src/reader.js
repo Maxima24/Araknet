@@ -17,6 +17,7 @@ import { Readability } from "@mozilla/readability";
 import createDOMPurify from "dompurify";
 import { YOUTUBE_HEADERS, parseVideoList, youtubeList } from "./youtube.js";
 import { pageOutline } from "./outline.js";
+import { feedListing, mediumFeed, mediumResult, npmPackage, npmText, parseFeed, stackArticle, stackQuestion } from "./feeds.js";
 import { devpostHackathon, devpostList, hackathonFrom, hackathonSearches, parseHackathons } from "./devpost.js";
 
 export class ReaderRefusal extends Error {
@@ -432,6 +433,41 @@ export async function archiveForPanel(rawUrl) {
   return forPanel;
 }
 
+/* Sites whose pages show servers a bot check but publish their content openly elsewhere
+   (backend/src/feeds.js): Stack Exchange questions, npm packages, Medium. null: not one of
+   them, or the open copy didn't have it — then the page itself, and the Archive, as usual. */
+async function openDoor(key) {
+  const se = stackQuestion(key);
+  if (se) {
+    const [q, a] = await Promise.all([se.question, se.answers].map((u) => fetchPublic(u, PAGE_LIMIT, "body", 8_000)));
+    const art = stackArticle(decode(q.body, ""), decode(a.body, ""), se);
+    return art && { kind: "article", url: key, ...art, contentHtml: sanitizeArticle(art.contentHtml, key), framable: false };
+  }
+  const npm = npmPackage(key);
+  if (npm) {
+    const meta = await fetchPublic(npm.meta, 512 * 1024, "body", 8_000);
+    let readme = "";
+    for (const r of npm.readmes) {
+      const res = await fetchPublic(r, 1024 * 1024, "body", 8_000).catch(() => null);
+      if (res) {
+        readme = decode(res.body, res.headers["content-type"]);
+        break;
+      }
+    }
+    const file = npmText(decode(meta.body, ""), readme, npm);
+    return file && { ...file, url: key, framable: false };
+  }
+  const md = mediumFeed(key);
+  if (md) {
+    const r = await fetchPublic(md.feed, PAGE_LIMIT, "body", 8_000);
+    const out = mediumResult(decode(r.body, r.headers["content-type"]), md, key);
+    if (out?.kind === "article")
+      return { ...out, url: key, contentHtml: sanitizeArticle(out.contentHtml, key), framable: false };
+    return out;
+  }
+  return null;
+}
+
 /* A Devpost hackathon's details from Devpost's public list, found by its address or the link's words */
 async function devpostDetails(name, hint, key) {
   for (const search of hackathonSearches(name, hint)) {
@@ -462,6 +498,9 @@ export async function read(rawUrl, hint = "") {
     const page = res && parseHackathons(decode(res.body, ""), dp, key);
     if (page) return remember(key, page);
   }
+  // Stack Exchange, npm, Medium: their own open copy, fresh and in under a second
+  const door = await openDoor(key).catch(() => null);
+  if (door) return remember(key, door);
   let res;
   try {
     res = await fetchPublic(key, PAGE_LIMIT, "peek");
@@ -491,6 +530,10 @@ export async function read(rawUrl, hint = "") {
     return remember(key, { kind: "office", url, title, size: Number(res.headers["content-length"]) || null, framable: false });
   if (kind === "text") {
     const all = decode(res.body, res.headers["content-type"]);
+    // an RSS or Atom feed: its items, each opening in the panel, rather than its XML
+    const feed = /xml|rss|atom/i.test(type) && parseFeed(all);
+    const list = feed && feedListing(feed, url, new URL(url).hostname.replace(/^www\./, ""));
+    if (list) return remember(key, list);
     const truncated = all.length > TEXT_SHOW || Number(res.headers["content-length"]) > res.body.length;
     return remember(key, { kind: "text", url, title, format: textFormat(type, res.url.pathname), body: all.slice(0, TEXT_SHOW), truncated, framable: asIs.framable });
   }
