@@ -148,18 +148,17 @@ function AsItIs({ error, url, onRetry }: { error: unknown; url: string; onRetry:
         onShowHere={site.framable === undefined && site.status ? () => setShowHere(true) : undefined}
       />
     );
-  const refused = (
-    <ViewerError
-      error={error}
-      url={url}
-      onRetry={onRetry}
-      blocked={site?.framable === false}
-      // turned away by the site, which may still show itself to the person's own browser
-      onShowHere={site?.status && site.framable !== false ? () => setShowHere(true) : undefined}
-    />
-  );
+  // turned away by the site, which doesn't forbid being shown in other apps: the person's own
+  // browser usually gets through (a bot check lets people by), so the site is shown live here
+  const refused =
+    site?.status && site.framable !== false ? (
+      <DirectFrame url={url} unsure />
+    ) : (
+      <ViewerError error={error} url={url} onRetry={onRetry} blocked={site?.framable === false} />
+    );
+  const gone = site?.status === 404 || site?.status === 410;
   // turned away, but the Internet Archive holds a copy: fetch it, and say so while waiting
-  return site?.archived ? <ArchiveView url={url} at={site.archived} otherwise={refused} /> : refused;
+  return site?.archived ? <ArchiveView url={url} at={site.archived} gone={gone} otherwise={refused} /> : refused;
 }
 
 function savedOn(at: string) {
@@ -169,7 +168,7 @@ function savedOn(at: string) {
     : when.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
-function ArchiveView({ url, at, otherwise }: { url: string; at: string; otherwise: ReactNode }) {
+function ArchiveView({ url, at, gone, otherwise }: { url: string; at: string; gone: boolean; otherwise: ReactNode }) {
   const q = useArchive(url);
   const [waited, setWaited] = useState(0);
   useEffect(() => {
@@ -183,8 +182,9 @@ function ArchiveView({ url, at, otherwise }: { url: string; at: string; otherwis
         <div className="vw-loadbar" aria-hidden="true" />
         <div className="vw-hint" role="status">
           <p>
-            This site turned Araknet&rsquo;s reader away. Getting the Internet Archive&rsquo;s copy from {savedOn(at)}
-            &hellip; it usually takes 5&ndash;20 seconds{waited >= 3 ? ` (${waited} s)` : ""}.
+            {gone ? "The site says this page isn\u2019t there." : "This site turned Araknet\u2019s reader away."} Getting
+            the Internet Archive&rsquo;s copy from {savedOn(at)}&hellip; it usually takes 5&ndash;20 seconds
+            {waited >= 3 ? ` (${waited} s)` : ""}.
           </p>
           <div className="vw-hint-acts">
             <a className="vw-act" href={url} target="_blank" rel="noopener noreferrer">
@@ -199,13 +199,13 @@ function ArchiveView({ url, at, otherwise }: { url: string; at: string; otherwis
   if (q.data.kind === "listing")
     return (
       <div className="vw-scroll">
-        <ArchivedNote page={q.data} list />
+        <ArchivedNote page={q.data} gone={gone} list />
         <CardList listing={q.data} />
       </div>
     );
   return (
     <>
-      <ArchivedNote page={q.data} />
+      <ArchivedNote page={q.data} gone={gone} />
       <ReaderFrame article={q.data} />
     </>
   );
@@ -451,14 +451,15 @@ function PageView({ url, live, hint, asker }: { url: string; live?: boolean; hin
 }
 
 /* The site turned Araknet's reader away; this is the Internet Archive's saved copy, and says so. */
-function ArchivedNote({ page, list = false }: { page: ReaderArticle | ReaderListing; list?: boolean }) {
+function ArchivedNote({ page, gone = false, list = false }: { page: ReaderArticle | ReaderListing; gone?: boolean; list?: boolean }) {
   const date = savedOn(page.archived?.at ?? "");
+  const why = gone ? "The site says this page isn\u2019t there" : "This site turned Araknet\u2019s reader away";
   return (
     <div className="vw-hint" role="status">
       <p>
         {list
-          ? `This site turned Araknet\u2019s reader away, so these are the headlines on the Internet Archive\u2019s copy from ${date}.`
-          : `This site turned Araknet\u2019s reader away, so this is the Internet Archive\u2019s copy from ${date}.`}
+          ? `${why}, so these are the headlines on the Internet Archive\u2019s copy from ${date}.`
+          : `${why}, so this is the Internet Archive\u2019s copy from ${date}.`}
       </p>
       <div className="vw-hint-acts">
         <a className="vw-act" href={page.url} target="_blank" rel="noopener noreferrer">

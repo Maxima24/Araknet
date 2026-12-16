@@ -356,6 +356,7 @@ function remember(key, value) {
 // Archive, so the panel asks for it separately (archiveCopy) and says what it is waiting for.
 const REFUSED = new Set([401, 403, 429, 451, 503]);
 const ARCHIVE_TIMEOUT_MS = 30_000;
+const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024; // big news front pages run past 3 MB
 export const archiveTime = (ts) =>
   `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}T${ts.slice(8, 10)}:${ts.slice(10, 12)}:${ts.slice(12, 14)}Z`;
 async function findSnapshot(key) {
@@ -382,7 +383,7 @@ export async function archiveCopy(rawUrl) {
   const ts = await findSnapshot(key).catch(() => null);
   if (!ts) throw new ReaderRefusal("the Internet Archive has no copy of this page", 404);
   // id_ asks for the page exactly as it was saved, without the archive's own toolbar
-  const res = await fetchPublic(`https://web.archive.org/web/${ts}id_/${key}`, PAGE_LIMIT, "peek", ARCHIVE_TIMEOUT_MS);
+  const res = await fetchPublic(`https://web.archive.org/web/${ts}id_/${key}`, ARCHIVE_PAGE_LIMIT, "peek", ARCHIVE_TIMEOUT_MS);
   if (kindOf(contentType(res.headers), res.url.pathname) !== "html")
     throw new ReaderRefusal("the Internet Archive's copy of this page can't be read here", 415);
   const html = decode(res.body, res.headers["content-type"]);
@@ -468,6 +469,31 @@ async function openDoor(key) {
   return null;
 }
 
+// "Not found" and "not acceptable" are also how some sites turn readers away (Amazon answers
+// 404), and a page that really is gone may still be in the Archive
+const ARCHIVE_TOO = new Set([404, 406, 410]);
+
+/* Turned away, out of reach, or gone: say whether the Internet Archive holds a copy, and from
+   when. A Devpost hackathon is looked up in Devpost's own list at the same time, for when the
+   Archive has no copy. Throws the error, with what was found, unless that list has it. */
+async function whenRefused(e, key, hint) {
+  const status = e.details?.siteStatus;
+  if (e instanceof ReaderUnreachable && (REFUSED.has(status) || ARCHIVE_TOO.has(status) || !status || e.details?.botCheck)) {
+    const name = devpostHackathon(key);
+    const [ts, one] = await Promise.all([
+      findSnapshot(key).catch(() => null),
+      name ? devpostDetails(name, hint, key).catch(() => null) : null,
+    ]);
+    if (ts) e.details = { ...e.details, archived: archiveTime(ts) };
+    else if (one) return remember(key, one);
+  }
+  throw e;
+}
+
+/* The small page a bot-check service sends instead of the site */
+const BOT_CHECK = /captcha-delivery\.com|<title>\s*Just a moment\.\.\.\s*<\/title>|<title>\s*Attention Required! \| Cloudflare|_Incapsula_Resource|px-captcha|<title>\s*Pardon Our Interruption|<title>\s*Access Denied\s*<\/title>/i;
+export const isBotCheck = (html) => html.length < 60_000 && BOT_CHECK.test(html);
+
 /* A Devpost hackathon's details from Devpost's public list, found by its address or the link's words */
 async function devpostDetails(name, hint, key) {
   for (const search of hackathonSearches(name, hint)) {
@@ -505,19 +531,7 @@ export async function read(rawUrl, hint = "") {
   try {
     res = await fetchPublic(key, PAGE_LIMIT, "peek");
   } catch (e) {
-    // turned away or out of reach: say whether the Internet Archive holds a copy, and from when
-    if (e instanceof ReaderUnreachable && (REFUSED.has(e.details?.siteStatus) || !e.details?.siteStatus)) {
-      // a Devpost hackathon is looked up in Devpost's own list at the same time, for when the
-      // Archive has no copy
-      const name = devpostHackathon(key);
-      const [ts, one] = await Promise.all([
-        findSnapshot(key).catch(() => null),
-        name ? devpostDetails(name, hint, key).catch(() => null) : null,
-      ]);
-      if (ts) e.details = { ...e.details, archived: archiveTime(ts) };
-      else if (one) return remember(key, one);
-    }
-    throw e;
+    return whenRefused(e, key, hint);
   }
   const url = res.url.href;
   const type = contentType(res.headers);
@@ -540,6 +554,15 @@ export async function read(rawUrl, hint = "") {
   if (kind !== "html")
     throw Object.assign(new ReaderRefusal("this kind of file doesn't open here — open the original instead", 415), { details: asIs });
   const html = decode(res.body, res.headers["content-type"]);
+  // a bot check sent as an ordinary page (DataDome, Cloudflare, Imperva, PerimeterX): turned away
+  if (isBotCheck(html))
+    return whenRefused(
+      Object.assign(new ReaderUnreachable("the site showed a bot check instead of the page"), {
+        details: { siteStatus: res.status, botCheck: true, ...(asIs.framable ? {} : { framable: false }) },
+      }),
+      key,
+      hint,
+    );
   let article;
   try {
     article = extractArticle(html, url);

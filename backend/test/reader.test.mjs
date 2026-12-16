@@ -107,3 +107,11 @@ test("best case and worst case: a page with no article still gets a card from it
 test("best case: an Internet Archive timestamp reads as a date", () => {
   assert.equal(reader.archiveTime("20251103141502"), "2025-11-03T14:15:02Z");
 });
+
+test("a bot check sent as an ordinary page is recognised; a page that merely mentions one is not", () => {
+  assert.equal(reader.isBotCheck('<html><head><title>Just a moment...</title></head><body><script src="/cdn-cgi/x"></script></body></html>'), true);
+  assert.equal(reader.isBotCheck('<html><script src="https://ct.captcha-delivery.com/c.js"></script></html>'), true);
+  assert.equal(reader.isBotCheck("<html><title>Access Denied</title><body>Reference #18.abc</body></html>"), true);
+  assert.equal(reader.isBotCheck("<html><title>How Cloudflare's 'Just a moment...' page works</title><p>An article.</p></html>"), false);
+  assert.equal(reader.isBotCheck(`<title>Just a moment...</title>${"x".repeat(70_000)}`), false); // a big page is a real page
+});
