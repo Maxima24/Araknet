@@ -155,22 +155,36 @@ Receipts" area.
 We sell answers at Rp90 each (≈US$0.0049). Margin per answer after the model cost (measured)
 and the reseller's 10%:
 
-| Model | Price | Typical margin | At the token cap |
+| Model | Price | Typical margin (measured) | Worst case, priced by length* |
 |---|---:|---:|---:|
-| Claude Haiku 5.5 | 1 answer (Rp90) | 84% | 72% |
-| GPT-6.2 Sol | 5 (Rp450) | 76% | 17% |
-| Claude Sonnet 5.5 | 5 (Rp450) | 56% | 17% |
-| Gemini 4 Neon | 7 (Rp630) | 55% | 12% |
-| Claude Opus 5.5 | 10 (Rp900) | 51% | 17% |
+| Claude Haiku 5.5 | 1 answer (Rp90) | 84% | 74% |
+| GPT-6.2 Sol | 5 (Rp450) | 76% | 27% |
+| Claude Sonnet 5.5 | 5 (Rp450) | 56% | 27% |
+| Gemini 4 Neon | 7 (Rp630) | 55% | 23% |
+| Claude Opus 5.5 | 10 (Rp900) | 51% | 27% |
+
+\* Since Dec 15 an answer may run to 8,192 tokens, so it is never cut off mid-sentence. We
+propose pricing by length: one answer covers up to 1,000 words, and each further 1,000 words
+costs the price again. The worst case is then an answer of exactly 1,000 words
+(`scripts/business/scale-model.mjs`). Until that ships, a very long top-model answer can cost
+more than its price.
+
+**At scale the margin holds.** Every answer is prepaid, carries its own model cost and its own
+reseller cut, and settles with no per-payment fee. So the margin is the same at 1,000 users and
+at 10 million: about 53–56% after model cost, the reseller's 10% and collection fees, with light
+top-model users (3 Sonnet-class questions a day). Profit before staff is ~US$1,200 a month at
+1,000 users and ~US$12M a month at 10 million. Break-even on today's server is about 50 such
+users. Infrastructure stays under 0.1% of revenue (`knowledge/business-case.md` §5b).
 
 Fiber settlement adds no per-answer fee; channel opening and closing are occasional on-chain
 transactions. A light user (Rp40,500 a month) brings ~US$1.24 a month in margin, and the
 counter earns ~US$0.22 a month per customer. There are no token incentives: the money is
 rupiah for answers.
 
-Known risks to margins: model prices change (they are repriced per model, in answers); and a
-page question at the maximum page and answer length can lose money on top models, so those will
-cost 1–2 answers more. Prepaid float and unspent balances help, as they do for airtime.
+Known risks to margins: model prices change (they are repriced per model, in answers); long
+answers need length pricing (above); and a page question at the maximum page length costs more
+on top models, so those will cost 1–2 answers more. Prepaid float and unspent balances help, as
+they do for airtime.
 
 ### Fiber use and system design
 Three Fiber nodes (fnn v0.10.1, CKB testnet): a **paymaster** (holds the prepaid float), an **AI

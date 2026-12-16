@@ -79,6 +79,29 @@ settlement in a median of 108 ms; on-chain funding and a cooperative close with 
 public Fiber network. Meter streams with a Stop button and has free models. Meterline is filed
 with a video and has been live 24/7. Blitz has the most engineering (445 commits).
 
+## Business model
+
+Araknet sells AI the way airtime is sold: prepaid, in small amounts, at the counter. One answer
+is Rp90 (≈US$0.0049); top models cost 5–10 answers. The counter that sold the pack earns 10% of
+every answer, paid to its own Fiber node as the answer settles.
+
+- **Every answer pays for itself.** It is prepaid, carries its own model cost and its own
+  reseller cut, and settles with no per-payment fee. Typical margin after both: 51–84% by model,
+  measured on 36 real answers.
+- **The margin holds at any size.** With light top-model users, profit before staff is ~US$1,200
+  a month at 1,000 users and ~US$12M a month at 10 million, a 53–56% margin either way.
+  Break-even is about 50 users on today's single server; infrastructure stays under 0.1% of
+  revenue. Re-run it with your own assumptions: `node scripts/business/scale-model.mjs`.
+- **Nothing is locked; everything is metered.** No feature sits behind a tier. Reading pages and
+  PDFs in the side panel is free; anything that calls a model costs answers in proportion to
+  its cost.
+- **Not done yet:** pricing very long answers by length (proposed: one answer per 1,000 words),
+  and a real rupiah top-up. Until length pricing ships, a maximum-length top-model answer can
+  cost more than its price.
+
+The investor case, with the vision and sourced market facts, is in
+`knowledge/investor-case.md`. The full numbers and risks are in `knowledge/business-case.md`.
+
 ## Run
 
 Prerequisites: Node.js ≥ 20, and three local fnn v0.10.1 nodes (next section).
@@ -148,7 +171,8 @@ scripts are in `scripts/timing/`.
 | Open the browser wallet: node up and connected to Araknet | **9–12 s** the first time, **6.5–7 s** after |
 | Open a channel, once per wallet | **62–86 s** in the latest runs, median 78 s (was 83–105 s). It takes **~11 s** to build and sign the funding transaction (was 19–26 s). The rest is seven CKB blocks: CKB proposes the transaction and commits it 2 blocks later, then Fiber waits 4 more blocks. The page ticks off each checkpoint as it happens |
 | Close the channel | **13–66 s**, median 28 s |
-| Open a link or PDF in the side panel | **0.7–4.3 s** |
+| Open a link or PDF in the side panel | **0.7–4.3 s**; **38 of 39** kinds of link open inside the panel (was 24) |
+| A site that turns Araknet's reader away | **1–3 s** to say so, **9–12 s** to show the Internet Archive's copy |
 
 The step a consumer repeats, paying for an answer, takes milliseconds. Opening a channel is
 once per wallet. Araknet's part of it, building and signing the funding transaction, halved once
@@ -181,6 +205,7 @@ Every claim cites a file in this repo or an on-chain transaction.
 - **All eight locked acceptance checks pass** against three fnn v0.10.1 nodes on CKB testnet and a real LLM (ask-and-settle, latency, no double charge across a crash, balance exhaustion, reseller split with reconciliation, offline receipt verification, refund, and the whole run from a fresh clone) — checks in `checks/product/`, the fresh-clone run in `evidence/fresh-clone.md`.
 - **A Fiber wallet inside the web page works end to end on the hosted site:** headless Chrome opened `/wallet`, the page started its own Fiber node in about 5–8 s and reached Araknet's node over secure WebSocket; funded with 300 testnet CKB, it opened a 238 CKB channel (funding tx 0x7b3fd8084b1650497e1c3867b1f039b6fc11ab7b40285c061dbf01b181496167), bought 10 answers (settled in under 2 s from the click), took 5 back into the channel, and closed cooperatively (closing tx 0xb7eed635d0e806a41b730e14bc81bb9cdd3e7b43f315a3f97cc9a1bc5fd3b030), with 237.5 CKB back at its address; neither private key appeared in any of the page's 78 requests and websocket frames; books balanced throughout — `evidence/browser-wallet.md`, screenshots in `evidence/browser-wallet/`. Not yet tried: Safari and iPhone.
 - **An outside Fiber node used all three ways into CKB on the hosted site:** from another machine, over the internet, it opened its own channel to the public paymaster (funding tx 0x71d13a848f58fd459debfb05aea57751909f000870d8e5c209da222a7f7b73d9), paid for 30 answers in 753 ms, received a 10-answer cash-out on its own invoice, and earned a reseller's 10% by keysend; the books balanced before and after, with the outside money counted separately — `evidence/outside-node.md`.
+- **The business makes money at 1,000 users and at 10 million:** every answer is prepaid and carries its own model cost (measured on 36 answers) and reseller cut, so the margin stays at 53–56% from 1,000 to 10 million light users, and break-even is about 50 users on one server; length pricing for very long answers is proposed, not built — `scripts/business/scale-model.mjs`, `knowledge/business-case.md`.
 - **Settlement is fast:** median 108 ms, p95 251 ms over a 20-payment burst with zero failures — `evidence/latency.md`.
 - **What people wait for, measured on the hosted site:** each answer's Fiber payment settles in a median 118 ms; buying 10 answers from the browser wallet takes 1.3–1.8 s and getting 5 back 0.8 s; the browser wallet connects in 9–12 s the first time and 6.5–7 s after; opening a channel takes 89–105 s once per wallet (funding transaction 0x1362961a0ddbb91a4c754cca71d55b817ba9fbe04f70f068c082440eae2cb0b6 committed 54 s after the click, ready at 89 s); a channel held open 10 minutes never dropped — `evidence/timings.md`, raw outputs in `evidence/timings/`.
 - **Every real payment carries a verifiable receipt:** 313 receipts (200 smoke-test payments, 53 answers, 53 reseller commissions, 7 refunds), all passing `sha256(preimage) == payment_hash` — `evidence/receipts.json`, checked by `scripts/verify.mjs`.

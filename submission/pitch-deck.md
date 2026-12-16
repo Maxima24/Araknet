@@ -1,6 +1,6 @@
-# Pitch deck: Araknet (12 slides)
+# Pitch deck: Araknet (14 slides)
 
-**Fill in before submitting:** **[TEAM]** (slide 12).
+**Fill in before submitting:** **[TEAM]** (slide 14).
 
 The designed version is `submission/pitch-deck.pdf`, built from `submission/deck/deck.html`
 with headless Chrome. To rebuild it, see `submission/deck/README.md`. Its fill-ins are three
@@ -75,19 +75,39 @@ Screens: receipts verified, status.
 ## 8. Business model
 1 answer = Rp90 (≈US$0.0049). Margin after the measured model cost and the reseller's 10%:
 
-| Model | Price | Typical margin | At the token cap |
+| Model | Price | Typical margin | Worst case, priced by length* |
 |---|---:|---:|---:|
-| Claude Haiku | 1 | 84% | 72% |
-| GPT-6.2 Sol | 5 | 76% | 17% |
-| Claude Sonnet | 5 | 56% | 17% |
-| Gemini 4 Neon | 7 | 55% | 12% |
-| Claude Opus | 10 | 51% | 17% |
+| Claude Haiku | 1 | 84% | 74% |
+| GPT-6.2 Sol | 5 | 76% | 27% |
+| Claude Sonnet | 5 | 56% | 27% |
+| Gemini 4 Neon | 7 | 55% | 23% |
+| Claude Opus | 10 | 51% | 27% |
+
+\* Proposed: one answer per 1,000 words, so the worst case is an answer of exactly 1,000 words
+(`scripts/business/scale-model.mjs`). Until this ships, a maximum-length top-model answer can
+cost more than its price.
 
 No per-answer settlement fee. A trial costs < US$0.003. The reseller's commission is the
 acquisition cost, paid per answer sold. A light user (Rp40,500 a month) brings ~US$1.24 a
 month in margin, and the counter earns ~US$0.22 a month per customer.
 
-## 9. Competition
+## 9. At scale: profitable at 1,000 users, and at 10 million
+| Users | Revenue a month | Profit before staff | Margin | Peak Fiber payments/s |
+|---:|---:|---:|---:|---:|
+| 1,000 | $2,203 | $1,169 | 53% | 0.2 |
+| 100,000 | $220k | $122k | 55% | 21 |
+| 1,000,000 | $2.20M | $1.22M | 56% | 208 |
+| 10,000,000 | $22.0M | $12.3M | 56% | 2,083 |
+
+- **Break-even:** ~50 users on today's one server. Every answer is prepaid and carries its own
+  model cost and reseller cut.
+- **Infrastructure:** under 0.1% of revenue at every size. Fiber adds no per-payment fee.
+- **Channels** grow with shops and AI sellers, not users. A consumer never opens a channel.
+- Assumptions: light top-model users (3 Sonnet-class questions a day), all packs sold at
+  counters, 0.7% to collect rupiah, 20 payments a second per node pair (not yet measured).
+  `node scripts/business/scale-model.mjs`
+
+## 10. Competition
 | | Araknet | Meter / Meterline | Subscriptions |
 |---|---|---|---|
 | User sees | Rupiah, "answers left" | CKB | A monthly bill |
@@ -99,7 +119,7 @@ month in margin, and the counter earns ~US$0.22 a month per customer.
 Where they lead: Meter streams and has free models, and Meter, Blitz and PayLink give users
 their own keys on the public network. Meterline is live 24/7 and filed with a video.
 
-## 10. Growing the Fiber ecosystem
+## 11. Growing the Fiber ecosystem
 - **Volume:** consumers' rupiah spend becomes Fiber payments, two per answer, without anyone
   touching crypto.
 - **New nodes that earn:** every reseller is a Fiber node with income in CKB, paid per answer.
@@ -111,15 +131,27 @@ their own keys on the public network. Meterline is live 24/7 and filed with a vi
 - **Doors in:** a Fiber wallet in the browser or your own node: pay from it, take your balance
   with you; and a reseller paid on its own node.
 
-## 11. Roadmap
+## 12. Where it goes: AI will be sold like airtime, and Araknet is the till
+Consumer AI spend tripled to ~$40bn in 2026, sold mostly as monthly subscriptions. The next
+billion users are prepaid (82% in India, ~95% at Telkomsel) and cardless (credit cards: 5.9% of
+Indonesian adults, 4.6% of Indian).
+- **Now:** top AI by the answer in rupiah, sold at Indonesia's counters. Live on testnet.
+- **Next:** India. ₹ packs are built. ChatGPT's largest market; ~13M kirana stores.
+- **Then:** any AI service by use (image, voice, translation, tutoring). Outside sellers are paid
+  per use over Fiber, and Araknet takes a share.
+- **Later:** a balance agents can spend, one call at a time, within limits the person sets.
+
+The moat is a sales network paid to sell: 10% of every answer, against the 1–4% a counter makes
+on airtime. Sources and the full case: `knowledge/investor-case.md`.
+
+## 13. Roadmap
 1. **Dec 18:** live link, ways into CKB, user validation, video.
-2. **Q1:** a reseller app (sell packs, see earnings per answer); price page questions on top
-   models higher.
+2. **Q1:** a reseller app (sell packs, see earnings per answer); price long answers by length.
 3. **Q2:** a public channel with stablecoin pricing; Fiber's hosted LSP so resellers run light
    nodes.
 4. **Then:** a licensed fiat partner for real rupiah top-ups; mainnet; India.
 
-## 12. The ask
+## 14. The ask
 - **A pilot:** one counter network or agent partner in one Indonesian city.
 - **Advice:** stored-value and e-money rules for prepaid AI credit in Indonesia.
 - **From the Fiber team:** a hosted LSP and stablecoin channels for resellers' light nodes.

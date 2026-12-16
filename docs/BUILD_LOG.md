@@ -280,6 +280,16 @@ node, so they come with the hosted deployment.
   files as tables, tidied JSON or formatted Markdown, and refused sites as the Internet
   Archive's copy. Apps show a card from their own meta tags. PDFs stream through up to
   100 MB.
+- **A refused site says so at once (Dec 16).** On the hosted site the Archive's copy took 7–13 s,
+  so Medium failed outright and others sat on a blank loading bar. The first answer now comes in
+  about 1–3 s, says the site turned the reader away and when the Archive saved its copy, and
+  the panel shows a seconds count while it fetches the copy. Result: 38 of 39 kinds of link open
+  inside the panel (was 24); the 39th, a web app, gets a card (`evidence/timings/side-panel-probe-after.txt`).
+- **The business case at scale (Dec 16).** `scripts/business/scale-model.mjs` computes profit at
+  1,000 to 10 million users from the measured cost per answer: a 53–56% margin at every size,
+  break-even at about 50 users. It also showed that the new 8,192-token ceiling lets a long
+  top-model answer cost more than its price, so length pricing is proposed. The investor case
+  and vision are in `knowledge/investor-case.md`; the deck gained two slides (scale, vision).
 
 ## Results
 

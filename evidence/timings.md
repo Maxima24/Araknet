@@ -24,6 +24,8 @@ wall-clock, from the click to the result shown on screen, unless stated otherwis
 | Close a channel: click → page back to "Ready to open a channel" | **13–66 s**, median 28 s, over the twelve closes after runs 2–13 (earlier: 15 s, 41 s) | `timings/wallet-open-runs.txt`, `timings/wallet-open-trace.txt`, `timings/wallet-hold-10min.txt` |
 | A channel held open 10 minutes | 20 checks, **0** disconnects, **0** Reconnect prompts | `timings/wallet-hold-10min.txt` |
 | A link or PDF in the side panel (reader API call) | **0.7–4.3 s** | `timings/reader-live.txt` |
+| Links that open inside the side panel (39 kinds: sites, PDFs, Office files, CSV/JSON, videos, posts, maps) | **38 of 39** (was 24); the 39th, a web app, gets a card with one click to its tab | `timings/side-panel-probe-after.txt` |
+| A site that turns Araknet's reader away (Medium, StackOverflow, NYT, Reddit) | **0.9–2.6 s** to say so and name the Internet Archive copy's date, **9–12 s** to show the copy | `timings/side-panel-probe-after.txt` |
 | A long answer: the model writes it (1,493 words from GPT-6.2 Sol, before the payment) | **37.9 s**, complete; before the length fix the same question stopped mid-sentence | `timings/long-answer-gpt-sol.txt` |
 
 The step a consumer repeats, paying for an answer, takes milliseconds. Opening a channel happens
@@ -159,7 +161,22 @@ after asking" and "node in 0.0 s" lines are not fresh timings.
   - Reader for sites that refuse framing.
 - **Fallbacks:**
   - A live site that never answered was replaced by Reader after 8 s.
-  - Sites that refuse both the reader and framing (NYT, Reddit) show "Open in a new tab".
+  - Sites that refuse both the reader and framing (NYT, Reddit) showed "Open in a new tab" until
+    Dec 16; see below.
+- **39 kinds of link, Dec 16** (`timings/side-panel-links.txt`, `scripts/timing/panel-probe.mjs`):
+  - Before the change, 24 of 39 opened inside the panel (`timings/side-panel-probe-before.txt`).
+  - After it, **38 of 39** do (`timings/side-panel-probe-after.txt`), and the last, a web app
+    (app.uniswap.org), shows its own card with one click to its tab. None fail.
+  - New: players for TikTok, Instagram, X, Spotify, Vimeo, Maps and more; Word, Excel and
+    PowerPoint files in Microsoft's free viewer; CSV as a table, JSON tidied, Markdown rendered;
+    PDFs up to 100 MB streamed through (a 36 MB PDF opened in 0.9 s, where it used to fail after
+    28 s).
+  - A site that turns the reader away now says so in 0.9–2.6 s and names the date of the
+    Internet Archive's copy, then shows that copy 9–12 s in, with a seconds count while it waits.
+    Medium, StackOverflow, NYT, Reddit and (on this run) detik.com came this way. Before, they
+    either sat on a loading bar for 10–14 s or failed.
+  - Times depend on the site and the Archive; a site can answer directly one run and turn us
+    away the next (detik.com did both on Dec 16).
 
 ## Method notes
 

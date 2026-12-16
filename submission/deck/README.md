@@ -1,6 +1,6 @@
 # Pitch deck source
 
-`deck.html` is the designed version of `../pitch-deck.md`: 12 slides at 1280×720, in the
+`deck.html` is the designed version of `../pitch-deck.md`: 14 slides at 1280×720, in the
 app's colours (from `frontend/src/app/globals.css`), with screenshots of the app in `assets/`.
 
 **Before the final build,** set the three constants at the bottom of `deck.html`:

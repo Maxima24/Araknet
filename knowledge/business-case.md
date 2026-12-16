@@ -70,7 +70,7 @@ OpenRouter's list prices per million tokens on Dec 14: Haiku $0.10/$0.50, Sonnet
 Neon $3/$15, Opus $4/$20 (input/output). Revenue: 1 answer = Rp90 ≈ US$0.0049. The reseller
 gets 10% of the price.
 
-| Model | Price (answers) | Price (Rp) | Revenue | Reseller 10% | Median cost | Margin, typical | Cost at token cap | Margin at cap |
+| Model | Price (answers) | Price (Rp) | Revenue | Reseller 10% | Median cost | Margin, typical | Cost at 1,536 tokens | Margin at 1,536 tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Claude Haiku 5.5 (default) | 1 | 90 | $0.0049 | $0.0005 | $0.0003 | **84%** | $0.0009 | 72% |
 | GPT-6.2 Sol | 5 | 450 | $0.0245 | $0.0024 | $0.0035 | **76%** | $0.0178 | 17% |
@@ -83,7 +83,8 @@ reseller cut − model cost, as a share of revenue. Settlement costs nothing per
 inside an open channel have no on-chain fee (`evidence/onchain.md`).
 
 What the table says:
-- **Every top model clears ~50% on a typical answer and stays positive at the token cap.** The
+- **Every top model clears ~50% on a typical answer and stays positive at 1,536 tokens** (the cap
+  when this was measured; about 1,100 words). The
   prices were set from this measurement (Amendment 3).
 - **"Ask about this page" at the cap can lose money on top models.** A full page adds up to
   12,000 characters, about 3k input tokens (estimate). At the 1,536-token output cap that turns
@@ -92,6 +93,18 @@ What the table says:
   to page questions on top models, or cap page text lower.
 - **Starter answers cost almost nothing.** Three Claude Haiku answers cost at most $0.0027 in
   model fees at the cap. That is the whole acquisition cost of a trial user.
+
+**Since Dec 15 the token cap is 8,192, not 1,536.** Detailed answers were stopping
+mid-sentence at 1,536 tokens and being shown as complete. At 8,192 tokens a long top-model answer
+costs more than its price: Opus is $0.165 against $0.049, Sol and Sonnet $0.082 against $0.0245
+(OpenRouter list prices, Dec 15). The fix is to **price long answers by length**. One answer
+would cover up to about 1,000 words, and a longer reply would cost the model's price again for
+each further 1,000 words. The worst case is then an answer of exactly 1,000 words, and it still
+keeps 23% (Gemini 4 Neon) to 27% (Sol, Sonnet, Opus) after the reseller's 10%, assuming a generous
+1,000 input tokens; at the 8,192-token ceiling it keeps 38-41% (`scripts/business/scale-model.mjs`,
+second table). Most answers stay under 1,000 words, so most prices don't change. This needs a
+brief amendment; until then, a very long top-model answer can lose money (-253% at the ceiling
+for Opus).
 
 **A light top-model user.** 3 Sonnet-class answers a day is 450 answers a month: **Rp40,500
 (~$2.20)**. That is one ninth of ChatGPT Plus (Rp349,000) and 0.9× Telkomsel's monthly ARPU.
@@ -113,6 +126,35 @@ Every assumption below is ours and is labelled; validation (§8) tests the two t
   model costs and the 10% reseller cut (56% typical margin, Sonnet-class mix).
 - **India next:** Spice Money's ~1.7M agents (PRESS/OFFICIAL), Jio's 503.6M and Airtel's 486.8M
   wireless subscribers (TRAI, Jun 2026, PRESS). The same ₹ packs are already in the app.
+
+## 5b. Scale: the margin is the same at 1,000 users and at 10 million
+
+Every answer is paid for before its model cost is incurred, carries its own model cost and its
+own reseller cut, and settles at no per-payment fee. So profit grows with answers sold, and
+the margin doesn't depend on size. From `scripts/business/scale-model.mjs` (light top-model users
+as in §4, every pack sold through a counter, 0.7% to collect rupiah, generous infrastructure):
+
+| Users | Answers sold a month | Revenue a month | Model cost | Resellers' 10% | Top-up fees | Infrastructure | Profit before staff | Margin | Peak payments/s |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 450,000 | $2,203 | $738 | $220 | $15.42 | $60.00 | **$1,169** | 53% | 0.2 |
+| 100,000 | 45,000,000 | $220k | $74k | $22k | $1,542 | $680 | **$122k** | 55% | 21 |
+| 1,000,000 | 450,000,000 | $2.20M | $738k | $220k | $15k | $6,020 | **$1.22M** | 56% | 208 |
+| 10,000,000 | 4,500,000,000 | $22.03M | $7.38M | $2.20M | $154k | $14k | **$12.28M** | 56% | 2083 |
+
+- **Break-even is about 50 light users** on today's single server (~US$60 a month). Each light
+  user leaves ~US$1.23 a month after model cost, the reseller's 10% and collection fees.
+- **Infrastructure stays under 0.1% of revenue**, even at 10 million users and ~2,100 Fiber
+  payments a second at peak (two per answer). It is shared by every user; model cost and
+  commission are paid per answer, out of that answer's price.
+- **Growth is customer-funded.** Packs are prepaid, so cash comes in before the model is
+  paid. The counter is paid per answer sold, so acquisition costs nothing up front.
+- **Falling model prices widen the margin.** Prices are in rupiah per answer; model prices per
+  token keep falling for a given level of quality.
+- **Not measured yet:** how many payments a second one pair of Fiber nodes settles. The model
+  assumes 20 and adds node pairs as volume grows, because channels are independent. A
+  concurrent payment burst between our own nodes would measure it.
+- **Not included:** staff, marketing beyond the commission, and a fiat partner's fees above
+  0.7%.
 
 ## 6. Go-to-market: the reseller is the channel and the CAC
 
@@ -152,7 +194,7 @@ a payment in a median of 108 ms (`evidence/latency.md`) at no per-payment chain 
 | Crypto as payment | Crypto is not a legal means of payment in Indonesia (BI/OJK, PRESS). India: 30% tax and 1% TDS on VDA transfers (PRESS) | The consumer pays rupiah for prepaid service credit, and Fiber stays on the operator side. "Designed to fit", not "compliant": stored-value rules need a legal opinion (UNVERIFIED) |
 | The channel is thinning | BRILink fell from ~1.2M to 1.06M agents. Indonesian mobile connections fell by 38M in 2 years (PRESS) | Counters remain the place people top up. Toko SRC and digital agents (Pojok Bayar) are the growth route |
 | Model prices move | Gemini 3.8 Flash doubles on 1 Jan 2027 (OFFICIAL), while frontier prices fall | Prices are in answers and set by the operator per model, so they can be repriced without changing the payment rail |
-| Long answers squeeze margin | 12–17% at the token cap, negative for page questions at the cap (§4) | Reprice page questions on top models. The cap is enforced per model |
+| Long answers lose money | Since the ceiling rose to 8,192 tokens (Dec 15), a top-model answer that long costs ~3.5× its price; page questions at length also lose (§4) | Price by length: one answer per 1,000 words, worst case 23–27% kept (§4). Needs a brief amendment |
 | Testnet only | No mainnet, and the fiat top-up is simulated (`README.md`) | Mainnet and a licensed fiat partner are on the roadmap |
 
 ## 9. Roadmap

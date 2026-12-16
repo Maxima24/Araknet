@@ -212,8 +212,12 @@ bytes, so a 36 MB report is known to be a PDF in about a second.
   Twitch open in those sites' own embeddable players, decided from the address alone
   (`frontend/src/features/viewer/embeds.ts`).
 - *A site that turns the server away* (401, 403, 429, 451, 503) or can't be reached is looked
-  up in the Internet Archive; its latest good copy is read as an article with
-  `archived: {at, copy}`, and the panel says it is the Archive's copy and from when.
+  up in the Internet Archive (4 s limit). The error then carries `archived`, the copy's date,
+  within about 2 s. The panel says the site turned the reader away and that it is getting the
+  Archive's copy from that date, with a seconds count and a link to the live site, and asks
+  `GET /api/reader/archive?url=` for it (30 s limit; the Archive often takes 7–15 s). The copy is
+  read as an article with `archived: {at, copy}`, and the panel says whose copy it is and from
+  when. "Ask about this page" reads the same copy.
 - *A page with no article* (an app) that won't be framed shows a card from its own meta tags
   (`preview: {title, description, image, siteName}` in the error) with one click to its tab.
 
