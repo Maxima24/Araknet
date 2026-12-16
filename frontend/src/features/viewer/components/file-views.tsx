@@ -53,7 +53,9 @@ export function OfficeFrame({ url, size }: { url: string; size?: number | null }
         title="Office document"
         src={officeViewer(url)}
         referrerPolicy="no-referrer"
-        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"
+        // allow-forms: the viewer loads the document by posting a form inside itself; without it
+        // the frame stays blank (checked in Chrome on Dec 16)
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
       />
       <p className="vw-credit" role="status">
         {opening

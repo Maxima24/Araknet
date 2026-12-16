@@ -82,7 +82,8 @@ answers per buyer. The pilot in §8 measures both.
 **Nothing is locked; everything is metered.** The demo gives everything at once, and so will the
 product. No feature sits behind a tier. Reading a page or a PDF in the side panel is free,
 because it costs us only bandwidth and brings people back. Anything that calls a model costs
-answers, in proportion to what it costs us.
+answers, priced from what that model costs us (and, once length pricing ships, from how long
+the answer is).
 
 ## 5. Why it scales further than other Fiber apps
 
