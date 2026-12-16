@@ -167,6 +167,10 @@ after asking" and "node in 0.0 s" lines are not fresh timings.
   - Before the change, 24 of 39 opened inside the panel (`timings/side-panel-probe-before.txt`).
   - After it, **38 of 39** do (`timings/side-panel-probe-after.txt`), and the last, a web app
     (app.uniswap.org), shows its own card with one click to its tab. None fail.
+  - *Correction:* the probe scores players and Office files by the page's rule alone. Screenshots
+    in a browser then showed Microsoft's viewer stayed blank until its frame allowed forms
+    (commit 96fae4b). Word, Excel and PowerPoint render since then (`timings/side-panel-dec16/office/`),
+    after a wait of 10–25 s that the panel now counts out loud.
   - New: players for TikTok, Instagram, X, Spotify, Vimeo, Maps and more; Word, Excel and
     PowerPoint files in Microsoft's free viewer; CSV as a table, JSON tidied, Markdown rendered;
     PDFs up to 100 MB streamed through (a 36 MB PDF opened in 0.9 s, where it used to fail after
@@ -177,6 +181,10 @@ after asking" and "node in 0.0 s" lines are not fresh timings.
     either sat on a loading bar for 10–14 s or failed.
   - Times depend on the site and the Archive; a site can answer directly one run and turn us
     away the next (detik.com did both on Dec 16).
+  - Screenshots of each new view on the hosted site, from headless Chrome:
+    `timings/side-panel-dec16/` (`scripts/timing/panel-shots.mjs`; what each showed is in
+    `shots.jsonl` there). The wait for a refused site's Archive copy is in `waiting/`; Word,
+    Excel and PowerPoint after the fix are in `office/`.
 
 ## Method notes
 

@@ -2,6 +2,9 @@
 // the page's own embed and Office rules first (frontend/src/features/viewer/embeds.ts),
 // then the hosted reader (/api/reader) and the panel's fallbacks (web-view.tsx).
 // Usage: node scripts/timing/panel-probe.mjs <links.tsv> [site]   (lines: name<TAB>url)
+// It can't see inside a player or the Office viewer: those rows only say the panel hands the
+// link to them. Whether they then show anything is checked in a browser (panel-shots.mjs); on
+// Dec 16 that found the Office viewer blank until its frame allowed forms.
 import { readFileSync } from "node:fs";
 import { embedFor, OFFICE_FILE } from "../../frontend/src/features/viewer/embeds.ts";
 

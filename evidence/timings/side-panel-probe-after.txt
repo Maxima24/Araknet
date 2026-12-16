@@ -3,6 +3,10 @@
 # the page's own embed rules (players, Office viewer), then /api/reader, then /api/reader/archive
 # when the first answer says the Internet Archive holds a copy. Times are from a Mac over home internet.
 # Before: 24 of 39 opened inside the panel (side-panel-probe-before.txt).
+# CORRECTION (Dec 16, later): the docx/xlsx/pptx rows are scored by the page's rule alone. Screenshots
+# in a real browser showed Microsoft's viewer stayed blank until commit 96fae4b (its frame needed
+# allow-forms). So when this probe ran, 35 of 39 really opened; from 96fae4b all three Office files
+# render (side-panel-dec16/office/), and 38 of 39 holds.
 news-article   OPENS       1.4s  article
 wikipedia      OPENS       3.0s  article +live
 docs-site      OPENS       1.7s  article +live

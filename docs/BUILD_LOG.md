@@ -288,10 +288,14 @@ node, so they come with the hosted deployment.
   When the Archive's closest copy is an empty page (NYT's often are), the reader asks the
   Archive's index for the latest good one.
 - **Checked in a browser (Dec 16).** Screenshots of each new view on the hosted site
-  (`evidence/timings/side-panel-dec16/`) found two more things, both fixed: a CSV that starts
-  straight with data had its first row styled as column names, and Microsoft's Office viewer
-  sat white and blank for 8-20 s. Now a header is shown only when the first row looks like one,
-  and the panel says the Office viewer is opening the file, with a seconds count.
+  (`evidence/timings/side-panel-dec16/`) found three more things, all fixed:
+  - Word, Excel and PowerPoint never rendered: the viewer loads the file by posting a form inside
+    its frame, and our sandbox didn't allow forms. The link probe had counted them as opening,
+    because it can only check the page's rule. They render since commit 96fae4b.
+  - Even then the viewer is white and blank for 8-20 s, so the panel now says it is opening the
+    file, with a seconds count.
+  - A CSV that starts straight with data had its first row styled as column names. Now a header
+    is shown only when the first row looks like one.
 - **The business case at scale (Dec 16).** `scripts/business/scale-model.mjs` computes profit at
   1,000 to 10 million users from the measured cost per answer: a 53–56% margin at every size,
   break-even at about 50 users. It also showed that the new 8,192-token ceiling lets a long
