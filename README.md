@@ -100,4 +100,13 @@ node scripts/verify.mjs evidence/receipts.json
 node scripts/business/scale-model.mjs
 ```
 
+To run the unit tests and offline checks from a fresh checkout, install the dependencies first.
+
+```bash
+npm install
+npm run check:fast
+```
+
+For a live walkthrough on your own machine, follow the [setup guide](docs/RUN.md) to fund three isolated Fiber nodes and open their channels.
+
 [Local setup and tests](docs/RUN.md) · [Deployment](docs/DEPLOY.md) · [Build history](docs/BUILD_LOG.md) · [Work completed during the event](docs/BUILT_DURING_EVENT.md)
