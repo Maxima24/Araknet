@@ -15,6 +15,30 @@ locked acceptance criteria in `checks/product/`. See `docs/SPEC.md` for the arch
 The business case, with measured cost per answer for each model, is in
 `knowledge/business-case.md`.
 
+## Watch the three-minute demo
+
+[![Araknet — Top AI, by the answer. Open the three-minute walkthrough.](docs/demo/preview.jpg)](docs/demo/Araknet-3-Minute-Demo.mp4)
+
+[Open the video (MP4, 39 MiB)](docs/demo/Araknet-3-Minute-Demo.mp4) · [English subtitles (SRT)](docs/demo/Araknet-3-Minute-Demo.en.srt)
+
+Follow a job applicant as she rewrites her CV, verifies the two Fiber payments behind the request and finds a writing tutorial.
+
+| Start | What to look for |
+| --- | --- |
+| 0:00 | Why she picks a prepaid answer pack |
+| 0:29 | Simulated top-up and three free answers |
+| 0:38 | Model selection, CV rewrite and balance change from 103 to 98 |
+| 1:13 | Provider payment and reseller commission |
+| 1:29 | How the browser verifies both receipts |
+| 1:42 | A one-answer search and a tutorial beside the chat |
+| 2:04 | Three Fiber nodes and the reconciliation check |
+| 2:20 | Refund of unused paid answers on a separate demo account |
+| 2:34 | Optional Fiber wallet invoice, shown without paying |
+
+The rupiah top-up is simulated. Fiber payments run on CKB testnet. The video includes AI narration and on-screen captions.
+
+If GitHub shows a file preview, select **Download raw file**. To watch offline, open the MP4 with the SRT file in the same folder.
+
 ## For judges: 2 minutes
 
 Open **https://51-21-195-212.sslip.io**. No sign-up is needed.
