@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 410" width="1280" height="410" role="img" aria-labelledby="title desc">
+<title id="title">Araknet product walkthrough</title>
+<desc id="desc">A CV rewrite and a tutorial search use six answer credits, worth Rp540 at the demo price.</desc>
+<defs>
+ <radialGradient id="light" cx=".66" cy=".38" r=".73"><stop stop-color="#46101f"/><stop offset="1" stop-color="#0d090c"/></radialGradient>
+ <linearGradient id="panel" x2="1" y2="1"><stop stop-color="#2e141c"/><stop offset="1" stop-color="#130e11"/></linearGradient>
+ <clipPath id="frame"><rect width="1280" height="410" rx="22"/></clipPath>
+</defs>
+<g clip-path="url(#frame)" font-family="Arial, Helvetica, sans-serif" fill="#fff6f6">
+<rect width="1280" height="410" fill="url(#light)"/>
+<g stroke="#d74c66" stroke-width="1" opacity=".21" fill="none">
+ <path d="M360 420 Q626 360 735 -28 M395 428 Q660 373 769 -32 M430 436 Q694 386 803 -36 M465 444 Q728 399 837 -40 M510 420 Q816 75 1170 -14 M480 420 Q756 32 1000 -14 M556 456 Q895 103 1300 2"/>
+</g>
+<g fill="none" transform="translate(62 43) scale(.56)">
+  <g stroke="#df2947" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M40 34 L24 14 L8 4 M40 37 L17 24 L4 31 M40 40 L15 43 L4 60 M40 43 L24 58 L17 77" />
+    <path d="M40 34 L56 14 L72 4 M40 37 L63 24 L76 31 M40 40 L65 43 L76 60 M40 43 L56 58 L63 77" />
+  </g>
+  <ellipse cx="40" cy="30" rx="6" ry="8" fill="#df2947" />
+  <path d="M40 36C17 39 30 61 40 73C50 61 63 39 40 36Z" fill="#b71933" />
+</g>
+<text x="122" y="78" font-size="36" font-weight="bold" letter-spacing="-1.5">Araknet</text>
+<g font-family="Georgia, 'Times New Roman', serif" font-size="81" letter-spacing="-3">
+ <text x="60" y="183">One application.</text>
+ <text x="60" y="269" font-style="italic" fill="#ff526d">Two AI tasks.</text>
+</g>
+<rect x="64" y="317" width="277" height="54" rx="27" fill="#cc193b"/>
+<path d="M89 334 L89 354 L104 344Z" fill="white"/>
+<text x="119" y="352" font-size="22" font-weight="bold">Watch demo</text>
+<text x="265" y="351" font-size="20">3:00</text>
+<rect x="681" y="48" width="534" height="314" rx="24" fill="url(#panel)" stroke="#773444" stroke-width="1.5"/>
+<text x="723" y="103" fill="#ff91a4" font-size="18" font-weight="bold" letter-spacing="2.4">ANSWER CREDITS USED</text>
+<g font-size="26">
+ <text x="723" y="162">CV rewrite</text><text x="1172" y="162" text-anchor="end">5 credits</text>
+ <text x="723" y="213">Tutorial search</text><text x="1172" y="213" text-anchor="end">1 credit</text>
+</g>
+<path d="M723 246 H1172" stroke="#68313c" stroke-dasharray="6 6" stroke-width="2"/>
+<text x="723" y="312" font-size="27" fill="#e6c7cf">6 × Rp90</text>
+<text x="1172" y="315" font-size="52" font-weight="bold" text-anchor="end">Rp540</text>
+</g></svg>
