@@ -1,6 +1,6 @@
 # Araknet in three minutes
 
-[Watch or download the MP4](demo/Araknet-3-Minute-Demo.mp4) · [English subtitles](demo/Araknet-3-Minute-Demo.en.srt) · [Try the app](https://51-21-195-212.sslip.io)
+[Watch on Google Drive](https://drive.google.com/file/d/1yf7csThOHcC2Tx1kpFwDD1aLT8X8YEgE/view) · [Download the MP4](demo/Araknet-3-Minute-Demo.mp4) · [English subtitles](demo/Araknet-3-Minute-Demo.en.srt) · [Try the app](https://51-21-195-212.sslip.io)
 
 [![Araknet demo showing the red spider mark and the prepaid AI product](demo/preview.jpg)](demo/Araknet-3-Minute-Demo.mp4)
 
