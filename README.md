@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://51-21-195-212.sslip.io"><img src="docs/readme/hero.png" width="100%" alt="Araknet. Buy AI like airtime. Top models, one answer at a time. Each answer is paid over a Fiber channel on CKB testnet."></a>
+  <a href="https://51-21-195-212.sslip.io"><img src="docs/readme/hero.png" width="100%" alt="Araknet. Buy AI like airtime. Top AI, one answer at a time. Each answer is paid for over Fiber, in a fraction of a second."></a>
 </h1>
 
 <p align="center">
@@ -12,9 +12,11 @@
   <a href="#run-it-yourself">Run it yourself</a>
 </p>
 
-**ChatGPT Plus costs [Rp349,000 a month](knowledge/business-case.md) in Indonesia. On Araknet, [Rp9,000 buys 100 answers](knowledge/business-case.md) from Claude, GPT, Gemini or DeepSeek, and they never expire.**
+**Araknet lets people buy top AI the way they buy phone credit: a little at a time, with no monthly bill.**
 
-Indonesians already buy phone credit, *pulsa*, a little at a time at the counter down the street. Araknet puts top AI on that counter. The shop that sold the pack earns 10% of every answer, paid to its own Fiber node as each answer is delivered.
+In Indonesia, ChatGPT Plus costs [Rp349,000 every month](knowledge/business-case.md), whether you use it or not. On Araknet, [Rp9,000 buys 100 answers](knowledge/business-case.md) from top AI like Claude, GPT, Gemini and DeepSeek. The answers don't disappear at the end of the month. They wait until you use them.
+
+Packs are sold by the small shops where people already buy phone credit (*pulsa*). Every time you use an answer, the shop that sold your pack gets 10% of it, paid straight away over Fiber.
 
 <a href="https://drive.google.com/file/d/1yf7csThOHcC2Tx1kpFwDD1aLT8X8YEgE/view" title="Play on Google Drive · 3:00 · captions in the picture"><img src="docs/readme/video.png" width="100%" title="Play on Google Drive · 3:00" alt="Play the 3-minute Araknet demo on Google Drive. Chapters: 0:00 start, 0:16 packs, 0:29 top-up, 0:38 models, 0:50 ask, 1:05 document, 1:13 payments, 1:29 verify, 1:42 tutorial, 2:04 nodes, 2:20 refund, 2:34 wallet, 2:48 close."></a>
 
@@ -31,44 +33,112 @@ Indonesians already buy phone credit, *pulsa*, a little at a time at the counter
   <a href="evidence/outside-node.md"><img src="docs/readme/stat-node.png" width="32%" alt="Measured: 10% commission, earned by a second machine on its own Fiber node. Evidence: evidence/outside-node.md"></a>
 </p>
 
-Live on CKB testnet with real model replies and real Fiber payments. Only the rupiah checkout is simulated.
+**In plain words:** a payment takes about a tenth of a second. We checked 313 payment receipts, and every one was real. A second computer, set up the way a shop's would be, really received its 10%.
 
-## Inside the app
+Araknet runs on CKB testnet, a practice version of the network where the coins have no cash value. The AI answers are real and the payments really move between computers. Only paying in rupiah is pretend for now.
 
-One balance, any model. Today she rewrites her CV with Claude Sonnet for 5 answers. Tomorrow she practises an interview question with Claude Haiku for 1. When the offer arrives, she opens the PDF beside the chat and asks about a clause.
+## What it does
 
-Every screen below is the live site, captured on 18 December 2026.
+Every picture below is the live website, captured on 18 December 2026.
 
-<p align="center">
-  <img src="docs/readme/tour-01.png" width="49%" alt="01 Every top model, priced in answers. The model picker: Deepseek and Claude Haiku cost 1 answer (about Rp90); Deepseek Think 3, GPT-6.2 Sol 5, Claude Sonnet 5. The cost shows before she sends.">
-  <img src="docs/readme/tour-02.png" width="49%" alt="02 A document, not a wall of text. The 57-word Junior Accountant CV Summary open beside the chat, with Copy, Download .md and Print / Save as PDF.">
-</p>
-<p align="center">
-  <img src="docs/readme/tour-03.png" width="49%" alt="03 Tutorials open beside the chat. A one-answer Claude Haiku search lists YouTube videos on writing a CV summary in the side panel.">
-  <img src="docs/readme/tour-04.png" width="49%" alt="04 Each answer shows what it cost. Answer Details: answer settled, paid in 222 ms; model Claude Sonnet; used 5 answers; balance 98 answers left; check this receipt.">
-</p>
-<p align="center">
-  <img src="docs/readme/tour-05.png" width="49%" alt="05 Every payment checks out in the browser. Proof and receipts: answer and commission rows, all settled, 4 of 4 receipts verified in the browser.">
-  <img src="docs/readme/tour-06.png" width="49%" alt="06 The network, in the open. The status page: paymaster, service and reseller nodes online; books balanced; last payment 108 ms; median of the last 50 payments 111 ms; 184 answers settled.">
-</p>
-<p align="center">
-  <img src="docs/readme/tour-07.png" width="49%" alt="07 A balance in plain words. Activity: 101 answers left, add answers, request refund, and a list of answers received and the pack added.">
-  <img src="docs/readme/tour-08.png" width="49%" alt="08 Packs, like data bundles. 25 answers for Rp2.250, 100 for Rp9.000, 500 for Rp45.000, each paid once with no renewal.">
-</p>
+<table>
+<tr>
+<td width="56%"><img src="docs/readme/shot-01.png" alt="The model picker. Deepseek and Claude Haiku cost 1 answer each, about Rp90. Deepseek Think costs 3, GPT-6.2 Sol 5, Claude Sonnet 5."></td>
+<td>
+<h3>Pick any AI, see the price first</h3>
+<p>Some AI models are quick. Some are smarter and do more work. Araknet shows the price of each one before you ask, counted in answers.</p>
+<p>A quick question costs 1 answer. A careful one from Claude Sonnet costs 5.</p>
+</td>
+</tr>
+<tr>
+<td>
+<h3>Get a real document back</h3>
+<p>She asked for a better summary for her CV. Araknet gave her a tidy 57-word document that opens right next to the chat.</p>
+<p>She can copy it, download it or print it.</p>
+</td>
+<td width="56%"><img src="docs/readme/shot-02.png" alt="The Junior Accountant CV Summary open beside the chat, with Copy, Download and Print buttons."></td>
+</tr>
+<tr>
+<td width="56%"><img src="docs/readme/shot-03.png" alt="A list of YouTube videos about writing a CV summary, open in a panel beside the chat."></td>
+<td>
+<h3>Watch videos without leaving the chat</h3>
+<p>Next she wanted to learn to write a summary herself. One question, costing 1 answer, opened a list of videos beside the chat.</p>
+<p>She can watch one and still see her conversation.</p>
+</td>
+</tr>
+<tr>
+<td>
+<h3>See what every answer cost</h3>
+<p>Tap the small "Verified response" label under any answer. It shows which AI answered, how many answers it used, and how long the payment took.</p>
+<p>This one took 222 milliseconds, less than a quarter of a second.</p>
+</td>
+<td width="56%"><img src="docs/readme/shot-04.png" alt="Answer Details: answer settled, paid in 222 ms. Model Claude Sonnet. Used 5 answers. 98 answers left."></td>
+</tr>
+<tr>
+<td width="56%"><img src="docs/readme/shot-05.png" alt="Proof and receipts: every payment row says settled, and 4 of 4 receipts are verified in the browser."></td>
+<td>
+<h3>Check every payment yourself</h3>
+<p>Every payment is sent with a lock on it, and only the AI company's computer has the key. To collect the money, it has to hand over the key. That key is saved on your receipt.</p>
+<p>Press "Verify all" and your own browser tries each key in its lock. If the key fits, the AI company really was paid. You don't have to take our word for it.</p>
+</td>
+</tr>
+<tr>
+<td>
+<h3>Watch the money move, live</h3>
+<p>Three computers do the paying. The Paymaster pays. The Service is paid for each answer. The Reseller is paid for the shop.</p>
+<p>This page shows all three working right now. "Balanced" in green means Araknet's own records match what the three computers report.</p>
+</td>
+<td width="56%"><img src="docs/readme/shot-06.png" alt="The live status page: Paymaster, Service and Reseller nodes online. Books balanced. Last payment 108 ms, median of the last 50 is 111 ms, 184 answers settled."></td>
+</tr>
+<tr>
+<td width="56%"><img src="docs/readme/shot-07.png" alt="Activity page: 101 answers left, buttons to add answers and request a refund, and a list of answers used and the pack added."></td>
+<td>
+<h3>Know exactly what's left</h3>
+<p>Your balance in plain words: how many answers you have, every pack you added and every answer you used.</p>
+<p>Changed your mind? Answers you paid for and didn't use can be refunded. The 3 free ones can't.</p>
+</td>
+</tr>
+<tr>
+<td>
+<h3>A small pack or a big one</h3>
+<p>It works like buying data for your phone: 25 answers for Rp2,250, 100 for Rp9,000, or 500 for Rp45,000.</p>
+<p>You pay once. Nothing renews by itself, and your answers don't run out at the end of the month.</p>
+</td>
+<td width="56%"><img src="docs/readme/shot-08.png" alt="Answer packs: 25 answers for Rp2.250, 100 for Rp9.000, 500 for Rp45.000. Once, no renewal."></td>
+</tr>
+</table>
 
-<img src="docs/readme/phones.png" width="100%" alt="Made for the phone in her pocket. Three phone screens at 390 px wide: the landing page, the CV chat with its document card, and the answer packs.">
+<img src="docs/readme/phones.png" width="100%" alt="Made for the phone in her pocket. Three phone screens: the landing page, the CV chat with its document, and the answer packs. The whole app works in the phone's web browser.">
 
-> **Try it in a minute.** [Open Araknet](https://51-21-195-212.sslip.io) and you start with three free answers. Pick Claude Haiku and ask *“Give me one interview question for a junior accountant.”* Your balance goes from 3 to 2. Open **Proof & Receipts**, press **Verify all**, and your browser checks the payment itself. No wallet needed.
+> **Try it in one minute**
+>
+> 1. [Open Araknet](https://51-21-195-212.sslip.io). You get 3 free answers.
+> 2. Pick Claude Haiku and ask anything. "3 answers left" becomes "2 answers left".
+> 3. Open **Proof & Receipts** and press **Verify all**. Your browser checks the payment by itself.
 
 ## Why it runs on Fiber
 
-A 10% cut of a Rp90 answer is Rp9. That is too small to send on its own by card or bank transfer, so a shop would normally wait for a monthly statement and trust whoever sends it. On Fiber the shop is paid with every answer, on its own node, and can check its balance whenever it likes.
+When a shop sells you a pack, it should get its 10% every time you use an answer. For a quick answer, that is Rp9. Nobody can send Rp9 by bank transfer or card thousands of times a day. So normally the shop waits for the end of the month and hopes the money comes.
 
-At [1:13 in the demo](docs/DEMO.md), one CV rewrite produces two payments: **0.5 CKB** to the AI service and **0.05 CKB** to the reseller. Both move over open channels. The chain only records the [channels opening and closing](evidence/onchain.md), so each answer settles without an on-chain transaction of its own.
+Fiber fixes this. Think of a tab at a food stall. The two sides set some money aside once and open the tab. After that they can pay each other tiny amounts, again and again, instantly. Only opening and closing the tab is written on the CKB blockchain ([see the records](evidence/onchain.md)). Everything in between is the two computers updating their tab.
 
-<img src="docs/readme/flow.png" width="100%" alt="Who got paid? The paymaster pays the service node, the AI provider, +0.5 CKB (50,000,000 shannons) for the answer, and the reseller node, the shop, +0.05 CKB (5,000,000 shannons), 10%. A shop that sells Araknet runs its own Fiber node and earns 10% of every answer.">
+So when she asks one question, two payments go out: 0.5 CKB to the AI company and 0.05 CKB to the shop. Each one takes about a tenth of a second ([measured](evidence/latency.md)). You can watch it at [1:13 in the demo](docs/DEMO.md).
+
+<img src="docs/readme/flow.png" width="100%" alt="Who got paid? The Paymaster pays the Service node, the AI company, +0.5 CKB for the answer, and the Reseller node, the shop, +0.05 CKB, which is 10%.">
 
 ## How it works
+
+1. She picks a model and asks her question.
+2. Araknet checks that she has enough answers.
+3. The AI writes the reply. Araknet holds on to it for a moment.
+4. Araknet pays the AI company over Fiber, and pays the shop its 10%.
+5. As soon as the payment arrives, she sees the reply and her balance goes down.
+
+If the payment doesn't go through, her balance isn't touched. If she presses send twice, she pays once.
+
+<details>
+<summary><b>For engineers: the architecture</b></summary>
+<br>
 
 A Next.js chat sits in front of a Node.js billing service, a SQLite ledger and three Fiber nodes. The ledger knows what she can spend. The nodes know what everyone was paid. Araknet checks one against the other.
 
@@ -85,23 +155,30 @@ flowchart TD
     API -->|Reply and receipt| UI
 ```
 
-1. **Before the model runs**, [billing](backend/src/billing.js) checks her balance. A retried request returns the saved reply instead of charging twice.
-2. **Before she sees the reply**, Araknet holds it until the Fiber payment settles. Only then does the [ledger](backend/src/ledger.js) debit her balance. The commission is a separate payment with its own record.
-3. **After settlement**, her browser can check any receipt against its payment hash, and the backend compares its books with the balances the nodes report. If the server restarts mid-payment, it recovers the payment by its hash.
+1. **Before the model runs**, [billing](backend/src/billing.js) checks the balance. A retried request returns the saved reply instead of charging twice.
+2. **Before delivery**, the reply is held until the Fiber payment settles. Only then does the [ledger](backend/src/ledger.js) debit the balance. The commission is a separate payment with its own record.
+3. **After settlement**, the browser can check any receipt by comparing `sha256(preimage)` with the payment hash, and the backend compares its books with the balances the nodes report. A restart recovers pending payments by hash.
 
 [Technical specification](docs/SPEC.md) · [Fiber integration](backend/src/fiber.js) · [Independent node test](evidence/outside-node.md)
 
-## The numbers
+</details>
 
-<img src="docs/readme/margin.png" width="100%" alt="One rewrite, itemised. A five-answer Claude Sonnet rewrite at Rp90 an answer: prepaid value Rp450; model call, typical, minus Rp151; shop, 10%, minus Rp45; collection minus Rp3; left before infrastructure about Rp251. Source: knowledge/business-case.md.">
+## Does the money add up?
 
-A Claude Sonnet rewrite brings in **Rp450**. In our [cost study](knowledge/business-case.md) a typical Sonnet call cost about **Rp151**. The shop takes **Rp45** and collecting the rupiah costs about **Rp3**, which leaves about **Rp251** before infrastructure and staff.
+One careful answer from Claude Sonnet uses 5 answers, which is Rp450. This is where the Rp450 goes.
 
-The counter does well too. Every full Rp9,000 pack it sells pays it Rp900 as the answers are used. Ten such buyers bring it Rp9,000 a month from customers it already serves. Whether that is worth a shopkeeper's time is exactly what the pilot will test.
+<img src="docs/readme/margin.png" width="100%" alt="One rewrite, itemised. Prepaid value Rp450. Model call, typical, minus Rp151. Shop, 10%, minus Rp45. Collection, minus Rp3. Left before infrastructure, about Rp251. Source: knowledge/business-case.md.">
 
-### At one million users
+- **Rp151** pays the AI company. That is the typical cost we measured in our [cost study](knowledge/business-case.md).
+- **Rp45** goes to the shop that sold the pack.
+- **Rp3** pays for collecting the money.
+- **About Rp251** is left for Araknet, before servers and staff.
 
-Monthly scenarios in USD, using costs from a 36-response study, a 10% reseller commission, a 0.7% collection fee and Rp18,387 to the dollar. These are projections, not sales.
+A shop that sells one Rp9,000 pack earns Rp900 as the answers get used. In India, selling phone credit pays a shop about 1 to 4% ([investor case](knowledge/investor-case.md)). Araknet pays 10%.
+
+### If a million people used it
+
+These are estimates, not real sales. They use the costs from our 36-reply study, the shop's 10%, a 0.7% fee to collect the money, and Rp18,387 to the dollar.
 
 | Paying customers | Requests per buyer per month | Revenue | Contribution | Margin |
 | ---: | --- | ---: | ---: | ---: |
@@ -109,24 +186,50 @@ Monthly scenarios in USD, using costs from a 36-response study, a 10% reseller c
 | 1,000,000 | 20 Haiku + 10 Sonnet | $342,633 | $212,612 | 62.1% |
 | 1,000,000 | 90 Sonnet | $2,202,643 | $1,222,940 | 55.5% |
 
-If one million people use Araknet and 10% of them pay, **the first row applies**. If one million paying buyers each make three Sonnet requests a day, the model leaves **$1.22 of contribution per buyer per month**.
+"Contribution" is the money left after paying the AI companies, the shops, the collection fee and the servers. Salaries, advertising, support, free answers and taxes still come out of it.
 
-Contribution is what remains after model calls, commissions, collection fees and estimated infrastructure. Payroll, acquisition, support, free usage and taxes still come out of it.
+If 1 in 10 of a million users pays, the first row applies. If a million paying buyers each ask Claude Sonnet three times a day, the model leaves **$1.22 of contribution per buyer per month**.
 
-Long answers are the risk. Double the Sonnet cost in the last row and the margin falls to **22.0%**, and very long answers can already lose money. [Reproduce the calculations and stress tests](docs/ECONOMICS.md).
+**The weak spot is very long answers.** If Sonnet replies cost twice as much, the margin in the last row falls to **22.0%**, and a very long answer can lose money today. The fix we plan is to charge by length: one answer per 1,000 words. [Check the maths and the stress tests](docs/ECONOMICS.md).
 
 ## What the money would do
 
-A [90-day pilot](knowledge/investor-case.md): 100 airtime counters in one Indonesian city, with a licensed payment partner. We would track how many buyers come back for a **second pack**, how often they spend paid answers and what each shop earns.
+A [90-day pilot](knowledge/investor-case.md) in one Indonesian city: 100 phone-credit shops, working with a licensed payment company. We would count how many buyers come back for a **second pack**, how many paid answers they use, and what each shop earns.
 
-We move to a second city only if the pilot hits both targets:
+We only move to a second city if the pilot hits both targets:
 
-- 10 or more buyers per counter, each buying at least 100 answers a month.
-- A contribution margin of at least 50%, with more than half the counters still selling after 90 days.
+- At least 10 buyers per shop, each buying at least 100 answers a month.
+- Araknet keeps at least Rp50 of every Rp100 after costs (a 50% contribution margin), and more than half the shops are still selling after 90 days.
 
-Before going further we would load-test long responses and channel liquidity. The high-usage scenario needs **208 payments per second at peak**. The benchmark below measures latency, not throughput.
+Before growing further we would test very long answers and how much money the channels can carry at once. In the last row of the table, a million buyers asking Claude Sonnet three times a day, Araknet would need to make **208 payments per second at peak** ([economics](docs/ECONOMICS.md)). Our speed test measured how fast one payment is, not how many can happen at the same time.
+
+## What we're building next
+
+None of this is built yet. Every item uses the same balance, the same shop counter and the same pay-per-use over Fiber, so each one is a new thing the shop can sell without anyone signing up again.
+
+- **A memory that finds things.** Araknet will index her past chats and documents. She can ask "what did I write about Excel in my CV?" and it finds the answer without her pasting anything again.
+- **More tools.** The AI will do jobs, not only talk: search the web, read a photo of a form, do exact sums with a calculator, and fill in a document for her.
+- **Pictures.** Make an image, like a poster for a market stall, a logo or a birthday card. The price shows in answers before she presses go.
+- **Video.** Short clips, priced the same way. Video costs more to make, so it uses more answers, and she sees how many first.
+- **Voice and translation.** Speak to it and hear it answer, in Bahasa Indonesia, English and more.
+- **Fair prices for long answers.** One answer per 1,000 words, so a long reply never costs Araknet money.
+- **India.** Rupee packs are already in the app. India is ChatGPT's largest market by weekly users ([investor case](knowledge/investor-case.md)).
+- **Other AI companies.** Any AI company can connect its own Fiber node and be paid each time someone uses it. Araknet takes a share of each sale, the way an app store does.
+- **An assistant that can pay.** Her AI assistant could spend from her balance to use tools and data, within limits she sets.
+
+## Why back Araknet
+
+- **It already works.** On 18 December 2026 the [status page](https://51-21-195-212.sslip.io/status) showed three nodes online, 184 answers settled and the books balanced.
+- **The price gap is huge.** A monthly AI plan costs Rp349,000 in Indonesia. That is 7.8 times what the average Telkomsel customer spends on their phone in a month. Only 1 to 2% of people in Southeast Asia pay for AI today ([business case](knowledge/business-case.md)). Araknet starts at Rp2,250.
+- **Shops are paid to sell it.** In India, selling phone credit pays a shop about 1 to 4%. Araknet pays 10% of every answer, straight to the shop's own node. Every new shop brings its own customers and is only paid when they use Araknet.
+- **The money comes in first.** Packs are paid for before any AI cost happens. There is no flat fee, so a heavy user brings in more money, not more cost.
+- **It is cheap to run.** About 50 light users pay for today's single server, roughly $60 a month ([investor case](knowledge/investor-case.md)).
+- **Every new AI product makes it bigger.** Pictures, video, voice and tools all sell from the same balance at the same counter.
+- **We show the weak spots.** Very long answers and payment speed at very high volume are not solved yet, and this page says so.
 
 ## Claims
+
+The proof behind the numbers on this page. Each line links to the record.
 
 - **108 ms median settlement**, 251 ms p95 and zero failures across [20 direct testnet payments](evidence/latency.md). This measures payment time only. [Model response times](evidence/timings.md) are separate.
 - **313 receipt hashes verified offline** against the [exported receipts](evidence/receipts.json). The export includes test payments. It does not measure customer adoption.
@@ -134,21 +237,21 @@ Before going further we would load-test long responses and channel liquidity. Th
 
 ## Run it yourself
 
-With Node.js 24 you can check the receipts and the economics without a wallet or an API key. The [full integration suite](docs/RUN.md) also needs funded testnet nodes.
+With Node.js 24 you can check the receipts and the money model without a wallet or an API key. The [full test suite](docs/RUN.md) also needs funded testnet nodes.
 
 ```bash
 node scripts/verify.mjs evidence/receipts.json
 node scripts/business/scale-model.mjs
 ```
 
-For the unit tests and offline checks from a fresh checkout, install the dependencies first.
+For the unit tests and offline checks from a fresh copy, install the dependencies first.
 
 ```bash
 npm install
 npm run check:fast
 ```
 
-To run the whole thing on your own machine, the [setup guide](docs/RUN.md) funds three isolated Fiber nodes and opens their channels.
+To run everything on your own machine, the [setup guide](docs/RUN.md) funds three Fiber nodes and opens their channels.
 
 <br>
 
